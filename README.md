@@ -2,7 +2,7 @@ hi, i have no idea how to code and how the real world works
 
 just wanted to mesh together some pd variations and whatnot
 
-apologies for the incoherent mess this is
+apologies for the mess this is
 
 ---
 
