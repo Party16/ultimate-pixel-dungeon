@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -21,6 +24,8 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles;
 
+
+import java.math.BigInteger;
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Piranha;
@@ -33,13 +38,13 @@ public class FishingSpear extends MissileWeapon {
 		hitSound = Assets.Sounds.HIT_STAB;
 		hitSoundPitch = 1.1f;
 		
-		tier = 2;
+		internalTier = tier = 2;
 	}
 	
 	@Override
-	public int proc(Char attacker, Char defender, int damage) {
+	public BigInteger proc(Char attacker, Char defender, BigInteger damage) {
 		if (defender instanceof Piranha){
-			damage = Math.max(damage, defender.HP/2);
+			damage = damage.max(defender.HP.divide(BigInteger.valueOf(2)));
 		}
 		return super.proc(attacker, defender, damage);
 	}

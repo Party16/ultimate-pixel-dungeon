@@ -21,6 +21,11 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles;
 
+
+import java.math.BigInteger;
+
+import com.shatteredpixel.shatteredpixeldungeon.Modifiers;
+import com.shatteredpixel.shatteredpixeldungeon.utils.Big;
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
@@ -33,7 +38,6 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.RevealedArea;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroClass;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent;
-import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.quest.vault.VaultBossElemental;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.items.bags.Bag;
 import com.shatteredpixel.shatteredpixeldungeon.items.bags.MagicalHolster;
@@ -43,7 +47,6 @@ import com.shatteredpixel.shatteredpixeldungeon.items.trinkets.ShardOfOblivion;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.SpiritBow;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.Weapon;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.curses.Explosive;
-import com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Crystal;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Projecting;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.darts.Dart;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
@@ -66,8 +69,8 @@ abstract public class MissileWeapon extends Weapon {
 
 	{
 		stackable = true;
-		quantity = defaultQuantity();
-		
+		quantity = BigInteger.valueOf(defaultQuantity());
+
 		bones = true;
 
 		defaultAction = AC_THROW;
@@ -79,55 +82,51 @@ abstract public class MissileWeapon extends Weapon {
 
 	//whether or not this instance of the item exists purely to trigger its effect. i.e. no dropping
 	public boolean spawnedForEffect = false;
-	
+
 	protected boolean sticky = true;
-	
+
 	public static final float MAX_DURABILITY = 100;
 	protected float durability = MAX_DURABILITY;
 	protected float baseUses = 8;
-	
+
 	public boolean holster;
-	
+
 	//used to reduce durability from the source weapon stack, rather than the one being thrown.
 	public MissileWeapon parent;
-	
-	public int tier;
 
 	protected int usesToID(){
 		return 10; //half of a melee weapon
 	}
-	
+
 	@Override
-	public int min() {
+	public BigInteger min() {
 		if (Dungeon.hero != null){
-			return Math.max(0, min(buffedLvl() + RingOfSharpshooting.levelDamageBonus(Dungeon.hero)));
+			return BigInteger.ZERO.max(min(buffedLvl().add(RingOfSharpshooting.levelDamageBonus(Dungeon.hero))));
 		} else {
-			return Math.max(0 , min( buffedLvl() ));
+			return BigInteger.ZERO.max(min( buffedLvl() ));
 		}
 	}
-	
+
 	@Override
-	public int min(int lvl) {
-		return  2 * tier +                      //base
-				lvl;                            //level scaling
+	public BigInteger min(BigInteger lvl) {
+		return  BigInteger.valueOf(2 * tier).add(lvl);                            //level scaling
 	}
-	
+
 	@Override
-	public int max() {
+	public BigInteger max() {
 		if (Dungeon.hero != null){
-			return Math.max(0, max( buffedLvl() + RingOfSharpshooting.levelDamageBonus(Dungeon.hero) ));
+			return BigInteger.ZERO.max(max( buffedLvl().add(RingOfSharpshooting.levelDamageBonus(Dungeon.hero)) ));
 		} else {
-			return Math.max(0 , max( buffedLvl() ));
+			return BigInteger.ZERO.max(max( buffedLvl() ));
 		}
 	}
-	
+
 	@Override
-	public int max(int lvl) {
-		return  5 * tier +                      //base
-				tier*lvl;                       //level scaling
+	public BigInteger max(BigInteger lvl) {
+		return  BigInteger.valueOf(5 * tier).add(BigInteger.valueOf(tier).multiply(lvl));                       //level scaling
 	}
-	
-	public int STRReq(int lvl){
+
+	public int STRReq(BigInteger lvl){
 		int req = STRReq(tier, lvl) - 1; //1 less str than normal for their tier
 		if (masteryPotionBonus){
 			req -= 2;
@@ -136,7 +135,7 @@ abstract public class MissileWeapon extends Weapon {
 	}
 
 	//use the parent item if this has been thrown from a parent
-	public int buffedLvl(){
+	public BigInteger buffedLvl(){
 		if (parent != null) {
 			return parent.buffedLvl();
 		} else {
@@ -148,8 +147,8 @@ abstract public class MissileWeapon extends Weapon {
 		if (!bundleRestoring) {
 			durability = MAX_DURABILITY;
 			extraThrownLeft = false;
-			quantity = defaultQuantity();
-			Buff.affect(Dungeon.hero, UpgradedSetTracker.class).levelThresholds.put(setID, trueLevel()+1);
+			quantity = BigInteger.valueOf(defaultQuantity());
+			Buff.affect(Dungeon.hero, UpgradedSetTracker.class).levelThresholds.put(setID, trueLevel().add(BigInteger.ONE));
 		}
 		//thrown weapons don't get curse weakened
 		boolean wasCursed = cursed;
@@ -159,14 +158,14 @@ abstract public class MissileWeapon extends Weapon {
 		}
 		return this;
 	}
-	
+
 	@Override
 	public Item upgrade() {
 		if (!bundleRestoring) {
 			durability = MAX_DURABILITY;
 			extraThrownLeft = false;
-			quantity = defaultQuantity();
-			Buff.affect(Dungeon.hero, UpgradedSetTracker.class).levelThresholds.put(setID, trueLevel()+1);
+			quantity = BigInteger.valueOf(defaultQuantity());
+			Buff.affect(Dungeon.hero, UpgradedSetTracker.class).levelThresholds.put(setID, trueLevel().add(BigInteger.ONE));
 		}
 		return super.upgrade();
 	}
@@ -177,17 +176,77 @@ abstract public class MissileWeapon extends Weapon {
 		actions.remove( AC_EQUIP );
 		return actions;
 	}
-	
+
+	private boolean setCapApplies() {
+		if (this instanceof Dart || spawnedForEffect || parent != null) return false;
+		if (defaultQuantity() <= 0 || durabilityPerUse() <= 0) return false;
+		if (setID == getClass().getSimpleName().hashCode()) return false;
+		return true;
+	}
+
+	public ArrayList<MissileWeapon> splitExtraSets() {
+		ArrayList<MissileWeapon> extras = new ArrayList<>();
+		if (!setCapApplies()) return extras;
+		BigInteger cap = BigInteger.valueOf(defaultQuantity());
+		if (quantity.compareTo(cap) <= 0) return extras;
+		BigInteger extra = quantity.subtract(cap);
+		quantity = cap;
+		while (extra.signum() > 0 && extras.size() < 1000) {
+			BigInteger n = extra.min(cap);
+			extra = extra.subtract(n);
+			Item dupe = duplicate();
+			if (!(dupe instanceof MissileWeapon)) break;
+			MissileWeapon set = (MissileWeapon) dupe;
+			set.setID = new SecureRandom().nextLong();
+			set.quantity = n;
+			set.durability = MAX_DURABILITY;
+			set.extraThrownLeft = false;
+			set.parent = null;
+			extras.add(set);
+		}
+		return extras;
+	}
+
+	private static void giveExtraSets(ArrayList<MissileWeapon> extras, Bag container) {
+		for (MissileWeapon set : extras) {
+			if (!set.collect(container)) {
+				Dungeon.level.drop(set, Dungeon.hero.pos).sprite.drop();
+			} else {
+				GLog.i(Messages.get(Hero.class, "you_now_have", set.name()));
+			}
+		}
+	}
+
+	public static void normalizeInventory(Hero hero) {
+		if (hero == null || hero.belongings == null) return;
+		for (MissileWeapon m : hero.belongings.getAllItems(MissileWeapon.class)) {
+			ArrayList<MissileWeapon> extras = m.splitExtraSets();
+			if (!extras.isEmpty()) {
+				m.updateQuickslot();
+				giveExtraSets(extras, hero.belongings.backpack);
+			}
+		}
+	}
+
 	@Override
 	public boolean collect(Bag container) {
 		if (container instanceof MagicalHolster) holster = true;
-		return super.collect(container);
+		ArrayList<MissileWeapon> extras = null;
+		if (Dungeon.hero != null && container != null
+				&& (container.owner == Dungeon.hero || container == Dungeon.hero.belongings.backpack)) {
+			extras = splitExtraSets();
+		}
+		boolean collected = super.collect(container);
+		if (extras != null && !extras.isEmpty()) {
+			giveExtraSets(extras, container);
+		}
+		return collected;
 	}
 
 	public boolean isSimilar( Item item ) {
-		return trueLevel() == item.trueLevel() && getClass() == item.getClass() && setID == (((MissileWeapon) item).setID);
+		return (trueLevel().compareTo(item.trueLevel()) == 0) && getClass() == item.getClass() && setID == (((MissileWeapon) item).setID);
 	}
-	
+
 	@Override
 	public int throwPos(Hero user, int dst) {
 
@@ -235,8 +294,8 @@ abstract public class MissileWeapon extends Weapon {
 	@Override
 	public void doThrow(Hero hero) {
 		parent = null; //reset parent before throwing, just in case
-		if (((levelKnown && level() > 0) || hasGoodEnchant() || masteryPotionBonus || enchantHardened)
-				&& !extraThrownLeft && quantity() == 1 && durabilityLeft() <= durabilityPerUse()){
+		if (((levelKnown && (level().compareTo(BigInteger.ZERO) > 0)) || hasGoodEnchant() || masteryPotionBonus || enchantHardened)
+				&& !extraThrownLeft && (quantity().compareTo(BigInteger.ONE) == 0) && durabilityLeft() <= durabilityPerUse()){
 			GameScene.show(new WndOptions(new ItemSprite(this), Messages.titleCase(title()),
 					Messages.get(MissileWeapon.class, "break_upgraded_warn_desc"),
 					Messages.get(MissileWeapon.class, "break_upgraded_warn_yes"),
@@ -287,7 +346,7 @@ abstract public class MissileWeapon extends Weapon {
 			if (!curUser.shoot( enemy, this )) {
 				rangedMiss( cell );
 			} else {
-				
+
 				rangedHit( enemy, cell );
 
 			}
@@ -295,16 +354,11 @@ abstract public class MissileWeapon extends Weapon {
 	}
 
 	@Override
-	public int proc(Char attacker, Char defender, int damage) {
+	public BigInteger proc(Char attacker, Char defender, BigInteger damage) {
 		if (attacker == Dungeon.hero && Random.Int(3) < Dungeon.hero.pointsInTalent(Talent.SHARED_ENCHANTMENT)){
 			SpiritBow bow = Dungeon.hero.belongings.getItem(SpiritBow.class);
 			if (bow != null && bow.enchantment != null && Dungeon.hero.buff(MagicImmune.class) == null) {
-				if (bow.enchantment instanceof Crystal){
-					//crystal specifically needs to proc on the bow, but it's just based on dmg so it doesn't really matter
-					damage = bow.enchantment.proc(bow, attacker, defender, damage);
-				} else {
-					damage = bow.enchantment.proc(this, attacker, defender, damage);
-				}
+				damage = bow.enchantment.proc(this, attacker, defender, damage);
 			}
 		}
 
@@ -320,7 +374,7 @@ abstract public class MissileWeapon extends Weapon {
 			availableUsesToID =  Math.max(usesLeftToID, 0);
 		}
 
-		int result = super.proc(attacker, defender, damage);
+		BigInteger result = super.proc(attacker, defender, damage);
 
 		//handle ID progress over parent/child
 		if (parent != null && parent.usesLeftToID > usesLeftToID){
@@ -373,21 +427,21 @@ abstract public class MissileWeapon extends Weapon {
 				n++;
 			}
 		}
-		level(n);
+		level(BigInteger.valueOf(n));
 
 		//we use a separate RNG here so that variance due to things like parchment scrap
 		//does not affect levelgen
 		Random.pushGenerator(Random.Long());
 
-			//30% chance to be cursed
-			//10% chance to be enchanted
-			float effectRoll = Random.Float();
-			if (effectRoll < 0.3f * ParchmentScrap.curseChanceMultiplier()) {
-				enchant(Enchantment.randomCurse());
-				cursed = true;
-			} else if (effectRoll >= 1f - (0.1f * ParchmentScrap.enchantChanceMultiplier())){
-				enchant();
-			}
+		//30% chance to be cursed
+		//10% chance to be enchanted
+		float effectRoll = Random.Float();
+		if (effectRoll < 0.3f * ParchmentScrap.curseChanceMultiplier() * Modifiers.get(Modifiers.CURSE_CHANCE)) {
+			enchant(Enchantment.randomCurse());
+			cursed = true;
+		} else if (effectRoll >= 1f - (0.1f * ParchmentScrap.enchantChanceMultiplier() * Modifiers.get(Modifiers.ENCHANT_CHANCE))){
+			enchant();
+		}
 
 		Random.popGenerator();
 
@@ -396,9 +450,9 @@ abstract public class MissileWeapon extends Weapon {
 
 	public String status() {
 		//show quantity even when it is 1
-		return Integer.toString( quantity );
+		return quantity.toString();
 	}
-	
+
 	@Override
 	public float castDelay(Char user, int cell) {
 		if (Actor.findChar(cell) != null && Actor.findChar(cell) != user){
@@ -407,14 +461,12 @@ abstract public class MissileWeapon extends Weapon {
 			return super.castDelay(user, cell);
 		}
 	}
-	
+
 	protected void rangedHit( Char enemy, int cell ){
 		decrementDurability();
 		if (durability > 0 && !spawnedForEffect){
-			//ALL projectiles stick to the vault boss elemental, as it has custom logic for it
-			boolean doesStick = sticky || enemy instanceof VaultBossElemental;
 			//attempt to stick the missile weapon to the enemy, just drop it if we can't.
-			if (doesStick && enemy != null && enemy.isActive() && enemy.alignment != Char.Alignment.ALLY){
+			if (sticky && enemy != null && enemy.isActive() && enemy.alignment != Char.Alignment.ALLY){
 				PinCushion p = Buff.affect(enemy, PinCushion.class);
 				if (p.target == enemy){
 					p.stick(this);
@@ -424,7 +476,7 @@ abstract public class MissileWeapon extends Weapon {
 			Dungeon.level.drop( this, cell ).sprite.drop();
 		}
 	}
-	
+
 	protected void rangedMiss( int cell ) {
 		parent = null;
 		if (!spawnedForEffect) super.onThrow(cell);
@@ -444,15 +496,15 @@ abstract public class MissileWeapon extends Weapon {
 		durability = Math.max(durability, 1); //cannot break from doing this
 	}
 
-	public final float durabilityPerUse(){
+	public float durabilityPerUse(){
 		return durabilityPerUse(level());
 	}
 
 	//classes that add steps onto durabilityPerUse can turn rounding off, to do their own rounding after more logic
 	protected boolean useRoundingInDurabilityCalc = true;
 
-	public float durabilityPerUse( int level ){
-		float usages = baseUses * (float)(Math.pow(1.5f, level));
+	public float durabilityPerUse( BigInteger level ){
+		float usages = baseUses * (float)(Math.pow(1.5f, level.doubleValue()));
 
 		//+50%/75% durability
 		if (Dungeon.hero != null && Dungeon.hero.hasTalent(Talent.DURABLE_PROJECTILES)){
@@ -465,19 +517,10 @@ abstract public class MissileWeapon extends Weapon {
 		//+50% durability on speed aug, -33% durability on damage aug
 		usages /= augment.delayFactor(1f);
 
-		if (Dungeon.hero != null) {
-			usages *= RingOfSharpshooting.durabilityMultiplier( Dungeon.hero );
-		}
-
-		if (enchantment instanceof Crystal){
-			usages = Math.min(usages/2f, 30); //cannot exceed 30 uses with crystal enchant
-		}
+		if (Dungeon.hero != null) usages *= RingOfSharpshooting.durabilityMultiplier( Dungeon.hero );
 
 		//at 100 uses, items just last forever.
 		if (usages >= 100f) return 0;
-
-		//cannot have less than 1 usage.
-		if (usages < 1f) return 100;
 
 		if (useRoundingInDurabilityCalc){
 			usages = Math.round(usages);
@@ -487,23 +530,6 @@ abstract public class MissileWeapon extends Weapon {
 			//rounding can be disabled for classes that override durability per use
 			return MAX_DURABILITY/usages;
 		}
-	}
-
-	@Override
-	public Weapon enchant(Enchantment ench) {
-		if (ench instanceof Crystal){
-			((Crystal) ench).setThrownWep();
-			//start repairing if thrown wep was already damaged
-			if (durability < MAX_DURABILITY) {
-				Buff.affect(Dungeon.hero, Crystal.CrystalRepair.class);
-			}
-		}
-		if (ench == null){
-			Buff.affect(Dungeon.hero, UpgradedSetTracker.class).appliedEnchants.remove(setID);
-		} else {
-			Buff.affect(Dungeon.hero, UpgradedSetTracker.class).appliedEnchants.put(setID, ench.getClass());
-		}
-		return super.enchant(ench);
 	}
 
 	protected void decrementDurability(){
@@ -533,30 +559,30 @@ abstract public class MissileWeapon extends Weapon {
 			}
 		}
 	}
-	
+
 	@Override
-	public int damageRoll(Char owner) {
-		int damage = augment.damageFactor(super.damageRoll( owner ));
-		
+	public BigInteger damageRoll(Char owner) {
+		BigInteger damage = augment.damageFactor(super.damageRoll( owner ));
+
 		if (owner instanceof Hero) {
 			int exStr = ((Hero)owner).STR() - STRReq();
 			if (exStr > 0) {
-				damage += Hero.heroDamageIntRange( 0, exStr );
+				damage = Modifiers.thrown( damage.add(Hero.heroDamageIntRange( BigInteger.ZERO, BigInteger.valueOf(exStr) )) );
 			}
 			if (owner.buff(Momentum.class) != null && owner.buff(Momentum.class).freerunning()) {
-				damage = Math.round(damage * (1f + 0.15f * ((Hero) owner).pointsInTalent(Talent.PROJECTILE_MOMENTUM)));
+				damage = Big.round(Big.dec(damage).multiply(Big.dec((1f + 0.15f * ((Hero) owner).pointsInTalent(Talent.PROJECTILE_MOMENTUM)))));
 			}
 		}
-		
+
 		return damage;
 	}
-	
+
 	@Override
 	public void reset() {
 		super.reset();
 		durability = MAX_DURABILITY;
 	}
-	
+
 	@Override
 	public Item merge(Item other) {
 		super.merge(other);
@@ -566,13 +592,13 @@ abstract public class MissileWeapon extends Weapon {
 			durability += ((MissileWeapon)other).durability;
 			durability -= MAX_DURABILITY;
 			while (durability <= 0){
-				quantity -= 1;
+				quantity = quantity.subtract(BigInteger.ONE);
 				durability += MAX_DURABILITY;
 			}
 
 			//hashcode check is for pre-3.2 saves, 0 check is for darts
-			if (quantity > defaultQuantity() && setID != 0 && setID != getClass().getSimpleName().hashCode()){
-				quantity = defaultQuantity();
+			if ((quantity.compareTo(BigInteger.valueOf(defaultQuantity())) > 0) && setID != 0 && setID != getClass().getSimpleName().hashCode()){
+				quantity = BigInteger.valueOf(defaultQuantity());
 				durability = MAX_DURABILITY;
 			}
 
@@ -591,11 +617,11 @@ abstract public class MissileWeapon extends Weapon {
 				enchantment = ((MissileWeapon) other).enchantment;
 				curseInfusionBonus = true;
 				cursed = cursed || other.cursed;
-			//enchanted
+				//enchanted
 			} else if (!curseInfusionBonus && !hasGoodEnchant() && ((MissileWeapon) other).hasGoodEnchant()){
 				enchantment = ((MissileWeapon) other).enchantment;
 				cursed = other.cursed;
-			//nothing
+				//nothing
 			} else if (!curseInfusionBonus && hasCurseEnchant() && !((MissileWeapon) other).hasCurseEnchant()){
 				enchantment = ((MissileWeapon) other).enchantment;
 				cursed = other.cursed;
@@ -604,15 +630,15 @@ abstract public class MissileWeapon extends Weapon {
 
 			//special case for explosive, as it tracks a variable
 			if (((MissileWeapon) other).enchantment instanceof Explosive
-				&& enchantment instanceof Explosive){
+					&& enchantment instanceof Explosive){
 				((Explosive) enchantment).merge((Explosive) ((MissileWeapon) other).enchantment);
 			}
 		}
 		return this;
 	}
-	
+
 	@Override
-	public Item split(int amount) {
+	public Item split(BigInteger amount) {
 		bundleRestoring = true;
 		Item split = super.split(amount);
 		bundleRestoring = false;
@@ -630,31 +656,30 @@ abstract public class MissileWeapon extends Weapon {
 				((Explosive) m.enchantment).clear();
 			}
 		}
-		
+
 		return split;
 	}
-	
+
 	@Override
 	public boolean doPickUp(Hero hero, int pos) {
 		parent = null;
 		if (!UpgradedSetTracker.pickupValid(hero, this)){
 			Sample.INSTANCE.play( Assets.Sounds.ITEM );
-			hero.spendAndNext( pickupDelay() );
+			hero.spendAndNext( TIME_TO_PICK_UP );
 			GLog.w(Messages.get(this, "dust"));
-			quantity(0);
+			quantity(BigInteger.ZERO);
 			return true;
 		} else {
 			extraThrownLeft = false;
-			UpgradedSetTracker.filterEnchantOnPickup(hero, this);
 			return super.doPickUp(hero, pos);
 		}
 	}
-	
+
 	@Override
 	public boolean isIdentified() {
 		return levelKnown && cursedKnown;
 	}
-	
+
 	@Override
 	public String info() {
 
@@ -670,8 +695,8 @@ abstract public class MissileWeapon extends Weapon {
 				}
 			}
 		} else {
-			info += "\n\n" + Messages.get(MissileWeapon.class, "stats_unknown", tier, min(0), max(0), STRReq(0));
-			if (Dungeon.hero != null && STRReq(0) > Dungeon.hero.STR()) {
+			info += "\n\n" + Messages.get(MissileWeapon.class, "stats_unknown", tier, min(BigInteger.ZERO), max(BigInteger.ZERO), STRReq(BigInteger.ZERO));
+			if (Dungeon.hero != null && STRReq(BigInteger.ZERO) > Dungeon.hero.STR()) {
 				info += " " + Messages.get(MissileWeapon.class, "probably_too_heavy");
 			}
 		}
@@ -707,8 +732,6 @@ abstract public class MissileWeapon extends Weapon {
 
 		if (levelKnown) {
 			if (durabilityPerUse() > 0) {
-				float perUse = durabilityPerUse();
-				float test = durability / durabilityPerUse();
 				info += "\n\n" + Messages.get(this, "uses_left",
 						(int) Math.ceil(durability / durabilityPerUse()),
 						(int) Math.ceil(MAX_DURABILITY / durabilityPerUse()));
@@ -716,36 +739,36 @@ abstract public class MissileWeapon extends Weapon {
 				info += "\n\n" + Messages.get(this, "unlimited_uses");
 			}
 		}  else {
-			if (durabilityPerUse(0) > 0) {
-				info += "\n\n" + Messages.get(this, "unknown_uses", (int) Math.ceil(MAX_DURABILITY / durabilityPerUse(0)));
+			if (durabilityPerUse(BigInteger.ZERO) > 0) {
+				info += "\n\n" + Messages.get(this, "unknown_uses", (int) Math.ceil(MAX_DURABILITY / durabilityPerUse(BigInteger.ZERO)));
 			} else {
 				info += "\n\n" + Messages.get(this, "unlimited_uses");
 			}
 		}
-		
+
 		return info;
 	}
 
 	public String statsInfo(){
 		return Messages.get(this, "stats_desc");
 	}
-	
+
 	@Override
-	public int value() {
-		int price = 5 * tier * quantity;
+	public BigInteger value() {
+		BigInteger price = BigInteger.valueOf(5 * tier).multiply(quantity);
 		if (hasGoodEnchant()) {
-			price *= 1.5;
+			price = Big.trunc(Big.dec(price).multiply(Big.dec(1.5)));
 		}
 		if (cursedKnown && (cursed || hasCurseEnchant())) {
-			price /= 2;
+			price = price.divide(BigInteger.valueOf(2));
 		}
-		if (levelKnown && level() > 0) {
-			price *= (level() + 1);
+		if (levelKnown && (level().compareTo(BigInteger.ZERO) > 0)) {
+			price = price.multiply((level().add(BigInteger.ONE)));
 		}
-		if (price < 1) {
-			price = 1;
+		if ((price.compareTo(BigInteger.ONE) < 0)) {
+			price = BigInteger.ONE;
 		}
-		return price;
+		return price.multiply(getRarityMultiplier());
 	}
 
 	private static final String SET_ID = "set_id";
@@ -753,7 +776,7 @@ abstract public class MissileWeapon extends Weapon {
 	private static final String SPAWNED = "spawned";
 	private static final String DURABILITY = "durability";
 	private static final String EXTRA_LEFT = "extra_left";
-	
+
 	@Override
 	public void storeInBundle(Bundle bundle) {
 		super.storeInBundle(bundle);
@@ -762,9 +785,9 @@ abstract public class MissileWeapon extends Weapon {
 		bundle.put(DURABILITY, durability);
 		bundle.put(EXTRA_LEFT, extraThrownLeft);
 	}
-	
+
 	private static boolean bundleRestoring = false;
-	
+
 	@Override
 	public void restoreFromBundle(Bundle bundle) {
 		bundleRestoring = true;
@@ -772,17 +795,17 @@ abstract public class MissileWeapon extends Weapon {
 		bundleRestoring = false;
 
 		if (bundle.contains(SET_ID)){
-			setID = bundle.getLong(SET_ID);
-		//pre v3.2.0 logic
+			setID = Big.toLong(Big.getBig(bundle, SET_ID));
+			//pre v3.2.0 logic
 		} else {
 			//if we have a higher than 0 level, assume that this was a solitary thrown wep upgrade
 			//turn it into a set of full quantity
-			if (level() > 0){
+			if ((level().compareTo(BigInteger.ZERO) > 0)){
 				//set ID will be a random long
-				quantity = defaultQuantity();
+				quantity = BigInteger.valueOf(defaultQuantity());
 
-			//otherwise treat all currently spawned thrown weapons of the same class as if they are part of the same set
-			//darts already do this though and need no conversion
+				//otherwise treat all currently spawned thrown weapons of the same class as if they are part of the same set
+				//darts already do this though and need no conversion
 			} else if (!(this instanceof Dart)){
 				levelKnown = cursedKnown = true;
 				setID = getClass().getSimpleName().hashCode();
@@ -824,43 +847,27 @@ abstract public class MissileWeapon extends Weapon {
 			revivePersists = true;
 		}
 
-		public HashMap<Long, Integer> levelThresholds = new HashMap<>();
-		public HashMap<Long, Class<? extends Enchantment>> appliedEnchants = new HashMap<>();
+		public HashMap<Long, BigInteger> levelThresholds = new HashMap<>();
 
 		public static boolean pickupValid(Hero h, MissileWeapon w){
 			if (h.buff(UpgradedSetTracker.class) != null){
-				HashMap<Long, Integer> levelThresholds = h.buff(UpgradedSetTracker.class).levelThresholds;
+				HashMap<Long, BigInteger> levelThresholds = h.buff(UpgradedSetTracker.class).levelThresholds;
 				if (levelThresholds.containsKey(w.setID)){
-					return w.trueLevel() >= levelThresholds.get(w.setID);
+					return (w.trueLevel().compareTo(levelThresholds.get(w.setID)) >= 0);
 				}
 				return true;
 			}
 			return true;
 		}
 
-		//if a picked up thrown weapon has an enchant that doesn't match with the most recent application
-		// we cleanse it, to prevent exploits. Currently this assumes enchants are only ever cleared via upgrading
-		public static void filterEnchantOnPickup(Hero h, MissileWeapon w){
-			if (h.buff(UpgradedSetTracker.class) != null){
-				Class<? extends Enchantment> enchantCLS = h.buff(UpgradedSetTracker.class).appliedEnchants.get(w.setID);
-				if (enchantCLS != null && w.enchantment != null && w.enchantment.getClass() != enchantCLS){
-					w.enchantment = null;
-					w.curseInfusionBonus = false; //must be false as no enchantment
-				}
-			}
-		}
-
 		public static final String SET_IDS = "set_ids";
 		public static final String SET_LEVELS = "set_levels";
-
-		public static final String SET_IDS_ENCHANTS = "set_ids_enchants";
-		public static final String SET_ENCHANTS = "set_enchants";
 
 		@Override
 		public void storeInBundle(Bundle bundle) {
 			super.storeInBundle(bundle);
 			long[] IDs = new long[levelThresholds.size()];
-			int[] levels = new int[levelThresholds.size()];
+			BigInteger[] levels = Big.newArray(levelThresholds.size());
 			int i = 0;
 			for (Long ID : levelThresholds.keySet()){
 				IDs[i] = ID;
@@ -868,42 +875,18 @@ abstract public class MissileWeapon extends Weapon {
 				i++;
 			}
 			bundle.put(SET_IDS, IDs);
-			bundle.put(SET_LEVELS, levels);
-
-			IDs = new long[appliedEnchants.size()];
-			Class[] enchants = new Class[appliedEnchants.size()];
-			i = 0;
-			for (Long ID : appliedEnchants.keySet()){
-				IDs[i] = ID;
-				enchants[i] = appliedEnchants.get(ID);
-				i++;
-			}
-			bundle.put(SET_IDS_ENCHANTS, IDs);
-			bundle.put(SET_ENCHANTS, enchants);
+			Big.putArray(bundle, SET_LEVELS, levels);
 		}
 
 		@Override
 		public void restoreFromBundle(Bundle bundle) {
 			super.restoreFromBundle(bundle);
 			long[] IDs = bundle.getLongArray(SET_IDS);
-			int[] levels = bundle.getIntArray(SET_LEVELS);
+			BigInteger[] levels = Big.getBigArray(bundle, SET_LEVELS);
 			levelThresholds.clear();
-			for (int i = 0; i < IDs.length; i++){
+			for (int i = 0; i <IDs.length; i++){
 				levelThresholds.put(IDs[i], levels[i]);
 			}
-
-			// pre-v4.0.0 saves
-			if (!bundle.contains(SET_IDS_ENCHANTS)){
-				appliedEnchants = new HashMap<>();
-			} else {
-				IDs = bundle.getLongArray(SET_IDS_ENCHANTS);
-				Class[] enchants = bundle.getClassArray(SET_ENCHANTS);
-				appliedEnchants.clear();
-				for (int i = 0; i < IDs.length; i++){
-					appliedEnchants.put(IDs[i], enchants[i]);
-				}
-			}
-
 		}
 	}
 }

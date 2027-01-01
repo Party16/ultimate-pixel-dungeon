@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -21,6 +24,10 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.darts;
 
+
+
+import com.shatteredpixel.shatteredpixeldungeon.utils.Big;
+import java.math.BigInteger;
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
@@ -54,7 +61,7 @@ public class Dart extends MissileWeapon {
 		hitSound = Assets.Sounds.HIT_ARROW;
 		hitSoundPitch = 1.3f;
 		
-		tier = 1;
+		internalTier = tier = 1;
 		
 		//infinite, even with penalties
 		baseUses = 1000;
@@ -81,36 +88,30 @@ public class Dart extends MissileWeapon {
 	}
 	
 	@Override
-	public int min(int lvl) {
+	public BigInteger min(BigInteger lvl) {
 		if (bow != null){
 			if (!(this instanceof TippedDart) && Dungeon.hero.buff(Crossbow.ChargedShot.class) != null){
-				return bow.dartMin()            //crossbow dart damage
-						+ 4 + bow.buffedLvl()   //ability increases base dmg by 50%, scaling by 50%
-						+ lvl;                  //another +1 per level (ring of sharpshooting)
+				//ability increases base dmg by 37.5%, scaling by 50%
+				return  BigInteger.valueOf(7).add(BigInteger.valueOf(2).multiply(bow.buffedLvl())).add(lvl);//+2 per bow level, +1 per level
 			} else {
-				return bow.dartMin()            //crossbow dart damage
-						+ lvl;                  //another +1 per level (ring of sharpshooting)
+				return  BigInteger.valueOf((tier()+3)).add(bow.buffedLvl()).add(lvl);  //+1 per level or bow level
 			}
 		} else {
-			return  1 +     //1 base, down from 2
-					lvl;    //scaling unchanged
+			return  BigInteger.valueOf(tier()).add(lvl.multiply(BigInteger.valueOf(tier())));    //scaling unchanged
 		}
 	}
 
 	@Override
-	public int max(int lvl) {
+	public BigInteger max(BigInteger lvl) {
 		if (bow != null){
 			if (!(this instanceof TippedDart) && Dungeon.hero.buff(Crossbow.ChargedShot.class) != null){
-				return bow.dartMax()            //crossbow dart damage
-						+ 4 + bow.buffedLvl()   //ability increases base dmg by 50%, scaling by 50%
-						+ 2*lvl;                //another +2 per level (ring of sharpshooting)
+				//ability increases base dmg by 37.5%, scaling by 50%
+				return  BigInteger.valueOf(15).add(BigInteger.valueOf(4).multiply(bow.buffedLvl())).add(BigInteger.valueOf(2).multiply(lvl)); //+4 per bow level, +2 per level
 			} else {
-				return bow.dartMax()            //crossbow dart damage
-						+ 2*lvl;                //another +2 per level (ring of sharpshooting)
+				return  BigInteger.valueOf(4L*(tier()+3)).add(BigInteger.valueOf((tier()+2)).multiply(bow.buffedLvl())).add(BigInteger.valueOf((tier()+1)).multiply(lvl)); //+3 per bow level, +2 per level
 			}
 		} else {
-			return  2 +     //2 base, down from 5
-					2*lvl;  //scaling unchanged
+			return  BigInteger.valueOf(tier()*2L).add(BigInteger.valueOf(2).multiply(lvl).multiply(BigInteger.valueOf(tier())));  //scaling unchanged
 		}
 	}
 	
@@ -127,6 +128,7 @@ public class Dart extends MissileWeapon {
 		} else {
 			bow = null;
 		}
+        tier = 1 + Dungeon.cycle * 5;
 	}
 
 	public boolean crossbowHasEnchant( Char owner ){
@@ -153,12 +155,12 @@ public class Dart extends MissileWeapon {
 	}
 
 	@Override
-	public int proc(Char attacker, Char defender, int damage) {
+	public BigInteger proc(Char attacker, Char defender, BigInteger damage) {
 		if (bow != null && !processingChargedShot){
 			damage = bow.proc(attacker, defender, damage);
 		}
 
-		int dmg = super.proc(attacker, defender, damage);
+		BigInteger dmg = super.proc(attacker, defender, damage);
 		if (!processingChargedShot) {
 			processChargedShot(defender, damage);
 		}
@@ -181,7 +183,7 @@ public class Dart extends MissileWeapon {
 
 	protected boolean processingChargedShot = false;
 	private int chargedShotPos;
-	protected void processChargedShot( Char target, int dmg ){
+	protected void processChargedShot( Char target, BigInteger dmg ){
 		//don't update xbow here, as dart may be the active weapon atm
 		processingChargedShot = true;
 		if (chargedShotPos != -1 && bow != null && Dungeon.hero.buff(Crossbow.ChargedShot.class) != null) {
@@ -230,13 +232,14 @@ public class Dart extends MissileWeapon {
 	
 	@Override
 	public String info() {
+
 		updateCrossbow();
 		if (bow != null && !bow.isIdentified()){
-			Crossbow realBow = bow;
-			//create a temporary bow for IDing purposes
-			bow = new Crossbow();
+			BigInteger level = bow.level();
+			//temporarily sets the level of the bow to 0 for IDing purposes
+			bow.level(BigInteger.ZERO);
 			String info = super.info();
-			bow = realBow;
+			bow.level(level);
 			return info;
 		} else {
 			return super.info();
@@ -247,21 +250,10 @@ public class Dart extends MissileWeapon {
 	public boolean isUpgradable() {
 		return false;
 	}
-
+	
 	@Override
-	public boolean isIdentified() {
-		return true;
-	}
-
-	@Override
-	public int defaultQuantity() {
-		//These do not spawn in sets of 3 like other thrown weapons
-		return 1;
-	}
-
-	@Override
-	public int value() {
-		return Math.round(super.value()/2f); //half normal value
+	public BigInteger value() {
+		return Big.round(Big.div(Big.dec(super.value()), Big.dec(2f))); //half normal value
 	}
 	
 	private final WndBag.ItemSelector itemSelector = new WndBag.ItemSelector() {
@@ -286,21 +278,21 @@ public class Dart extends MissileWeapon {
 			
 			if (item == null) return;
 			
-			final int maxToTip = Math.min(curItem.quantity(), item.quantity()*2);
-			final int maxSeedsToUse = (maxToTip+1)/2;
+			final BigInteger maxToTip = curItem.quantity().min(item.quantity().multiply(BigInteger.valueOf(2)));
+			final long maxSeedsToUse = Big.toLong((maxToTip.add(BigInteger.ONE)).divide(BigInteger.valueOf(2)));
 			
 			final int singleSeedDarts;
 			
 			final String[] options;
 			
-			if (curItem.quantity() == 1){
+			if ((curItem.quantity().compareTo(BigInteger.ONE) == 0)){
 				singleSeedDarts = 1;
 				options = new String[]{
 						Messages.get(Dart.class, "tip_one"),
 						Messages.get(Dart.class, "tip_cancel")};
 			} else {
 				singleSeedDarts = 2;
-				if (maxToTip <= 2){
+				if ((maxToTip.compareTo(BigInteger.valueOf(2)) <= 0)){
 					options = new String[]{
 							Messages.get(Dart.class, "tip_two"),
 							Messages.get(Dart.class, "tip_cancel")};
@@ -312,7 +304,7 @@ public class Dart extends MissileWeapon {
 				}
 			}
 			
-			TippedDart tipResult = TippedDart.getTipped((Plant.Seed) item, 1);
+			TippedDart tipResult = TippedDart.getTipped((Plant.Seed) item, BigInteger.ONE);
 			
 			GameScene.show(new WndOptions( new ItemSprite(item),
 					Messages.titleCase(item.name()),
@@ -324,14 +316,14 @@ public class Dart extends MissileWeapon {
 					super.onSelect(index);
 					
 					if (index == 0 && options.length == 3){
-						if (item.quantity() <= maxSeedsToUse){
+						if ((item.quantity().compareTo(BigInteger.valueOf(maxSeedsToUse)) <= 0)){
 							item.detachAll( curUser.belongings.backpack );
 						} else {
-							item.quantity(item.quantity() - maxSeedsToUse);
+							item.quantity(item.quantity().subtract(BigInteger.valueOf(maxSeedsToUse)));
 						}
 						
-						if (maxToTip < curItem.quantity()){
-							curItem.quantity(curItem.quantity() - maxToTip);
+						if ((maxToTip.compareTo(curItem.quantity()) < 0)){
+							curItem.quantity(curItem.quantity().subtract(maxToTip));
 						} else {
 							curItem.detachAll(curUser.belongings.backpack);
 						}
@@ -346,13 +338,13 @@ public class Dart extends MissileWeapon {
 					} else if ((index == 1 && options.length == 3) || (index == 0 && options.length == 2)){
 						item.detach( curUser.belongings.backpack );
 						
-						if (curItem.quantity() <= singleSeedDarts){
+						if ((curItem.quantity().compareTo(BigInteger.valueOf(singleSeedDarts)) <= 0)){
 							curItem.detachAll( curUser.belongings.backpack );
 						} else {
-							curItem.quantity(curItem.quantity() - singleSeedDarts);
+							curItem.quantity(curItem.quantity().subtract(BigInteger.valueOf(singleSeedDarts)));
 						}
 						
-						TippedDart newDart = TippedDart.getTipped((Plant.Seed) item, singleSeedDarts);
+						TippedDart newDart = TippedDart.getTipped((Plant.Seed) item, BigInteger.valueOf(singleSeedDarts));
 						if (!newDart.collect()) Dungeon.level.drop(newDart, curUser.pos).sprite.drop();
 						
 						curUser.spend( 1f );
