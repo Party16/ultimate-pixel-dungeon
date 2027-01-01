@@ -3,7 +3,7 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -21,21 +21,30 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.sprites;
 
+
+import com.shatteredpixel.shatteredpixeldungeon.utils.Big;
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.effects.Splash;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.tiles.DungeonWallsTilemap;
-import com.shatteredpixel.shatteredpixeldungeon.tiles.RaisedTerrainTilemap;
 import com.watabou.noosa.TextureFilm;
 
 public abstract class CrystalSpireSprite extends MobSprite {
 
+	{
+		perspectiveRaise = 7 / 16f; //7 pixels
+
+		shadowWidth     = 1f;
+		shadowHeight    = 1f;
+		shadowOffset    = 1f;
+	}
+
 	public CrystalSpireSprite(){
 		texture( Assets.Sprites.CRYSTAL_SPIRE );
 
-		TextureFilm frames = new TextureFilm( texture, 29, 40 );
+		TextureFilm frames = new TextureFilm( texture, 24, 41 );
 
 		int c = texOffset();
 
@@ -55,10 +64,10 @@ public abstract class CrystalSpireSprite extends MobSprite {
 	public void updateIdle(){
 		float hpPercent = 1f;
 		if (ch != null){
-			hpPercent = ch.HP/(float)ch.HT;
+			hpPercent = Big.div(Big.dec(ch.HP), Big.dec(ch.HT)).floatValue();
 		}
 
-		TextureFilm frames = new TextureFilm( texture, 29, 40 );
+		TextureFilm frames = new TextureFilm( texture, 24, 41 );
 
 		if (hpPercent > 0.9f){
 			idle.frames( frames, 0+texOffset() );
@@ -90,13 +99,9 @@ public abstract class CrystalSpireSprite extends MobSprite {
 			if (visible){
 				DungeonWallsTilemap.skipCells.add(ch.pos - 2*Dungeon.level.width());
 				DungeonWallsTilemap.skipCells.add(ch.pos - Dungeon.level.width());
-				RaisedTerrainTilemap.skipCells.add(ch.pos - 2*Dungeon.level.width());
-				RaisedTerrainTilemap.skipCells.add(ch.pos - Dungeon.level.width());
 			} else {
 				DungeonWallsTilemap.skipCells.remove(ch.pos - 2*Dungeon.level.width());
 				DungeonWallsTilemap.skipCells.remove(ch.pos - Dungeon.level.width());
-				RaisedTerrainTilemap.skipCells.remove(ch.pos - 2*Dungeon.level.width());
-				RaisedTerrainTilemap.skipCells.remove(ch.pos - Dungeon.level.width());
 			}
 			GameScene.updateMap(ch.pos-2*Dungeon.level.width());
 			GameScene.updateMap(ch.pos-Dungeon.level.width());
@@ -137,7 +142,7 @@ public abstract class CrystalSpireSprite extends MobSprite {
 	public static class Green extends CrystalSpireSprite {
 		@Override
 		protected int texOffset() {
-			return 8;
+			return 5;
 		}
 		@Override
 		public int blood() {
@@ -148,7 +153,7 @@ public abstract class CrystalSpireSprite extends MobSprite {
 	public static class Red extends CrystalSpireSprite {
 		@Override
 		protected int texOffset() {
-			return 16;
+			return 10;
 		}
 		@Override
 		public int blood() {

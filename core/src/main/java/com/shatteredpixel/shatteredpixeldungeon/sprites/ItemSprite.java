@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -199,7 +202,9 @@ public class ItemSprite extends MovieClip {
 	}
 
 	public ItemSprite view( Item item ){
+		resetColor();
 		view(item.image(), item.glowing());
+		if (item.tint() != -1) hardlight(item.tint());
 		Emitter emitter = item.emitter();
 		if (emitter != null && parent != null) {
 			emitter.pos( this );
@@ -213,43 +218,39 @@ public class ItemSprite extends MovieClip {
 		if (heap.size() <= 0 || heap.items == null){
 			return view( 0, null );
 		}
-
+		
 		switch (heap.type) {
-			case HEAP: case FOR_SALE:
-				view( heap.peek() ); break;
+			case HEAP: case FOR_SALE: case FOR_ARENA_SALE:
+				return view( heap.peek() );
 			case CHEST:
-				view( ItemSpriteSheet.CHEST, null ); break;
+				return view( ItemSpriteSheet.CHEST, null );
 			case LOCKED_CHEST:
-				view( ItemSpriteSheet.LOCKED_CHEST, null ); break;
+				return view( ItemSpriteSheet.LOCKED_CHEST, null );
 			case CRYSTAL_CHEST:
-				view( ItemSpriteSheet.CRYSTAL_CHEST, null ); break;
+				return view( ItemSpriteSheet.CRYSTAL_CHEST, null );
 			case TOMB:
-				view( ItemSpriteSheet.TOMB, null ); break;
+				return view( ItemSpriteSheet.TOMB, null );
 			case SKELETON:
-				view( ItemSpriteSheet.BONES, null ); break;
+				return view( ItemSpriteSheet.BONES, null );
 			case REMAINS:
-				view( ItemSpriteSheet.REMAINS, null ); break;
+				return view( ItemSpriteSheet.REMAINS, null );
 			default:
-				view( 0, null );
+				return view( 0, null );
 		}
-
-		alpha( heap.hidden ? 0.1f : 1f);
-
-		return this;
 	}
 	
 	public ItemSprite view( int image, Glowing glowing ) {
-		//no need to call the texture method, we set the frame right after
-		texture = TextureCache.get( ItemSpriteSheet.getTex(image) );
-		frame( image );
-		glow( glowing );
 		if (this.emitter != null) this.emitter.killAndErase();
 		emitter = null;
+		frame( image );
+		glow( glowing );
 		return this;
 	}
 
 	public void frame( int image ){
-		frame( ItemSpriteSheet.getFrame(image));
+		frame( ItemSpriteSheet.film.get( image ));
+
+		float height = ItemSpriteSheet.film.height( image );
 		//adds extra raise to very short items, so they are visible
 		if (height < 8f){
 			perspectiveRaise =  (5 + 8 - height) / 16f;
@@ -299,7 +300,7 @@ public class ItemSprite extends MovieClip {
 				dirty = false;
 			}
 
-			NoosaScript script = NoosaScript.get();
+			NoosaScript script = script();
 
 			texture.bind();
 
@@ -385,10 +386,7 @@ public class ItemSprite extends MovieClip {
 	}
 
 	public static int pick( int index, int x, int y ) {
-		SmartTexture tx = TextureCache.get(ItemSpriteSheet.getTex(index));
-		if (index >= ItemSpriteSheet.CUSTOM_THRESHOLD){
-			index -= ItemSpriteSheet.CUSTOM_THRESHOLD;
-		}
+		SmartTexture tx = TextureCache.get( Assets.Sprites.ITEMS );
 		int rows = tx.width / SIZE;
 		int row = index / rows;
 		int col = index % rows;
