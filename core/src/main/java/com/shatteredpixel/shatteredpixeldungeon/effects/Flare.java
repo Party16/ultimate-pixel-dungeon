@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -21,6 +24,7 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.effects;
 
+import com.shatteredpixel.shatteredpixeldungeon.sprites.CharSprite;
 import com.watabou.gltextures.SmartTexture;
 import com.watabou.gltextures.TextureCache;
 import com.watabou.glwrap.Blending;
@@ -30,11 +34,7 @@ import com.watabou.noosa.NoosaScript;
 import com.watabou.noosa.Visual;
 import com.watabou.utils.PointF;
 
-import java.nio.Buffer;
-import java.nio.ByteBuffer;
-import java.nio.ByteOrder;
-import java.nio.FloatBuffer;
-import java.nio.ShortBuffer;
+import java.nio.*;
 
 public class Flare extends Visual {
 	
@@ -49,14 +49,12 @@ public class Flare extends Visual {
 	private ShortBuffer indices;
 	
 	private int nRays;
-
-	private Visual target;
 	
 	public Flare( int nRays, float radius ) {
 		
 		super( 0, 0, 0, 0 );
 
-		int gradient[] = {0xFFFFFFFF, 0xBBFFFFFF, 0x88FFFFFF, 0x00FFFF, 0x00FFFFFF};
+		int gradient[] = {0xFFFFFFFF, 0x00FFFFFF};
 		texture = TextureCache.createGradient( gradient );
 		
 		this.nRays = nRays;
@@ -113,8 +111,11 @@ public class Flare extends Visual {
 	}
 	
 	public Flare show( Visual visual, float duration ) {
-		point(visual.center());
-		target = visual;
+		if (visual instanceof CharSprite){
+			point(((CharSprite) visual).destinationCenter());
+		} else {
+			point(visual.center());
+		}
 		visual.parent.addToBack( this );
 		
 		lifespan = this.duration = duration;
@@ -144,10 +145,6 @@ public class Flare extends Visual {
 				p =  p < 0.25f ? p * 4 : (1 - p) * 1.333f;
 				scale.set( p );
 				alpha( p );
-
-				if (target != null){
-					point(target.center());
-				}
 				
 			} else {
 				killAndErase();
