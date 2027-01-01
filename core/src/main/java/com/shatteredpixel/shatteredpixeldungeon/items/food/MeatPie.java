@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -21,6 +24,8 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.items.food;
 
+
+import java.math.BigInteger;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Hunger;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.WellFed;
@@ -38,13 +43,14 @@ public class MeatPie extends Food {
 	}
 	
 	@Override
-	protected void onEatFX(Hero hero) {
+	protected void satisfy(Hero hero) {
+		super.satisfy( hero );
 		Buff.affect(hero, WellFed.class).reset();
 	}
 	
 	@Override
-	public int value() {
-		return 40 * quantity;
+	public BigInteger value() {
+		return BigInteger.valueOf(40).multiply(quantity);
 	}
 	
 	public static class Recipe extends com.shatteredpixel.shatteredpixeldungeon.items.Recipe {
@@ -56,7 +62,7 @@ public class MeatPie extends Food {
 			boolean meat = false;
 			
 			for (Item ingredient : ingredients){
-				if (ingredient.quantity() > 0) {
+				if ((ingredient.quantity().compareTo(BigInteger.ZERO) > 0)) {
 					if (ingredient instanceof Pasty || ingredient instanceof PhantomMeat) {
 						pasty = true;
 					} else if (ingredient.getClass() == Food.class) {
@@ -74,8 +80,8 @@ public class MeatPie extends Food {
 		}
 		
 		@Override
-		public int cost(ArrayList<Item> ingredients) {
-			return 6;
+		public BigInteger cost(ArrayList<Item> ingredients) {
+			return BigInteger.valueOf(6);
 		}
 		
 		@Override
@@ -83,7 +89,7 @@ public class MeatPie extends Food {
 			if (!testIngredients(ingredients)) return null;
 			
 			for (Item ingredient : ingredients){
-				ingredient.quantity(ingredient.quantity() - 1);
+				ingredient.quantity(ingredient.quantity().subtract(BigInteger.ONE));
 			}
 			
 			return sampleOutput(null);

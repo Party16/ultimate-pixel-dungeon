@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -21,6 +24,8 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.items.food;
 
+
+import java.math.BigInteger;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Barkskin;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Hunger;
@@ -42,12 +47,13 @@ public class FrozenCarpaccio extends Food {
 	}
 	
 	@Override
-	protected void onEatFX(Hero hero) {
+	protected void satisfy(Hero hero) {
+		super.satisfy(hero);
 		effect(hero);
 	}
 	
-	public int value() {
-		return 10 * quantity;
+	public BigInteger value() {
+		return BigInteger.TEN.multiply(quantity);
 	}
 
 	public static void effect(Hero hero){
@@ -58,7 +64,7 @@ public class FrozenCarpaccio extends Food {
 				break;
 			case 1:
 				GLog.i( Messages.get(FrozenCarpaccio.class, "hard") );
-				Barkskin.conditionallyAppend( hero, hero.HT / 4, 1 );
+				Barkskin.conditionallyAppend( hero, hero.HT.divide(BigInteger.valueOf(4)), 1 );
 				break;
 			case 2:
 				GLog.i( Messages.get(FrozenCarpaccio.class, "refresh") );
@@ -66,8 +72,8 @@ public class FrozenCarpaccio extends Food {
 				break;
 			case 3:
 				GLog.i( Messages.get(FrozenCarpaccio.class, "better") );
-				hero.HP = Math.min( hero.HP + hero.HT / 4, hero.HT );
-				hero.sprite.showStatusWithIcon( CharSprite.POSITIVE, Integer.toString(hero.HT / 4), FloatingText.HEALING );
+				hero.HP = hero.HP.add(hero.HT.divide(BigInteger.valueOf(4))).min(hero.HT);
+				hero.sprite.showStatusWithIcon( CharSprite.POSITIVE, hero.HT.divide(BigInteger.valueOf(4)).toString(), FloatingText.HEALING );
 				break;
 		}
 	}

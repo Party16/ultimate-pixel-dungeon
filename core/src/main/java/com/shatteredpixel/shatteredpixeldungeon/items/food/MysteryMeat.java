@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -21,12 +24,9 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.items.food;
 
-import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
-import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Burning;
-import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Hunger;
-import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Poison;
-import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Roots;
-import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Slow;
+
+import java.math.BigInteger;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.*;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
@@ -42,12 +42,13 @@ public class MysteryMeat extends Food {
 	}
 	
 	@Override
-	protected void onEatFX(Hero hero) {
+	protected void satisfy(Hero hero) {
+		super.satisfy(hero);
 		effect(hero);
 	}
 
-	public int value() {
-		return 5 * quantity;
+	public BigInteger value() {
+		return BigInteger.valueOf(5).multiply(quantity);
 	}
 
 	public static void effect(Hero hero){
@@ -62,8 +63,7 @@ public class MysteryMeat extends Food {
 				break;
 			case 2:
 				GLog.w( Messages.get(MysteryMeat.class, "not_well") );
-				// harms the hero for ~40% of their max HP in poison
-				Buff.affect( hero, Poison.class ).set(4 + hero.lvl/2);
+				Buff.affect( hero, Poison.class ).set( hero.HT.divide(BigInteger.valueOf(5)).doubleValue() );
 				break;
 			case 3:
 				GLog.w( Messages.get(MysteryMeat.class, "stuffed") );

@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -21,24 +24,14 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.items.food;
 
+
+import java.math.BigInteger;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Hunger;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.items.Recipe;
-import com.shatteredpixel.shatteredpixeldungeon.items.potions.Potion;
-import com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfExperience;
-import com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfFrost;
-import com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfHaste;
-import com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfHealing;
-import com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfInvisibility;
-import com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfLevitation;
-import com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfLiquidFlame;
-import com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfMindVision;
-import com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfParalyticGas;
-import com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfPurity;
-import com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfStrength;
-import com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfToxicGas;
+import com.shatteredpixel.shatteredpixeldungeon.items.potions.*;
 import com.shatteredpixel.shatteredpixeldungeon.journal.Catalog;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
@@ -155,8 +148,8 @@ public class Blandfruit extends Food {
 	}
 
 	@Override
-	public int value() {
-		return 20 * quantity;
+	public BigInteger value() {
+		return BigInteger.valueOf(20).multiply(quantity);
 	}
 
 	public Item cook(Seed seed){
@@ -262,8 +255,8 @@ public class Blandfruit extends Food {
 			Blandfruit fruit = (Blandfruit) ingredients.get(0);
 			Seed seed = (Seed) ingredients.get(1);
 			
-			if (fruit.quantity() >= 1 && fruit.potionAttrib == null
-				&& seed.quantity() >= 1){
+			if ((fruit.quantity().compareTo(BigInteger.ONE) >= 0) && fruit.potionAttrib == null
+				&& (seed.quantity().compareTo(BigInteger.ONE) >= 0)){
 
 				return true;
 			}
@@ -272,16 +265,16 @@ public class Blandfruit extends Food {
 		}
 		
 		@Override
-		public int cost(ArrayList<Item> ingredients) {
-			return 2;
+		public BigInteger cost(ArrayList<Item> ingredients) {
+			return BigInteger.valueOf(2);
 		}
 		
 		@Override
 		public Item brew(ArrayList<Item> ingredients) {
 			if (!testIngredients(ingredients)) return null;
 			
-			ingredients.get(0).quantity(ingredients.get(0).quantity() - 1);
-			ingredients.get(1).quantity(ingredients.get(1).quantity() - 1);
+			ingredients.get(0).quantity(ingredients.get(0).quantity().subtract(BigInteger.ONE));
+			ingredients.get(1).quantity(ingredients.get(1).quantity().subtract(BigInteger.ONE));
 			
 			
 			return new Blandfruit().cook((Seed) ingredients.get(1));

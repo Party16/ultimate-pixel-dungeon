@@ -3,7 +3,7 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -33,6 +33,7 @@ public class RegionLorePage {
 			case CAVES_EXPLORER:            return new RegionLorePage.Caves();
 			case CITY_WARLOCK:              return new RegionLorePage.City();
 			case HALLS_KING:                return new RegionLorePage.Halls();
+            case INFINITY:                  return new RegionLorePage.Infinity();
 		}
 	}
 
@@ -88,6 +89,28 @@ public class RegionLorePage {
 		@Override
 		public Document document() {
 			return Document.HALLS_KING;
+		}
+	}
+
+    public static class Infinity extends DocumentPage {
+        {
+            image = ItemSpriteSheet.INFO_PAGE;
+        }
+
+        @Override
+        public Document document() {
+            return Document.INFINITY;
+        }
+    }
+
+	public static class ForbiddenTechnology extends DocumentPage {
+		{
+			image = ItemSpriteSheet.INFO_PAGE;
+		}
+
+		@Override
+		public Document document() {
+			return Document.FORBIDDEN_TECHNOLOGY;
 		}
 	}
 

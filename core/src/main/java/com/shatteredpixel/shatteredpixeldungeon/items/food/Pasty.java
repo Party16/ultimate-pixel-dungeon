@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -21,15 +24,13 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.items.food;
 
+
+import java.math.BigInteger;
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
-import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.ArtifactRecharge;
-import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Barrier;
-import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
-import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Charm;
-import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Hunger;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.*;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.effects.FloatingText;
 import com.shatteredpixel.shatteredpixeldungeon.effects.particles.RainbowParticle;
@@ -41,6 +42,7 @@ import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSpriteSheet;
 import com.shatteredpixel.shatteredpixeldungeon.ui.TargetHealthIndicator;
 import com.shatteredpixel.shatteredpixeldungeon.utils.Holiday;
 import com.watabou.noosa.audio.Sample;
+import com.watabou.utils.Random;
 
 public class Pasty extends Food {
 
@@ -86,6 +88,9 @@ public class Pasty extends Food {
 			case NEW_YEARS:
 				image = ItemSpriteSheet.SPARKLING_POTION;
 				break;
+            case MYSTERY_CAKE:
+                image = ItemSpriteSheet.MYSTERY_CAKE;
+                break;
 		}
 	}
 
@@ -108,10 +113,7 @@ public class Pasty extends Food {
 		}
 
 		super.satisfy(hero);
-	}
-
-	@Override
-	protected void onEatFX(Hero hero) {
+		
 		switch(Holiday.getCurrentHoliday()){
 			default:
 				break; //do nothing extra
@@ -151,15 +153,15 @@ public class Pasty extends Food {
 			case SHATTEREDPD_BIRTHDAY:
 			case PD_BIRTHDAY:
 				//gives 10% of level in exp, min of 2
-				int expToGive = Math.max(2, hero.maxExp()/10);
-				hero.sprite.showStatusWithIcon(CharSprite.POSITIVE, Integer.toString(expToGive), FloatingText.EXPERIENCE);
+				BigInteger expToGive = BigInteger.valueOf(2).max(hero.maxExp().divide(BigInteger.TEN));
+				hero.sprite.showStatusWithIcon(CharSprite.POSITIVE, expToGive.toString(), FloatingText.EXPERIENCE);
 				hero.earnExp(expToGive, PotionOfExperience.class);
 				break;
 			case HALLOWEEN:
 				//heals for 5% max hp, min of 3
-				int toHeal = Math.max(3, hero.HT/20);
-				hero.HP = Math.min(hero.HP + toHeal, hero.HT);
-				hero.sprite.showStatusWithIcon( CharSprite.POSITIVE, Integer.toString(toHeal), FloatingText.HEALING );
+				BigInteger toHeal = BigInteger.valueOf(3).max(hero.HT.divide(BigInteger.valueOf(20)));
+				hero.HP = hero.HP.add(toHeal).min(hero.HT);
+				hero.sprite.showStatusWithIcon( CharSprite.POSITIVE, toHeal.toString(), FloatingText.HEALING );
 				break;
 			case WINTER_HOLIDAYS:
 				hero.belongings.charge(0.5f); //2 turns worth
@@ -167,12 +169,45 @@ public class Pasty extends Food {
 				break;
 			case NEW_YEARS:
 				//shields for 10% of max hp, min of 5
-				int toShield = Math.max(5, hero.HT/10);
+				BigInteger toShield = BigInteger.valueOf(5).max(hero.HT.divide(BigInteger.TEN));
 				Buff.affect(hero, Barrier.class).setShield(toShield);
-				hero.sprite.showStatusWithIcon( CharSprite.POSITIVE, Integer.toString(toShield), FloatingText.SHIELDING );
+				hero.sprite.showStatusWithIcon( CharSprite.POSITIVE, toShield.toString(), FloatingText.SHIELDING );
 				break;
+            case MYSTERY_CAKE:
+                //ahh yes, random buff
+                switch (Random.Int(5)) {
+                    case 0:
+                        //shields for 10% of max hp, min of 5
+                        BigInteger mys_toShield = BigInteger.valueOf(5).max(hero.HT.divide(BigInteger.TEN));
+                        Buff.affect(hero, Barrier.class).setShield(mys_toShield);
+                        hero.sprite.showStatusWithIcon( CharSprite.POSITIVE, mys_toShield.toString(), FloatingText.SHIELDING );
+                        break;
+                    case 1:
+                        //charges
+                        hero.belongings.charge(0.5f); //2 turns worth
+                        ScrollOfRecharging.charge( hero );
+                        break;
+                    case 2:
+                        //heals for 5% max hp, min of 3
+                        BigInteger mys_toHeal = BigInteger.valueOf(3).max(hero.HT.divide(BigInteger.valueOf(20)));
+                        hero.HP = hero.HP.add(mys_toHeal).min(hero.HT);
+                        hero.sprite.showStatusWithIcon( CharSprite.POSITIVE, mys_toHeal.toString(), FloatingText.HEALING );
+                    case 3:
+                        //gives 10% of level in exp, min of 2
+                        BigInteger mys_expToGive = BigInteger.valueOf(2).max(hero.maxExp().divide(BigInteger.TEN));
+                        hero.sprite.showStatusWithIcon(CharSprite.POSITIVE, mys_expToGive.toString(), FloatingText.EXPERIENCE);
+                        hero.earnExp(mys_expToGive, PotionOfExperience.class);
+                        break;
+                    case 4:
+                        ArtifactRecharge.chargeArtifacts(hero, 2f);
+                        ScrollOfRecharging.charge( hero );
+                        break;
+                }
+                break;
 		}
 	}
+
+
 
 	@Override
 	public String name() {
@@ -197,6 +232,8 @@ public class Pasty extends Food {
 				return Messages.get(this, "cane_name");
 			case NEW_YEARS:
 				return Messages.get(this, "sparkling_name");
+            case MYSTERY_CAKE:
+                return Messages.get(this, "mystery_name");
 		}
 	}
 
@@ -223,12 +260,14 @@ public class Pasty extends Food {
 				return Messages.get(this, "cane_desc");
 			case NEW_YEARS:
 				return Messages.get(this, "sparkling_desc");
+            case MYSTERY_CAKE:
+                return Messages.get(this, "mystery_desc");
 		}
 	}
 	
 	@Override
-	public int value() {
-		return 20 * quantity;
+	public BigInteger value() {
+		return BigInteger.valueOf(20).multiply(quantity);
 	}
 
 	public static class FishLeftover extends Food {
@@ -239,8 +278,8 @@ public class Pasty extends Food {
 		}
 
 		@Override
-		public int value() {
-			return 10 * quantity;
+		public BigInteger value() {
+			return BigInteger.TEN.multiply(quantity);
 		}
 	}
 }
