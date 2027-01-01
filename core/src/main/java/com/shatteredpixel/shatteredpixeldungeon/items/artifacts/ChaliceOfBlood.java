@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -21,14 +24,15 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.items.artifacts;
 
+
+
+import com.shatteredpixel.shatteredpixeldungeon.utils.Big;
+import java.math.BigInteger;
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Badges;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
-import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.MagicImmune;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
-import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroSubClass;
-import com.shatteredpixel.shatteredpixeldungeon.actors.hero.spells.HolyWard;
 import com.shatteredpixel.shatteredpixeldungeon.effects.FloatingText;
 import com.shatteredpixel.shatteredpixeldungeon.effects.particles.ShadowParticle;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
@@ -62,7 +66,7 @@ public class ChaliceOfBlood extends Artifact {
 	public ArrayList<String> actions( Hero hero ) {
 		ArrayList<String> actions = super.actions( hero );
 		if (isEquipped( hero )
-				&& level() < levelCap
+				&& (level().compareTo(BigInteger.valueOf(levelCap)) < 0)
 				&& !cursed
 				&& !hero.isInvulnerable(getClass())
 				&& hero.buff(MagicImmune.class) == null)
@@ -76,65 +80,36 @@ public class ChaliceOfBlood extends Artifact {
 
 		if (action.equals(AC_PRICK)){
 
-			int minDmg = minPrickDmg();
-			int maxDmg = maxPrickDmg();
+			BigInteger damage = BigInteger.valueOf(Big.toInt((BigInteger.valueOf(5).add(BigInteger.valueOf(3).multiply((level().multiply(level())))))));
 
-			int totalHeroHP = hero.HP + hero.shielding();
+			if ((Big.dec(damage).compareTo(Big.dec(hero.HP).multiply(Big.dec(0.75))) > 0)) {
 
-			float deathChance = 0;
-
-			if (totalHeroHP <= maxDmg) {
-				//initial death chance is the number of results that will kill you divided by total possible results
-				//subtract 1 from hero HP as we want to include dmg == hp as a kill
-				deathChance = (maxDmg - (totalHeroHP-1)) / (float) ((maxDmg - minDmg)+1);
-				if (deathChance < 0.5f) {
-					deathChance = (float) Math.pow(2 * deathChance, 2) / 2f;
-				} else if (deathChance < 1f) {
-					deathChance = 1f - deathChance;
-					deathChance = (float) Math.pow(2 * deathChance, 2) / 2f;
-					deathChance = 1f - deathChance;
-				} else {
-					deathChance = 1;
-				}
-			}
-
-			GameScene.show(
-				new WndOptions(new ItemSprite(this),
-						Messages.titleCase(name()),
-						Messages.get(this, "prick_warn", minDmg, maxDmg, Messages.decimalFormat("#.##", 100*deathChance)),
-						Messages.get(this, "yes"),
-						Messages.get(this, "no")) {
-					@Override
-					protected void onSelect(int index) {
-						if (index == 0) {
-							prick(Dungeon.hero);
+				GameScene.show(
+					new WndOptions(new ItemSprite(this),
+							Messages.titleCase(name()),
+							Messages.get(this, "prick_warn"),
+							Messages.get(this, "yes"),
+							Messages.get(this, "no")) {
+						@Override
+						protected void onSelect(int index) {
+							if (index == 0)
+								prick(Dungeon.hero);
 						}
 					}
-				}
-			);
+				);
 
+			} else {
+				prick(hero);
+			}
 		}
-	}
-
-	private int minPrickDmg(){
-		return (int)Math.ceil(3 + 2.5f*(level()*level()));
-	}
-
-	private int maxPrickDmg(){
-		return (int)Math.floor(7 + 3.5f*(level()*level()));
 	}
 
 	private void prick(Hero hero){
-		int damage = Random.NormalIntRange(minPrickDmg(), maxPrickDmg());
+		BigInteger damage = BigInteger.valueOf(Big.toInt((BigInteger.valueOf(5).add(BigInteger.valueOf(3).multiply((level().multiply(level())))))));
 
-		//need to process on-hit effects manually
 		Earthroot.Armor armor = hero.buff(Earthroot.Armor.class);
 		if (armor != null) {
 			damage = armor.absorb(damage);
-		}
-
-		if (hero.buff(MagicImmune.class) != null && hero.buff(HolyWard.HolyArmBuff.class) != null){
-			damage -= hero.subClass == HeroSubClass.PALADIN ? 3 : 1;
 		}
 
 		WandOfLivingEarth.RockArmor rockArmor = hero.buff(WandOfLivingEarth.RockArmor.class);
@@ -142,17 +117,17 @@ public class ChaliceOfBlood extends Artifact {
 			damage = rockArmor.absorb(damage);
 		}
 
-		damage -= hero.drRoll();
+		damage = damage.subtract(hero.drRoll());
 
 		hero.sprite.operate( hero.pos );
 		hero.busy();
-		hero.spend(Actor.TICK);
+		hero.spend(3f);
 		GLog.w( Messages.get(this, "onprick") );
-		if (damage <= 0){
-			damage = 1;
+		if ((damage.compareTo(BigInteger.ZERO) <= 0)){
+			damage = BigInteger.ONE;
 		} else {
 			Sample.INSTANCE.play(Assets.Sounds.CURSED);
-			hero.sprite.emitter().burst( ShadowParticle.CURSE, 4+(damage/10) );
+			hero.sprite.emitter().burst( ShadowParticle.CURSE, Big.particles(BigInteger.valueOf(4).add(damage.divide(BigInteger.TEN))) );
 		}
 
 		hero.damage(damage, this);
@@ -169,9 +144,9 @@ public class ChaliceOfBlood extends Artifact {
 
 	@Override
 	public Item upgrade() {
-		if (level() >= 6)
+		if ((level().compareTo(BigInteger.valueOf(6)) >= 0))
 			image = ItemSpriteSheet.ARTIFACT_CHALICE3;
-		else if (level() >= 2)
+		else if ((level().compareTo(BigInteger.valueOf(2)) >= 0))
 			image = ItemSpriteSheet.ARTIFACT_CHALICE2;
 		return super.upgrade();
 	}
@@ -179,8 +154,8 @@ public class ChaliceOfBlood extends Artifact {
 	@Override
 	public void restoreFromBundle(Bundle bundle) {
 		super.restoreFromBundle(bundle);
-		if (level() >= 7) image = ItemSpriteSheet.ARTIFACT_CHALICE3;
-		else if (level() >= 3) image = ItemSpriteSheet.ARTIFACT_CHALICE2;
+		if ((level().compareTo(BigInteger.valueOf(7)) >= 0)) image = ItemSpriteSheet.ARTIFACT_CHALICE3;
+		else if ((level().compareTo(BigInteger.valueOf(3)) >= 0)) image = ItemSpriteSheet.ARTIFACT_CHALICE2;
 	}
 
 	@Override
@@ -195,18 +170,23 @@ public class ChaliceOfBlood extends Artifact {
 		//grants 5 turns of healing up-front, if hero isn't starving
 		if (target.isStarving()) return;
 
-		float healDelay = 10f - (1.33f + level()*0.667f);
+		double healDelay = Big.dec(1d).max(Big.dec(10d).subtract((Big.dec(1.33d).add(Big.dec(level()).multiply(Big.dec(0.667d)))))).doubleValue();
 		healDelay /= amount;
-		float heal = 5f/healDelay;
+		double heal = 5d/healDelay;
 		//effectively 0.5/1/1.5/2/2.5 HP per turn at +0/+6/+8/+9/+10
-		if (Random.Float() < heal%1){
-			heal++;
+		//apply rarity first, so the fractional part is rounded probabilistically
+		//instead of being truncated away afterward
+		//(which made regen actually gives a little against what the item's desc says)
+		heal *= getRarityMultiplier().doubleValue();
+		BigInteger healAmount = Big.of(heal);
+		if ((Big.dec(Random.Double()).compareTo(Big.dec(heal).subtract(Big.dec(healAmount))) < 0)){
+			healAmount = healAmount.add(BigInteger.ONE);
 		}
-		if (heal >= 1f && target.HP < target.HT) {
-			target.HP = Math.min(target.HT, target.HP + (int)heal);
-			target.sprite.showStatusWithIcon(CharSprite.POSITIVE, Integer.toString((int)heal), FloatingText.HEALING);
+		if ((healAmount.compareTo(BigInteger.ONE) >= 0) && (target.HP.compareTo(target.HT) < 0)) {
+			target.HP = target.HT.min(target.HP.add(healAmount));
+			target.sprite.showStatusWithIcon(CharSprite.POSITIVE, healAmount.toString(), FloatingText.HEALING);
 
-			if (target.HP == target.HT && target instanceof Hero) {
+			if ((target.HP.compareTo(target.HT) == 0) && target instanceof Hero) {
 				((Hero) target).resting = false;
 			}
 		}
@@ -220,13 +200,15 @@ public class ChaliceOfBlood extends Artifact {
 			desc += "\n\n";
 			if (cursed)
 				desc += Messages.get(this, "desc_cursed");
-			else if (level() == 0)
+			else if ((level().compareTo(BigInteger.ZERO) == 0))
 				desc += Messages.get(this, "desc_1");
-			else if (level() < levelCap)
+			else if ((level().compareTo(BigInteger.valueOf(levelCap)) < 0))
 				desc += Messages.get(this, "desc_2");
 			else
 				desc += Messages.get(this, "desc_3");
 		}
+
+		desc += Messages.get(this, "hp", ((level().compareTo(BigInteger.TEN) < 0) ? Big.div(Big.dec(1f), (Big.dec(10f).subtract((Big.dec(level()).multiply(Big.dec(0.9f)))))) : Big.dec(((3 * Math.pow(level().subtract(BigInteger.ONE).doubleValue(), 2) / 243)))).multiply(Big.dec(getRarityMultiplier())));
 
 		return desc;
 	}

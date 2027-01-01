@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -21,6 +24,10 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.items.armor.glyphs;
 
+
+
+import com.shatteredpixel.shatteredpixeldungeon.utils.Big;
+import java.math.BigInteger;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Charm;
@@ -36,14 +43,14 @@ public class Affection extends Glyph {
 	private static ItemSprite.Glowing PINK = new ItemSprite.Glowing( 0xFF4488 );
 	
 	@Override
-	public int proc( Armor armor, Char attacker, Char defender, int damage) {
+	public BigInteger proc( Armor armor, Char attacker, Char defender, BigInteger damage) {
 
-		int level = Math.max(0, armor.buffedLvl());
+		BigInteger level = BigInteger.ZERO.max(armor.buffedLvl());
 		
-		// lvl 0 - 20%
-		// lvl 1 ~ 27%
-		// lvl 2 ~ 33%
-		float procChance = (level+2f)/(level+10f) * procChanceMultiplier(defender);
+		// lvl 0 - 15%
+		// lvl 1 ~ 19%
+		// lvl 2 ~ 23%
+		float procChance = Big.div((Big.dec(level).add(Big.dec(3f))), (Big.dec(level).add(Big.dec(20f)))).multiply(Big.dec(procChanceMultiplier(defender))).floatValue();
 		if (Random.Float() < procChance) {
 
 			float powerMulti = Math.max(1f, procChance);

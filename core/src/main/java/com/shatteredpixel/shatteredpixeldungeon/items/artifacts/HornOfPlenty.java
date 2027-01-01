@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -21,11 +24,11 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.items.artifacts;
 
-import com.shatteredpixel.shatteredpixeldungeon.Assets;
-import com.shatteredpixel.shatteredpixeldungeon.Badges;
-import com.shatteredpixel.shatteredpixeldungeon.Challenges;
-import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
-import com.shatteredpixel.shatteredpixeldungeon.Statistics;
+
+
+import com.shatteredpixel.shatteredpixeldungeon.utils.Big;
+import java.math.BigInteger;
+import com.shatteredpixel.shatteredpixeldungeon.*;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Hunger;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.MagicImmune;
@@ -35,11 +38,8 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent;
 import com.shatteredpixel.shatteredpixeldungeon.effects.SpellSprite;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.items.bags.Bag;
-import com.shatteredpixel.shatteredpixeldungeon.items.food.Blandfruit;
-import com.shatteredpixel.shatteredpixeldungeon.items.food.Food;
-import com.shatteredpixel.shatteredpixeldungeon.items.food.MeatPie;
-import com.shatteredpixel.shatteredpixeldungeon.items.food.Pasty;
-import com.shatteredpixel.shatteredpixeldungeon.items.food.PhantomMeat;
+import com.shatteredpixel.shatteredpixeldungeon.items.food.*;
+import com.shatteredpixel.shatteredpixeldungeon.items.rings.RingOfEnergy;
 import com.shatteredpixel.shatteredpixeldungeon.journal.Catalog;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
@@ -59,13 +59,13 @@ public class HornOfPlenty extends Artifact {
 
 		levelCap = 10;
 
-		charge = 0;
+		charge = BigInteger.ZERO;
 		partialCharge = 0;
-		chargeCap = 5 + level()/2;
+		setChargeCap(BigInteger.valueOf(5).add(level().divide(BigInteger.valueOf(2))));
 
 		defaultAction = AC_SNACK;
 	}
-
+	
 	private int storedFoodEnergy = 0;
 
 	public static final String AC_SNACK = "SNACK";
@@ -76,11 +76,11 @@ public class HornOfPlenty extends Artifact {
 	public ArrayList<String> actions( Hero hero ) {
 		ArrayList<String> actions = super.actions( hero );
 		if (hero.buff(MagicImmune.class) != null) return actions;
-		if (isEquipped( hero ) && charge > 0) {
+		if (isEquipped( hero ) && (charge.compareTo(BigInteger.ZERO) > 0)) {
 			actions.add(AC_SNACK);
 			actions.add(AC_EAT);
 		}
-		if (isEquipped( hero ) && level() < levelCap && !cursed) {
+		if (isEquipped( hero ) && (level().compareTo(BigInteger.valueOf(levelCap)) < 0) && !cursed) {
 			actions.add(AC_STORE);
 		}
 		return actions;
@@ -96,24 +96,56 @@ public class HornOfPlenty extends Artifact {
 		if (action.equals(AC_EAT) || action.equals(AC_SNACK)){
 
 			if (!isEquipped(hero)) GLog.i( Messages.get(Artifact.class, "need_to_equip") );
-			else if (charge == 0)  GLog.i( Messages.get(this, "no_food") );
+			else if ((charge.compareTo(BigInteger.ZERO) == 0))  GLog.i( Messages.get(this, "no_food") );
 			else {
 				//consume as much food as it takes to be full, to a minimum of 1
 				int satietyPerCharge = (int) (Hunger.STARVING/5f);
 				if (Dungeon.isChallenged(Challenges.NO_FOOD)){
-					satietyPerCharge /= 3;
+					satietyPerCharge /= 7;
 				}
 
 				Hunger hunger = Buff.affect(Dungeon.hero, Hunger.class);
-				int chargesToUse = Math.max( 1, hunger.hunger() / satietyPerCharge);
-				if (chargesToUse > charge) chargesToUse = charge;
+				BigInteger chargesToUse = BigInteger.valueOf(Math.max( 1, hunger.hunger() / satietyPerCharge));
+				if ((chargesToUse.compareTo(charge) > 0)) chargesToUse = charge;
 
 				//always use 1 charge if snacking
 				if (action.equals(AC_SNACK)){
-					chargesToUse = 1;
+					chargesToUse = BigInteger.ONE;
 				}
 
-				doEatEffect(hero, chargesToUse);
+				hunger.satisfy(BigInteger.valueOf(satietyPerCharge).multiply(chargesToUse).floatValue());
+
+				Statistics.foodEaten++;
+
+				charge = charge.subtract(chargesToUse);
+				Talent.onArtifactUsed(hero);
+
+				hero.sprite.operate(hero.pos);
+				hero.busy();
+				SpellSprite.show(hero, SpellSprite.FOOD);
+				Sample.INSTANCE.play(Assets.Sounds.EAT);
+				GLog.i( Messages.get(this, "eat") );
+
+				if (Dungeon.hero.hasTalent(Talent.IRON_STOMACH)
+						|| Dungeon.hero.hasTalent(Talent.ENERGIZING_MEAL)
+						|| Dungeon.hero.hasTalent(Talent.MYSTICAL_MEAL)
+						|| Dungeon.hero.hasTalent(Talent.INVIGORATING_MEAL)
+						|| Dungeon.hero.hasTalent(Talent.FOCUSED_MEAL)){
+					hero.spend(Food.TIME_TO_EAT - 2);
+				} else {
+					hero.spend(Food.TIME_TO_EAT);
+				}
+
+				Talent.onFoodEaten(hero, BigInteger.valueOf(satietyPerCharge).multiply(chargesToUse).floatValue(), this);
+
+				Badges.validateFoodEaten();
+
+				if ((charge.compareTo(BigInteger.valueOf(8)) >= 0))        image = ItemSpriteSheet.ARTIFACT_HORN4;
+				else if ((charge.compareTo(BigInteger.valueOf(5)) >= 0))   image = ItemSpriteSheet.ARTIFACT_HORN3;
+				else if ((charge.compareTo(BigInteger.valueOf(2)) >= 0))   image = ItemSpriteSheet.ARTIFACT_HORN2;
+				else                    image = ItemSpriteSheet.ARTIFACT_HORN1;
+
+				updateQuickslot();
 			}
 
 		} else if (action.equals(AC_STORE)){
@@ -123,47 +155,6 @@ public class HornOfPlenty extends Artifact {
 		}
 	}
 
-	public void doEatEffect(Hero hero, int chargesToUse){
-		int satietyPerCharge = (int) (Hunger.STARVING/5f);
-		if (Dungeon.isChallenged(Challenges.NO_FOOD)){
-			satietyPerCharge /= 3;
-		}
-
-		Buff.affect(hero, Hunger.class).satisfy(satietyPerCharge * chargesToUse);
-		Talent.onFoodEaten(hero, satietyPerCharge * chargesToUse, this);
-
-		Statistics.foodEaten++;
-
-		charge -= chargesToUse;
-		Talent.onArtifactUsed(hero);
-
-		hero.sprite.operate(hero.pos);
-		hero.busy();
-		SpellSprite.show(hero, SpellSprite.FOOD);
-		Sample.INSTANCE.play(Assets.Sounds.EAT);
-		GLog.i( Messages.get(this, "eat") );
-
-		if (Dungeon.hero.hasTalent(Talent.IRON_STOMACH)
-				|| Dungeon.hero.hasTalent(Talent.ENERGIZING_MEAL)
-				|| Dungeon.hero.hasTalent(Talent.MYSTICAL_MEAL)
-				|| Dungeon.hero.hasTalent(Talent.INVIGORATING_MEAL)
-				|| Dungeon.hero.hasTalent(Talent.FOCUSED_MEAL)
-				|| Dungeon.hero.hasTalent(Talent.ENLIGHTENING_MEAL)){
-			hero.spend(Food.TIME_TO_EAT - 2);
-		} else {
-			hero.spend(Food.TIME_TO_EAT);
-		}
-
-		Badges.validateFoodEaten();
-
-		if (charge >= 8)        image = ItemSpriteSheet.ARTIFACT_HORN4;
-		else if (charge >= 5)   image = ItemSpriteSheet.ARTIFACT_HORN3;
-		else if (charge >= 2)   image = ItemSpriteSheet.ARTIFACT_HORN2;
-		else                    image = ItemSpriteSheet.ARTIFACT_HORN1;
-
-		updateQuickslot();
-	}
-
 	@Override
 	protected ArtifactBuff passiveBuff() {
 		return new hornRecharge();
@@ -171,20 +162,21 @@ public class HornOfPlenty extends Artifact {
 	
 	@Override
 	public void charge(Hero target, float amount) {
-		if (charge < chargeCap && !cursed && target.buff(MagicImmune.class) == null){
+		if ((charge.compareTo(getChargeCap()) < 0) && !cursed && target.buff(MagicImmune.class) == null){
 			partialCharge += 0.25f*amount;
+			partialCharge *= getRarityMultiplier().doubleValue();
 			while (partialCharge >= 1){
 				partialCharge--;
-				charge++;
+				charge = charge.add(BigInteger.ONE);
 				
-				if (charge == chargeCap){
+				if ((charge.compareTo(getChargeCap()) == 0)){
 					GLog.p( Messages.get(HornOfPlenty.class, "full") );
 					partialCharge = 0;
 				}
 
-				if (charge >= 8)        image = ItemSpriteSheet.ARTIFACT_HORN4;
-				else if (charge >= 5)   image = ItemSpriteSheet.ARTIFACT_HORN3;
-				else if (charge >= 2)   image = ItemSpriteSheet.ARTIFACT_HORN2;
+				if ((charge.compareTo(BigInteger.valueOf(8)) >= 0))        image = ItemSpriteSheet.ARTIFACT_HORN4;
+				else if ((charge.compareTo(BigInteger.valueOf(5)) >= 0))   image = ItemSpriteSheet.ARTIFACT_HORN3;
+				else if ((charge.compareTo(BigInteger.valueOf(2)) >= 0))   image = ItemSpriteSheet.ARTIFACT_HORN2;
 				else                    image = ItemSpriteSheet.ARTIFACT_HORN1;
 
 				updateQuickslot();
@@ -198,7 +190,7 @@ public class HornOfPlenty extends Artifact {
 
 		if ( isEquipped( Dungeon.hero ) ){
 			if (!cursed) {
-				if (level() < levelCap)
+				if ((level().compareTo(BigInteger.valueOf(levelCap)) < 0))
 					desc += "\n\n" +Messages.get(this, "desc_hint");
 			} else {
 				desc += "\n\n" +Messages.get(this, "desc_cursed");
@@ -209,21 +201,20 @@ public class HornOfPlenty extends Artifact {
 	}
 
 	@Override
-	public Item level(int value) {
+	public void level(BigInteger value) {
 		super.level(value);
-		chargeCap = 5 + level()/2;
-		return this;
+		setChargeCap(BigInteger.valueOf(5).add(level().divide(BigInteger.valueOf(2))));
 	}
 
 	@Override
 	public Item upgrade() {
 		super.upgrade();
-		chargeCap = 5 + level()/2;
+		setChargeCap(BigInteger.valueOf(5).add(level().divide(BigInteger.valueOf(2))));
 		return this;
 	}
 	
 	public void gainFoodValue( Food food ){
-		if (level() >= 10) return;
+		if ((level().compareTo(BigInteger.TEN) >= 0)) return;
 		
 		storedFoodEnergy += food.energy;
 		//Pasties and phantom meat are worth two upgrades instead of 1.5, meat pies are worth 4 instead of 3!
@@ -234,11 +225,11 @@ public class HornOfPlenty extends Artifact {
 		}
 		if (storedFoodEnergy >= Hunger.HUNGRY){
 			int upgrades = storedFoodEnergy / (int)Hunger.HUNGRY;
-			upgrades = Math.min(upgrades, 10 - level());
-			upgrade(upgrades);
+			upgrades = Big.toInt(BigInteger.valueOf(upgrades).min(BigInteger.TEN.subtract(level())));
+			upgrade(BigInteger.valueOf(upgrades));
 			Catalog.countUse(HornOfPlenty.class);
 			storedFoodEnergy -= upgrades * Hunger.HUNGRY;
-			if (level() == 10){
+			if ((level().compareTo(BigInteger.TEN) == 0)){
 				storedFoodEnergy = 0;
 				GLog.p( Messages.get(this, "maxlevel") );
 			} else {
@@ -261,11 +252,16 @@ public class HornOfPlenty extends Artifact {
 	public void restoreFromBundle(Bundle bundle) {
 		super.restoreFromBundle(bundle);
 
+		//pre-2.0.0 saves
+		if (partialCharge > 1){
+			partialCharge /= Hunger.STARVING/5f;
+		}
+
 		storedFoodEnergy = bundle.getInt(STORED);
 		
-		if (charge >= 8)       image = ItemSpriteSheet.ARTIFACT_HORN4;
-		else if (charge >= 5)  image = ItemSpriteSheet.ARTIFACT_HORN3;
-		else if (charge >= 2)   image = ItemSpriteSheet.ARTIFACT_HORN2;
+		if ((charge.compareTo(BigInteger.valueOf(8)) >= 0))       image = ItemSpriteSheet.ARTIFACT_HORN4;
+		else if ((charge.compareTo(BigInteger.valueOf(5)) >= 0))  image = ItemSpriteSheet.ARTIFACT_HORN3;
+		else if ((charge.compareTo(BigInteger.valueOf(2)) >= 0))   image = ItemSpriteSheet.ARTIFACT_HORN2;
 	}
 
 	public class hornRecharge extends ArtifactBuff{
@@ -273,13 +269,13 @@ public class HornOfPlenty extends Artifact {
 		public void gainCharge(float levelPortion) {
 			if (cursed || target.buff(MagicImmune.class) != null) return;
 			
-			if (charge < chargeCap) {
+			if ((charge.compareTo(getChargeCap()) < 0)) {
 
 				//generates 0.25x max hunger value every hero level, +0.125x max value per horn level
 				//to a max of 1.5x max hunger value per hero level
 				//This means that a standard ration will be recovered in ~5.333 hero levels
-				float chargeGain = Hunger.STARVING * levelPortion * (0.25f + (0.125f*level()));
-				chargeGain *= rechargeSpeedMultiplier(target);
+				float chargeGain = Big.dec(Hunger.STARVING * levelPortion).multiply((Big.dec(0.25f).add((Big.dec(0.125f).multiply(Big.dec(level())))))).floatValue();
+				chargeGain *= RingOfEnergy.artifactChargeMultiplier(target);
 
 				//each charge is equal to 1/5 the max hunger value
 				chargeGain /= Hunger.STARVING/5;
@@ -287,17 +283,17 @@ public class HornOfPlenty extends Artifact {
 
 				//charge is in increments of 1/5 max hunger value.
 				while (partialCharge >= 1) {
-					charge++;
+					charge = charge.add(BigInteger.ONE);
 					partialCharge -= 1;
 
-					if (charge >= 8)        image = ItemSpriteSheet.ARTIFACT_HORN4;
-					else if (charge >= 5)   image = ItemSpriteSheet.ARTIFACT_HORN3;
-					else if (charge >= 2)   image = ItemSpriteSheet.ARTIFACT_HORN2;
+					if ((charge.compareTo(BigInteger.valueOf(8)) >= 0))        image = ItemSpriteSheet.ARTIFACT_HORN4;
+					else if ((charge.compareTo(BigInteger.valueOf(5)) >= 0))   image = ItemSpriteSheet.ARTIFACT_HORN3;
+					else if ((charge.compareTo(BigInteger.valueOf(2)) >= 0))   image = ItemSpriteSheet.ARTIFACT_HORN2;
 					else                    image = ItemSpriteSheet.ARTIFACT_HORN1;
 
 					updateQuickslot();
 
-					if (charge == chargeCap){
+					if ((charge.compareTo(getChargeCap()) == 0)){
 						GLog.p( Messages.get(HornOfPlenty.class, "full") );
 						partialCharge = 0;
 					}

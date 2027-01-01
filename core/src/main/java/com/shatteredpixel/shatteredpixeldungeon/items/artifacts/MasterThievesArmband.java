@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -21,18 +24,16 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.items.artifacts;
 
+
+
+import com.shatteredpixel.shatteredpixeldungeon.utils.Big;
+import java.math.BigInteger;
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Challenges;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
-import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Blindness;
-import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
-import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.CounterBuff;
-import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Cripple;
-import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Invisibility;
-import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.MagicImmune;
-import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Weakness;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.*;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mimic;
@@ -40,6 +41,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.Shopkeeper;
 import com.shatteredpixel.shatteredpixeldungeon.effects.Surprise;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
+import com.shatteredpixel.shatteredpixeldungeon.items.rings.RingOfEnergy;
 import com.shatteredpixel.shatteredpixeldungeon.journal.Catalog;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.CellSelector;
@@ -59,9 +61,9 @@ public class MasterThievesArmband extends Artifact {
 
 		levelCap = 10;
 
-		charge = 0;
+		charge = BigInteger.ZERO;
 		partialCharge = 0;
-		chargeCap = 5+level()/2;
+		setChargeCap(BigInteger.valueOf(5).add(level().divide(BigInteger.valueOf(2))));
 
 		defaultAction = AC_STEAL;
 	}
@@ -72,7 +74,7 @@ public class MasterThievesArmband extends Artifact {
 	public ArrayList<String> actions(Hero hero) {
 		ArrayList<String> actions = super.actions(hero);
 		if (isEquipped(hero)
-				&& charge > 0
+				&& (charge.compareTo(BigInteger.ZERO) > 0)
 				&& hero.buff(MagicImmune.class) == null
 				&& !cursed) {
 			actions.add(AC_STEAL);
@@ -94,7 +96,7 @@ public class MasterThievesArmband extends Artifact {
 				GLog.i( Messages.get(Artifact.class, "need_to_equip") );
 				usesTargeting = false;
 
-			} else if (charge < 1) {
+			} else if ((charge.compareTo(BigInteger.ONE) < 0)) {
 				GLog.i( Messages.get(this, "no_charge") );
 				usesTargeting = false;
 
@@ -110,7 +112,7 @@ public class MasterThievesArmband extends Artifact {
 		}
 	}
 
-	public CellSelector.Listener targeter = new CellSelector.Listener(){
+	private CellSelector.Listener targeter = new CellSelector.Listener(){
 
 		@Override
 		public void onSelect(Integer target) {
@@ -134,8 +136,8 @@ public class MasterThievesArmband extends Artifact {
 							Sample.INSTANCE.play(Assets.Sounds.HIT);
 
 							boolean surprised = ((Mob) ch).surprisedBy(curUser, false);
-							float lootMultiplier = 1f + 0.1f*level();
-							int debuffDuration = 3 + level()/2;
+							float lootMultiplier = Big.dec(1f).add(Big.dec(0.1f).multiply(Big.dec(level()))).floatValue();
+							int debuffDuration = Big.toInt((BigInteger.valueOf(3).add(level().divide(BigInteger.valueOf(2)))));
 
 							Invisibility.dispel(curUser);
 
@@ -144,7 +146,7 @@ public class MasterThievesArmband extends Artifact {
 								Surprise.hit(ch);
 								Sample.INSTANCE.play(Assets.Sounds.HIT_STRONG);
 								debuffDuration += 2;
-								exp += 2;
+								exp = exp.add(BigInteger.valueOf(2));
 							}
 
 							float lootChance = ((Mob) ch).lootChance() * lootMultiplier;
@@ -165,7 +167,7 @@ public class MasterThievesArmband extends Artifact {
 								} else {
 									if (loot.doPickUp(curUser)) {
 										//item collection happens instantly
-										curUser.spend(-loot.pickupDelay());
+										curUser.spend(-TIME_TO_PICK_UP);
 									} else {
 										Dungeon.level.drop(loot, curUser.pos).sprite.drop();
 									}
@@ -179,17 +181,12 @@ public class MasterThievesArmband extends Artifact {
 
 							Buff.prolong(ch, Blindness.class, debuffDuration);
 							Buff.prolong(ch, Cripple.class, debuffDuration);
-							if (surprised){
-								Buff.prolong(ch, Weakness.class, debuffDuration);
-							}
 
-							artifactProc(ch, visiblyUpgraded(), 1);
-
-							charge--;
-							exp += 3;
+							charge = charge.subtract(BigInteger.ONE);
+							exp = exp.add(BigInteger.valueOf(3));
 							Talent.onArtifactUsed(Dungeon.hero);
-							while (exp >= (10 + Math.round(3.33f * level())) && level() < levelCap) {
-								exp -= 10 + Math.round(3.33f * level());
+							while ((exp.compareTo((BigInteger.TEN.add(Big.round(Big.dec(3.33f).multiply(Big.dec(level())))))) >= 0) && (level().compareTo(BigInteger.valueOf(levelCap)) < 0)) {
+								exp = exp.subtract(BigInteger.TEN.add(Big.round(Big.dec(3.33f).multiply(Big.dec(level())))));
 								Catalog.countUse(MasterThievesArmband.class);
 								GLog.p(Messages.get(MasterThievesArmband.class, "level_up"));
 								upgrade();
@@ -212,7 +209,6 @@ public class MasterThievesArmband extends Artifact {
 
 	//counter of 0 for attempt but no success, 1 for success
 	public static class StolenTracker extends CounterBuff {
-		{ revivePersists = true; }
 		public void setItemStolen(boolean stolen){ if (stolen) countUp(1); }
 		public boolean itemWasStolen(){ return count() > 0; }
 	}
@@ -225,16 +221,17 @@ public class MasterThievesArmband extends Artifact {
 	@Override
 	public void charge(Hero target, float amount) {
 		if (cursed || target.buff(MagicImmune.class) != null) return;
-		if (charge < chargeCap) {
+		if ((charge.compareTo(getChargeCap()) < 0)) {
 			partialCharge += 0.1f * amount;
+			partialCharge *= getRarityMultiplier().doubleValue();
 			while (partialCharge >= 1f) {
-				charge++;
+				charge = charge.add(BigInteger.ONE);
 				partialCharge--;
 			}
-			if (charge >= chargeCap) {
+			if ((charge.compareTo(getChargeCap()) >= 0)) {
 				GLog.p(Messages.get(MasterThievesArmband.class, "full"));
 				partialCharge = 0;
-				charge = chargeCap;
+				charge = getChargeCap();
 			}
 			updateQuickslot();
 		}
@@ -242,7 +239,7 @@ public class MasterThievesArmband extends Artifact {
 
 	@Override
 	public Item upgrade() {
-		chargeCap = 5 + (level()+1)/2;
+		setChargeCap(BigInteger.valueOf(5).add((level().add(BigInteger.ONE)).divide(BigInteger.valueOf(2))));
 		return super.upgrade();
 	}
 
@@ -265,9 +262,8 @@ public class MasterThievesArmband extends Artifact {
 
 		@Override
 		public boolean act() {
-			if (cursed && Dungeon.gold > 0 && Random.Int(5) == 0){
-				Dungeon.gold--;
-				updateQuickslot();
+			if (cursed && (Dungeon.gold.compareTo(BigInteger.ZERO) > 0) && Random.Int(5) == 0){
+				Dungeon.gold = Dungeon.gold.subtract(BigInteger.ONE);
 			}
 
 			spend(TICK);
@@ -277,18 +273,17 @@ public class MasterThievesArmband extends Artifact {
 		public void gainCharge(float levelPortion) {
 			if (cursed || target.buff(MagicImmune.class) != null) return;
 
-			if (charge < chargeCap){
-				//3 charges per hero lvl at +0, scaling to 4.5 per lvl at +10
-				float chargeGain = (3f + 0.15f*level()) * levelPortion;
-				chargeGain *= rechargeSpeedMultiplier(target);
+			if ((charge.compareTo(getChargeCap()) < 0)){
+				float chargeGain = 3f * levelPortion;
+				chargeGain *= RingOfEnergy.artifactChargeMultiplier(target);
 
 				partialCharge += chargeGain;
 				while (partialCharge > 1f){
 					partialCharge--;
-					charge++;
+					charge = charge.add(BigInteger.ONE);
 					updateQuickslot();
 
-					if (charge == chargeCap){
+					if ((charge.compareTo(getChargeCap()) == 0)){
 						GLog.p( Messages.get(MasterThievesArmband.class, "full") );
 						partialCharge = 0;
 					}
@@ -305,13 +300,13 @@ public class MasterThievesArmband extends Artifact {
 			if (Random.Float() > stealChance){
 				return false;
 			} else {
-				charge -= chargesUsed;
-				exp += 4 * chargesUsed;
+				charge = charge.subtract(BigInteger.valueOf(chargesUsed));
+				exp = exp.add(BigInteger.valueOf(4 * chargesUsed));
 				GLog.i(Messages.get(MasterThievesArmband.class, "stole_item", item.name()));
 
 				Talent.onArtifactUsed(Dungeon.hero);
-				while (exp >= (10 + Math.round(3.33f * level())) && level() < levelCap) {
-					exp -= 10 + Math.round(3.33f * level());
+				while ((exp.compareTo((BigInteger.TEN.add(Big.round(Big.dec(3.33f).multiply(Big.dec(level())))))) >= 0) && (level().compareTo(BigInteger.valueOf(levelCap)) < 0)) {
+					exp = exp.subtract(BigInteger.TEN.add(Big.round(Big.dec(3.33f).multiply(Big.dec(level())))));
 					Catalog.countUse(MasterThievesArmband.class);
 					GLog.p(Messages.get(MasterThievesArmband.class, "level_up"));
 					upgrade();
@@ -323,16 +318,16 @@ public class MasterThievesArmband extends Artifact {
 
 		public float stealChance(Item item){
 			int chargesUsed = chargesToUse(item);
-			float val = chargesUsed * (10 + level()/2f);
-			return Math.min(1f, val/item.value());
+			float val = Big.dec(chargesUsed).multiply((Big.dec(10).add(Big.div(Big.dec(level()), Big.dec(2f))))).floatValue();
+			return Big.dec(1f).min(Big.div(Big.dec(val), Big.dec(item.value()))).floatValue();
 		}
 
 		public int chargesToUse(Item item){
-			int value = item.value();
+			BigInteger value = item.value();
 			float valUsing = 0;
 			int chargesUsed = 0;
-			while (valUsing < value && chargesUsed < charge){
-				valUsing += 10 + level()/2f;
+			while ((Big.dec(valUsing).compareTo(Big.dec(value)) < 0) && (BigInteger.valueOf(chargesUsed).compareTo(charge) < 0)){
+				valUsing += Big.dec(10).add(Big.div(Big.dec(level()), Big.dec(2f))).floatValue();
 				chargesUsed++;
 			}
 			return chargesUsed;

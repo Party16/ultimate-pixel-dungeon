@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -21,24 +24,32 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.items.armor;
 
+
+
+import com.shatteredpixel.shatteredpixeldungeon.Modifiers;
+import com.shatteredpixel.shatteredpixeldungeon.items.armor.glyphs.Constellation;
+import com.shatteredpixel.shatteredpixeldungeon.items.armor.glyphs.Fortitude;
+import com.shatteredpixel.shatteredpixeldungeon.items.armor.glyphs.GlyphTracker;
+import com.shatteredpixel.shatteredpixeldungeon.items.armor.glyphs.Mirage;
+import com.shatteredpixel.shatteredpixeldungeon.items.armor.glyphs.Patience;
+import com.shatteredpixel.shatteredpixeldungeon.items.armor.glyphs.Recoil;
+import com.shatteredpixel.shatteredpixeldungeon.items.armor.glyphs.Siphon;
+import com.shatteredpixel.shatteredpixeldungeon.items.armor.glyphs.Stride;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.typemastery.GearEnhance;
+import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
+import com.shatteredpixel.shatteredpixeldungeon.utils.Big;
+import java.math.BigInteger;
 import com.shatteredpixel.shatteredpixeldungeon.Badges;
 import com.shatteredpixel.shatteredpixeldungeon.Challenges;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
-import com.shatteredpixel.shatteredpixeldungeon.Statistics;
+import com.shatteredpixel.shatteredpixeldungeon.Tasks;
+import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.MagicImmune;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Momentum;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
-import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroClass;
-import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroSubClass;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent;
-import com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.rogue.ShadowClone;
-import com.shatteredpixel.shatteredpixeldungeon.actors.hero.spells.AuraOfProtection;
-import com.shatteredpixel.shatteredpixeldungeon.actors.hero.spells.BodyForm;
-import com.shatteredpixel.shatteredpixeldungeon.actors.hero.spells.HolyWard;
-import com.shatteredpixel.shatteredpixeldungeon.actors.hero.spells.LifeLinkSpell;
-import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.PrismaticImage;
 import com.shatteredpixel.shatteredpixeldungeon.effects.Speck;
 import com.shatteredpixel.shatteredpixeldungeon.items.BrokenSeal;
 import com.shatteredpixel.shatteredpixeldungeon.items.EquipableItem;
@@ -57,6 +68,7 @@ import com.shatteredpixel.shatteredpixeldungeon.items.armor.glyphs.Brimstone;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.glyphs.Camouflage;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.glyphs.Entanglement;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.glyphs.Flow;
+import com.shatteredpixel.shatteredpixeldungeon.items.armor.glyphs.Frostbite;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.glyphs.Obfuscation;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.glyphs.Potential;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.glyphs.Repulsion;
@@ -68,27 +80,29 @@ import com.shatteredpixel.shatteredpixeldungeon.items.bags.Bag;
 import com.shatteredpixel.shatteredpixeldungeon.items.rings.RingOfArcana;
 import com.shatteredpixel.shatteredpixeldungeon.items.trinkets.ParchmentScrap;
 import com.shatteredpixel.shatteredpixeldungeon.items.trinkets.ShardOfOblivion;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.Weapon;
 import com.shatteredpixel.shatteredpixeldungeon.journal.Catalog;
+import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
-import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.HeroSprite;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSprite;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSpriteSheet;
 import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
-import com.shatteredpixel.shatteredpixeldungeon.windows.WndOptions;
-import com.watabou.noosa.TextureFilm;
+import com.shatteredpixel.shatteredpixeldungeon.windows.WndConstellationSockets;
 import com.watabou.noosa.particles.Emitter;
 import com.watabou.utils.Bundlable;
 import com.watabou.utils.Bundle;
+import com.watabou.utils.PathFinder;
 import com.watabou.utils.Random;
 import com.watabou.utils.Reflection;
 
 import java.util.ArrayList;
 import java.util.Arrays;
 
-public class Armor extends EquipableItem {
+public class Armor extends EquipableItem implements EquipableItem.Tierable {
 
 	protected static final String AC_DETACH       = "DETACH";
+	public static final String AC_SOCKETS = "SOCKETS";
 	
 	public enum Augment {
 		EVASION (2f , -1f),
@@ -103,12 +117,12 @@ public class Armor extends EquipableItem {
 			defenceFactor = df;
 		}
 		
-		public int evasionFactor(int level){
-			return Math.round((2 + level) * evasionFactor);
+		public BigInteger evasionFactor(BigInteger level){
+			return Big.round(Big.dec((BigInteger.valueOf(2).add(level))).multiply(Big.dec(evasionFactor)));
 		}
 		
-		public int defenseFactor(int level){
-			return Math.round((2 + level) * defenceFactor);
+		public BigInteger defenseFactor(BigInteger level){
+			return Big.round(Big.dec((BigInteger.valueOf(2).add(level))).multiply(Big.dec(defenceFactor)));
 		}
 	}
 	
@@ -118,17 +132,24 @@ public class Armor extends EquipableItem {
 	public boolean glyphHardened = false;
 	public boolean curseInfusionBonus = false;
 	public boolean masteryPotionBonus = false;
-	
+
 	protected BrokenSeal seal;
 	
 	public int tier;
-	
+	public int visibleTier;
+
 	private static final int USES_TO_ID = 10;
 	private float usesLeftToID = USES_TO_ID;
 	private float availableUsesToID = USES_TO_ID/2f;
 	
 	public Armor( int tier ) {
 		this.tier = tier;
+		this.visibleTier = tier;
+		//randomizeRarity();
+	}
+
+	public void setIDReady(){
+		usesLeftToID = -1;
 	}
 	
 	private static final String USES_LEFT_TO_ID = "uses_left_to_id";
@@ -139,6 +160,7 @@ public class Armor extends EquipableItem {
 	private static final String MASTERY_POTION_BONUS = "mastery_potion_bonus";
 	private static final String SEAL            = "seal";
 	private static final String AUGMENT			= "augment";
+    private static final String TIER            = "tier";
 
 	@Override
 	public void storeInBundle( Bundle bundle ) {
@@ -151,6 +173,7 @@ public class Armor extends EquipableItem {
 		bundle.put( MASTERY_POTION_BONUS, masteryPotionBonus );
 		bundle.put( SEAL, seal);
 		bundle.put( AUGMENT, augment);
+		bundle.put( TIER, tier);
 	}
 
 	@Override
@@ -163,8 +186,9 @@ public class Armor extends EquipableItem {
 		curseInfusionBonus = bundle.getBoolean( CURSE_INFUSION_BONUS );
 		masteryPotionBonus = bundle.getBoolean( MASTERY_POTION_BONUS );
 		seal = (BrokenSeal)bundle.get(SEAL);
-		
+
 		augment = bundle.getEnum(AUGMENT, Augment.class);
+		tier = bundle.getInt(TIER);
 	}
 
 	@Override
@@ -180,6 +204,7 @@ public class Armor extends EquipableItem {
 	public ArrayList<String> actions(Hero hero) {
 		ArrayList<String> actions = super.actions(hero);
 		if (seal != null) actions.add(AC_DETACH);
+		if (glyph instanceof Constellation) actions.add(AC_SOCKETS);
 		return actions;
 	}
 
@@ -188,8 +213,25 @@ public class Armor extends EquipableItem {
 
 		super.execute(hero, action);
 
+		if (action.equals(AC_SOCKETS) && glyph instanceof Constellation) {
+			GameScene.show(new WndConstellationSockets(this));
+		}
+
 		if (action.equals(AC_DETACH) && seal != null){
-			BrokenSeal detaching = detachSeal();
+			BrokenSeal.WarriorShield sealBuff = hero.buff(BrokenSeal.WarriorShield.class);
+			if (sealBuff != null) sealBuff.setArmor(null);
+
+			BrokenSeal detaching = seal;
+			seal = null;
+
+			if ((detaching.level().compareTo(BigInteger.ZERO) > 0)){
+				degrade();
+			}
+			if (detaching.canTransferGlyph()){
+				inscribe(null);
+			} else {
+				detaching.setGlyph(null);
+			}
 			GLog.i( Messages.get(Armor.class, "detach_seal") );
 			hero.sprite.operate(hero.pos);
 			if (!detaching.collect()){
@@ -204,7 +246,6 @@ public class Armor extends EquipableItem {
 		if(super.collect(container)){
 			if (Dungeon.hero != null && Dungeon.hero.isAlive() && isIdentified() && glyph != null){
 				Catalog.setSeen(glyph.getClass());
-				Statistics.itemTypesDiscovered.add(glyph.getClass());
 			}
 			return true;
 		} else {
@@ -216,13 +257,8 @@ public class Armor extends EquipableItem {
 	public Item identify(boolean byHero) {
 		if (glyph != null && byHero && Dungeon.hero != null && Dungeon.hero.isAlive()){
 			Catalog.setSeen(glyph.getClass());
-			Statistics.itemTypesDiscovered.add(glyph.getClass());
 		}
 		return super.identify(byHero);
-	}
-
-	public void setIDReady(){
-		usesLeftToID = -1;
 	}
 
 	public boolean readyToIdentify(){
@@ -231,19 +267,9 @@ public class Armor extends EquipableItem {
 
 	@Override
 	public boolean doEquip( Hero hero ) {
-
-		// 15/25% chance
-		if (hero.heroClass != HeroClass.CLERIC && hero.hasTalent(Talent.HOLY_INTUITION)
-				&& cursed && !cursedKnown
-				&& Random.Int(20) < 1 + 2*hero.pointsInTalent(Talent.HOLY_INTUITION)){
-			cursedKnown = true;
-			GLog.p(Messages.get(this, "curse_detected"));
-			return false;
-		}
-
+		
 		detach(hero.belongings.backpack);
 
-		Armor oldArmor = hero.belongings.armor;
 		if (hero.belongings.armor == null || hero.belongings.armor.doUnequip( hero, true, false )) {
 			
 			hero.belongings.armor = this;
@@ -257,38 +283,8 @@ public class Armor extends EquipableItem {
 			((HeroSprite)hero.sprite).updateArmor();
 			activate(hero);
 			Talent.onItemEquipped(hero, this);
-			hero.spend( timeToEquip( hero ) );
-
-			if (Dungeon.hero.heroClass == HeroClass.WARRIOR && checkSeal() == null){
-				BrokenSeal seal = oldArmor != null ? oldArmor.checkSeal() : null;
-				if (seal != null && (!cursed || (seal.getGlyph() != null && seal.getGlyph().curse()))){
-
-					GameScene.show(new WndOptions(new ItemSprite(ItemSpriteSheet.SEAL),
-							Messages.titleCase(seal.trueName()),
-							Messages.get(Armor.class, "seal_transfer"),
-							Messages.get(Armor.class, "seal_transfer_yes"),
-							Messages.get(Armor.class, "seal_transfer_no")){
-						@Override
-						protected void onSelect(int index) {
-							super.onSelect(index);
-							if (index == 0){
-								seal.affixToArmor(Armor.this, oldArmor);
-								updateQuickslot();
-							}
-							super.hide();
-						}
-
-						@Override
-						public void hide() {
-							//do nothing, must press button
-						}
-					});
-				} else {
-					hero.next();
-				}
-			} else {
-				hero.next();
-			}
+			Tasks.onArmorEquipped();
+			hero.spendAndNext( timeToEquip( hero ) );
 			return true;
 			
 		} else {
@@ -302,13 +298,14 @@ public class Armor extends EquipableItem {
 	@Override
 	public void activate(Char ch) {
 		if (seal != null) Buff.affect(ch, BrokenSeal.WarriorShield.class).setArmor(this);
+		GlyphTracker.attach(ch);
 	}
 
 	public void affixSeal(BrokenSeal seal){
 		this.seal = seal;
-		if (seal.level() > 0){
+		if ((seal.level().compareTo(BigInteger.ZERO) > 0)){
 			//doesn't trigger upgrading logic such as affecting curses/glyphs
-			int newLevel = trueLevel()+1;
+			BigInteger newLevel = trueLevel().add(BigInteger.ONE);
 			level(newLevel);
 			Badges.validateItemLevelAquired(this);
 		}
@@ -317,31 +314,6 @@ public class Armor extends EquipableItem {
 		}
 		if (isEquipped(Dungeon.hero)){
 			Buff.affect(Dungeon.hero, BrokenSeal.WarriorShield.class).setArmor(this);
-		}
-	}
-
-	public BrokenSeal detachSeal(){
-		if (seal != null){
-
-			if (isEquipped(Dungeon.hero)) {
-				BrokenSeal.WarriorShield sealBuff = Dungeon.hero.buff(BrokenSeal.WarriorShield.class);
-				if (sealBuff != null) sealBuff.setArmor(null);
-			}
-
-			BrokenSeal detaching = seal;
-			seal = null;
-
-			if (detaching.level() > 0){
-				degrade();
-			}
-			if (detaching.canTransferGlyph()){
-				inscribe(null);
-			} else {
-				detaching.setGlyph(null);
-			}
-			return detaching;
-		} else {
-			return null;
 		}
 	}
 
@@ -370,84 +342,144 @@ public class Armor extends EquipableItem {
 	
 	@Override
 	public boolean isEquipped( Hero hero ) {
-		return hero != null && hero.belongings.armor() == this;
+		return hero.belongings.armor() == this;
 	}
 
-	public final int DRMax(){
-		return DRMax(buffedLvl());
+	public final BigInteger DRMax(){
+		return Big.round((Big.dec(DRMax(buffedLvl())).multiply(Big.dec((1d + (glyphHardened ? Weapon.hardenBoost(buffedLvl()) : 0d))))).multiply(Big.dec(GearEnhance.armorDrMult(this))).multiply(Big.dec(getRarityMultiplier())));
 	}
 
-	public int DRMax(int lvl){
+	public BigInteger DRMax(BigInteger lvl){
+   if (Dungeon.isChallenged(Challenges.FOR_THE_WORTHY)) {
+            return BigInteger.ZERO;
+        }
+
 		if (Dungeon.isChallenged(Challenges.NO_ARMOR)){
-			return 1 + tier + lvl + augment.defenseFactor(lvl);
+			return BigInteger.valueOf(1 + tier()).add(lvl).add(augment.defenseFactor(lvl));
 		}
-
-		int max = tier * (2 + lvl) + augment.defenseFactor(lvl);
-		if (lvl > max){
-			return ((lvl - max)+1)/2;
+        
+		BigInteger max = BigInteger.valueOf(tier()).multiply((BigInteger.valueOf(2).add(lvl))).add(augment.defenseFactor(lvl));
+		if ((lvl.compareTo(max) > 0)){
+			return ((lvl.subtract(max)).add(BigInteger.ONE)).divide(BigInteger.valueOf(2));
 		} else {
 			return max;
 		}
 	}
 
-	public final int DRMin(){
-		return DRMin(buffedLvl());
+	public final BigInteger DRMin(){
+		return Big.round((Big.dec(DRMin(buffedLvl())).multiply(Big.dec((1d + (glyphHardened ? Weapon.hardenBoost(buffedLvl()) : 0d))))).multiply(Big.dec(GearEnhance.armorDrMult(this))).multiply(Big.dec(getRarityMultiplier())));
 	}
 
-	public int DRMin(int lvl){
-		if (Dungeon.isChallenged(Challenges.NO_ARMOR)){
-			return 0;
+	public BigInteger DRMin(BigInteger lvl){
+		if (Dungeon.isChallenged(Challenges.NO_ARMOR) || Dungeon.isChallenged(Challenges.FOR_THE_WORTHY)){
+			return BigInteger.ZERO;
 		}
 
-		int max = DRMax(lvl);
-		if (lvl >= max){
-			return (lvl - max);
+		BigInteger max = DRMax(lvl);
+		if ((lvl.compareTo(max) >= 0)){
+			return (lvl.subtract(max));
 		} else {
 			return lvl;
 		}
 	}
 
-	//This exists so we can test what a char's base evasion would be without armor affecting it
-	//more ugly static vars yaaay~
-	public static boolean testingNoArmDefSkill = false;
-	
+    //This exists so we can test what a char's base evasion would be without armor affecting it
+    //more ugly static vars yaaay~
+    public static boolean testingNoArmDefSkill = false;
 	public float evasionFactor( Char owner, float evasion ){
-		if (testingNoArmDefSkill) return evasion;
-		
-		if (hasGlyph(Stone.class, owner) && !Stone.testingEvasion()){
+        if (testingNoArmDefSkill) return evasion;
+
+		if (hasGlyph(Stone.class, owner) && !((Stone)glyph).testingEvasion()){
 			return 0;
 		}
 		
 		if (owner instanceof Hero){
-			int aEnc = STRReq() - ((Hero) owner).STR();
-			if (aEnc > 0) evasion /= Math.pow(1.5, aEnc);
+			BigInteger aEnc = STRReq().subtract(BigInteger.valueOf(((Hero) owner).STR()));
+			if ((aEnc.compareTo(BigInteger.ZERO) > 0)) evasion /= Math.pow(1.5, aEnc.doubleValue());
 			
 			Momentum momentum = owner.buff(Momentum.class);
 			if (momentum != null){
-				evasion += momentum.evasionBonus(((Hero) owner).lvl, Math.max(0, -aEnc));
+				evasion += momentum.evasionBonus(BigInteger.valueOf(((Hero) owner).lvl), BigInteger.ZERO.max(aEnc.negate()));
 			}
 		}
 		
-		return evasion + augment.evasionFactor(buffedLvl());
+		return Big.dec(evasion).add(Big.dec(augment.evasionFactor(buffedLvl()))).floatValue();
 	}
 	
 	public float speedFactor( Char owner, float speed ){
 		
 		if (owner instanceof Hero) {
-			int aEnc = STRReq() - ((Hero) owner).STR();
-			if (aEnc > 0) speed /= Math.pow(1.2, aEnc);
+			BigInteger aEnc = STRReq().subtract(BigInteger.valueOf(((Hero) owner).STR()));
+			if ((aEnc.compareTo(BigInteger.ZERO) > 0)) speed /= Math.pow(1.2, aEnc.doubleValue());
+		}
+		
+		if (hasGlyph(Swiftness.class, owner)) {
+			boolean enemyNear = false;
+			//for each enemy, check if they are adjacent, or within 2 tiles and an adjacent cell is open
+			for (Char ch : Actor.chars()){
+				if ( Dungeon.level.distance(ch.pos, owner.pos) <= 2 && owner.alignment != ch.alignment && ch.alignment != Char.Alignment.NEUTRAL){
+					if (Dungeon.level.adjacent(ch.pos, owner.pos)){
+						enemyNear = true;
+						break;
+					} else {
+						for (int i : PathFinder.NEIGHBOURS8){
+							if (Dungeon.level.adjacent(owner.pos+i, ch.pos) && !Dungeon.level.solid[owner.pos+i]){
+								enemyNear = true;
+								break;
+							}
+						}
+					}
+				}
+			}
+			if (!enemyNear) speed *= Big.div((Big.dec(0.95f).subtract(Big.dec(0.05f).multiply(Big.dec(buffedLvl())))), Big.dec(glyph.procChanceMultiplier(owner))).floatValue();
+		} else if (hasGlyph(Flow.class, owner) && Dungeon.level.water[owner.pos]){
+			speed *= (Big.dec(1.25f).add(Big.dec(0.0005f).multiply(Big.dec(buffedLvl())))).multiply(Big.dec(glyph.procChanceMultiplier(owner))).floatValue();
+		}
+		
+		if (hasGlyph(Bulk.class, owner) &&
+				(Dungeon.level.map[owner.pos] == Terrain.DOOR
+						|| Dungeon.level.map[owner.pos] == Terrain.OPEN_DOOR )) {
+			speed /= 3f * RingOfArcana.enchantPowerMultiplier(owner);
 		}
 		
 		return speed;
 		
 	}
 	
+	public float stealthFactor( Char owner, float stealth ){
+		
+		if (hasGlyph(Obfuscation.class, owner)){
+			stealth += (Big.dec(1).add(Big.div(Big.dec(buffedLvl()), Big.dec(3f)))).multiply(Big.dec(glyph.procChanceMultiplier(owner))).floatValue();
+		}
+		
+		return stealth;
+	}
+
 	@Override
-	public int level() {
-		int level = super.level();
+	public int tier() {
+		switch (Math.max(0, (tier-1) / 5)){
+			case 0:
+				return tier;
+			case 1:
+				return tier+8;
+			case 2:
+				return Math.round(tier*4f);
+			case 3:
+				return Math.round((tier+20)*5f);
+			case 4:
+				return Math.round((tier*10+75)*15f);
+			case 5:
+			default:
+				return Math.round((tier*55+850)*95f);
+		}
+	}
+
+	@Override
+	public BigInteger level() {
+		BigInteger level = super.level();
 		//TODO warrior's seal upgrade should probably be considered here too
 		// instead of being part of true level
-		if (curseInfusionBonus) level += 1 + level/6;
+		if (curseInfusionBonus) level = level.add(BigInteger.ONE.add(level.divide(BigInteger.valueOf(6))));
 		return level;
 	}
 	
@@ -458,86 +490,24 @@ public class Armor extends EquipableItem {
 	
 	public Item upgrade( boolean inscribe ) {
 
-		if (inscribe){
-			if (glyph == null){
-				inscribe( Glyph.random() );
-			}
-		} else if (glyph != null) {
-			//chance to lose harden buff is 10/20/40/80/100% when upgrading from +6/7/8/9/10
-			if (glyphHardened) {
-				if (level() >= 6 && Random.Float(10) < Math.pow(2, level()-6)){
-					glyphHardened = false;
-				}
-
-			//chance to remove curse is a static 33%
-			} else if (hasCurseGlyph()){
-				if (Random.Int(3) == 0) inscribe(null);
-
-			//otherwise chance to lose glyph is 10/20/40/80/100% when upgrading from +4/5/6/7/8
-			} else {
-
-				//the chance from +4/5, and then +6 can be set to 0% with metamorphed runic transference
-				int lossChanceStart = 4;
-				if (Dungeon.hero != null && Dungeon.hero.heroClass != HeroClass.WARRIOR && Dungeon.hero.hasTalent(Talent.RUNIC_TRANSFERENCE)){
-					lossChanceStart += 1+Dungeon.hero.pointsInTalent(Talent.RUNIC_TRANSFERENCE);
-				}
-
-				if (level() >= lossChanceStart && Random.Float(10) < Math.pow(2, level()-4)) {
-					inscribe(null);
-				}
-			}
+		if (inscribe && (glyph == null || glyph.curse())){
+			inscribe( Glyph.random() );
 		}
 		
 		cursed = false;
 
-		if (seal != null && seal.level() == 0)
+		if (seal != null && (seal.level().compareTo(BigInteger.ZERO) == 0))
 			seal.upgrade();
 
 		return super.upgrade();
 	}
 	
-	public int proc( Char attacker, Char defender, int damage ) {
+	public BigInteger proc( Char attacker, Char defender, BigInteger damage ) {
 
-		if (defender.buff(MagicImmune.class) == null) {
-			Glyph trinityGlyph = null;
-			//only when it's the hero or a char that uses the hero's armor
-			if (Dungeon.hero.buff(BodyForm.BodyFormBuff.class) != null
-					&& (defender == Dungeon.hero || defender instanceof PrismaticImage || defender instanceof ShadowClone.ShadowAlly)){
-				trinityGlyph = Dungeon.hero.buff(BodyForm.BodyFormBuff.class).glyph();
-				if (glyph != null && trinityGlyph != null && trinityGlyph.getClass() == glyph.getClass()){
-					trinityGlyph = null;
-				}
-			}
-
-			if (defender instanceof Hero && isEquipped((Hero) defender)
-					&& defender.buff(HolyWard.HolyArmBuff.class) != null){
-				if (glyph != null &&
-						(((Hero) defender).subClass == HeroSubClass.PALADIN || hasCurseGlyph())){
-					damage = glyph.proc( this, attacker, defender, damage );
-				}
-				if (trinityGlyph != null){
-					damage = trinityGlyph.proc( this, attacker, defender, damage );
-				}
-				int blocking = ((Hero) defender).subClass == HeroSubClass.PALADIN ? 3 : 1;
-				damage -= Math.round(blocking * Glyph.genericProcChanceMultiplier(defender));
-
-			} else {
-				if (glyph != null) {
-					damage = glyph.proc(this, attacker, defender, damage);
-				}
-				if (trinityGlyph != null){
-					damage = trinityGlyph.proc( this, attacker, defender, damage );
-				}
-				//so that this effect procs for allies using this armor via aura of protection
-				if (defender.alignment == Dungeon.hero.alignment
-						&& Dungeon.hero.buff(AuraOfProtection.AuraBuff.class) != null
-						&& (Dungeon.level.distance(defender.pos, Dungeon.hero.pos) <= 2 || defender.buff(LifeLinkSpell.LifeLinkSpellBuff.class) != null)
-						&& Dungeon.hero.buff(HolyWard.HolyArmBuff.class) != null) {
-					int blocking = Dungeon.hero.subClass == HeroSubClass.PALADIN ? 3 : 1;
-					damage -= Math.round(blocking * Glyph.genericProcChanceMultiplier(defender));
-				}
-			}
-			damage = Math.max(damage, 0);
+		damage = GearEnhance.armorProc( this, attacker, defender, damage );
+		
+		if (glyph != null && defender.buff(MagicImmune.class) == null) {
+			damage = glyph.proc( this, attacker, defender, damage );
 		}
 		
 		if (!levelKnown && defender == Dungeon.hero) {
@@ -572,13 +542,7 @@ public class Armor extends EquipableItem {
 	
 	@Override
 	public String name() {
-		if (isEquipped(Dungeon.hero) && !hasCurseGlyph() && Dungeon.hero.buff(HolyWard.HolyArmBuff.class) != null
-			&& (Dungeon.hero.subClass != HeroSubClass.PALADIN || glyph == null)){
-				return Messages.get(HolyWard.class, "glyph_name", super.name());
-			} else {
-				return glyph != null && (cursedKnown || !glyph.curse()) ? glyph.name( super.name() ) : super.name();
-
-		}
+		return glyph != null && (cursedKnown || !glyph.curse()) ? glyph.name( super.name() ) : super.name();
 	}
 	
 	@Override
@@ -589,13 +553,13 @@ public class Armor extends EquipableItem {
 
 			info += "\n\n" + Messages.get(Armor.class, "curr_absorb", tier, DRMin(), DRMax(), STRReq());
 			
-			if (Dungeon.hero != null && STRReq() > Dungeon.hero.STR()) {
+			if (Dungeon.hero != null && (STRReq().compareTo(BigInteger.valueOf(Dungeon.hero.STR())) > 0)) {
 				info += " " + Messages.get(Armor.class, "too_heavy");
 			}
 		} else {
-			info += "\n\n" + Messages.get(Armor.class, "avg_absorb", tier, DRMin(0), DRMax(0), STRReq(0));
+			info += "\n\n" + Messages.get(Armor.class, "avg_absorb", tier, DRMin(BigInteger.ZERO), DRMax(BigInteger.ZERO), STRReq(BigInteger.ZERO));
 
-			if (Dungeon.hero != null && STRReq(0) > Dungeon.hero.STR()) {
+			if (Dungeon.hero != null && (STRReq(BigInteger.ZERO).compareTo(BigInteger.valueOf(Dungeon.hero.STR())) > 0)) {
 				info += " " + Messages.get(Armor.class, "probably_too_heavy");
 			}
 		}
@@ -609,23 +573,20 @@ public class Armor extends EquipableItem {
 				break;
 			case NONE:
 		}
-
-		if (isEquipped(Dungeon.hero) && !hasCurseGlyph() && Dungeon.hero.buff(HolyWard.HolyArmBuff.class) != null
-				&& (Dungeon.hero.subClass != HeroSubClass.PALADIN || glyph == null)){
-			info += "\n\n" + Messages.capitalize(Messages.get(Armor.class, "inscribed", Messages.get(HolyWard.class, "glyph_name", Messages.get(Glyph.class, "glyph"))));
-			info += " " + Messages.get(HolyWard.class, "glyph_desc");
-		} else if (glyph != null  && (cursedKnown || !glyph.curse())) {
-			info += "\n\n" +  Messages.capitalize(Messages.get(Armor.class, "inscribed", glyph.name()));
-			if (glyphHardened) info += " " + Messages.get(Armor.class, "glyph_hardened");
-			info += " " + glyph.desc();
-		} else if (glyphHardened){
-			info += "\n\n" + Messages.get(Armor.class, "hardened_no_glyph");
-		}
 		
+		if (glyph != null  && (cursedKnown || !glyph.curse())) {
+			info += "\n\n" +  Messages.capitalize(Messages.get(Armor.class, "inscribed", glyph.name()));
+			info += " " + glyph.desc();
+		}
+
+		if (glyphHardened) info += "\n\n" + Messages.get(Armor.class, "glyph_hardened", Messages.decimalFormat("#.##", 100f * Weapon.hardenBoost(buffedLvl())));
+
 		if (cursed && isEquipped( Dungeon.hero )) {
 			info += "\n\n" + Messages.get(Armor.class, "cursed_worn");
 		} else if (cursedKnown && cursed) {
 			info += "\n\n" + Messages.get(Armor.class, "cursed");
+		} else if (seal != null) {
+			info += "\n\n" + Messages.get(Armor.class, "seal_attached", seal.maxShield(tier, level()));
 		} else if (!isIdentified() && cursedKnown){
 			if (glyph != null && glyph.curse()) {
 				info += "\n\n" + Messages.get(Armor.class, "weak_cursed");
@@ -633,26 +594,18 @@ public class Armor extends EquipableItem {
 				info += "\n\n" + Messages.get(Armor.class, "not_cursed");
 			}
 		}
-
-		if (seal != null) {
-			info += "\n\n" + Messages.get(Armor.class, "seal_attached", seal.maxShield(tier, level()));
-		}
 		
 		return info;
 	}
 
 	@Override
 	public Emitter emitter() {
-		if (seal != null) {
-			Emitter emitter = new Emitter();
-			TextureFilm film = ItemSpriteSheet.getFilm(image);
-			emitter.pos(film.width(image)/2f + 2f, film.height(image)/3f);
-			emitter.fillTarget = false;
-			emitter.pour(Speck.factory(Speck.RED_LIGHT), 0.6f);
-			return emitter;
-		} else {
-			return super.emitter();
-		}
+		if (seal == null) return super.emitter();
+		Emitter emitter = new Emitter();
+		emitter.pos(ItemSpriteSheet.film.width(image)/2f + 2f, ItemSpriteSheet.film.height(image)/3f);
+		emitter.fillTarget = false;
+		emitter.pour(Speck.factory( Speck.RED_LIGHT ), 0.6f);
+		return emitter;
 	}
 
 	@Override
@@ -667,7 +620,7 @@ public class Armor extends EquipableItem {
 				n++;
 			}
 		}
-		level(n);
+		level(BigInteger.valueOf(Modifiers.lootQuality(n)));
 
 		//we use a separate RNG here so that variance due to things like parchment scrap
 		//does not affect levelgen
@@ -675,61 +628,63 @@ public class Armor extends EquipableItem {
 
 			//30% chance to be cursed
 			//15% chance to be inscribed
-			float effectRoll = Random.Float();
-			if (effectRoll < 0.3f * ParchmentScrap.curseChanceMultiplier()) {
+			float effectRoll = Dungeon.Float();
+			if (effectRoll < 0.3f * ParchmentScrap.curseChanceMultiplier() * Modifiers.get(Modifiers.CURSE_CHANCE)) {
 				inscribe(Glyph.randomCurse());
 				cursed = true;
-			} else if (effectRoll >= 1f - (0.15f * ParchmentScrap.enchantChanceMultiplier())){
+			} else if (effectRoll >= 1f - (0.15f * ParchmentScrap.enchantChanceMultiplier() * Modifiers.get(Modifiers.ENCHANT_CHANCE))){
 				inscribe();
 			}
+		tier += Dungeon.cycle * 5;
 
 		Random.popGenerator();
 
 		return this;
 	}
 
-	public int STRReq(){
-		return STRReq(level());
+	public BigInteger STRReq(){
+		return STRReq(level()).add(BigInteger.valueOf(Modifiers.strReqBonus()));
 	}
 
-	public int STRReq(int lvl){
-		int req = STRReq(tier, lvl);
+	public BigInteger STRReq(BigInteger lvl){
+		BigInteger req = STRReq(tier, lvl);
 		if (masteryPotionBonus){
-			req -= 2;
+			req = req.subtract(BigInteger.valueOf(2));
 		}
 		return req;
 	}
 
-	protected static int STRReq(int tier, int lvl){
-		lvl = Math.max(0, lvl);
+	protected static BigInteger STRReq(int tier, BigInteger lvl){
+		lvl = BigInteger.ZERO.max(lvl);
 
 		//strength req decreases at +1,+3,+6,+10,etc.
-		return (8 + Math.round(tier * 2)) - (int)(Math.sqrt(8 * lvl + 1) - 1)/2;
+		return BigInteger.valueOf((8 + Math.round(tier * 2)) - (int)(Math.sqrt(BigInteger.valueOf(8).multiply(lvl).add(BigInteger.ONE).doubleValue()) - 1)/2);
 	}
 	
 	@Override
-	public int value() {
-		if (seal != null) return 0;
+	public BigInteger value() {
+		if (seal != null) return BigInteger.ZERO;
 
-		int price = 20 * tier;
+		BigInteger price = BigInteger.valueOf(20 * tier);
 		if (hasGoodGlyph()) {
-			price *= 1.5;
+			price = Big.trunc(Big.dec(price).multiply(Big.dec(1.5)));
 		}
 		if (cursedKnown && (cursed || hasCurseGlyph())) {
-			price /= 2;
+			price = price.divide(BigInteger.valueOf(2));
 		}
-		if (levelKnown && level() > 0) {
-			price *= (level() + 1);
+		if (levelKnown && (level().compareTo(BigInteger.ZERO) > 0)) {
+			price = price.multiply(((level().add(BigInteger.ONE))));
 		}
-		if (price < 1) {
-			price = 1;
+		if ((price.compareTo(BigInteger.ONE) < 0)) {
+			price = BigInteger.ONE;
 		}
-		return price;
+		return price.multiply(getRarityMultiplier());
 	}
 
 	public Armor inscribe( Glyph glyph ) {
 		if (glyph == null || !glyph.curse()) curseInfusionBonus = false;
 		this.glyph = glyph;
+		if (Dungeon.hero != null && glyph != null) GlyphTracker.attach(Dungeon.hero);
 		updateQuickslot();
 		//the hero needs runic transference to actually transfer, but we still attach the glyph here
 		// in case they take that talent in the future
@@ -739,7 +694,6 @@ public class Armor extends EquipableItem {
 		if (glyph != null && isIdentified() && Dungeon.hero != null
 				&& Dungeon.hero.isAlive() && Dungeon.hero.belongings.contains(this)){
 			Catalog.setSeen(glyph.getClass());
-			Statistics.itemTypesDiscovered.add(glyph.getClass());
 		}
 		return this;
 	}
@@ -753,24 +707,7 @@ public class Armor extends EquipableItem {
 	}
 
 	public boolean hasGlyph(Class<?extends Glyph> type, Char owner) {
-		if (owner.buff(MagicImmune.class) != null) {
-			return false;
-		} else if (glyph != null
-				&& !glyph.curse()
-				&& owner instanceof Hero
-				&& isEquipped((Hero) owner)
-				&& owner.buff(HolyWard.HolyArmBuff.class) != null
-				&& ((Hero) owner).subClass != HeroSubClass.PALADIN){
-			return false;
-		} else if (owner.buff(BodyForm.BodyFormBuff.class) != null
-				&& owner.buff(BodyForm.BodyFormBuff.class).glyph() != null
-				&& owner.buff(BodyForm.BodyFormBuff.class).glyph().getClass().equals(type)){
-			return true;
-		} else if (glyph != null) {
-			return glyph.getClass() == type;
-		} else {
-			return false;
-		}
+		return glyph != null && glyph.getClass() == type && owner.buff(MagicImmune.class) == null;
 	}
 
 	//these are not used to process specific glyph effects, so magic immune doesn't affect them
@@ -781,30 +718,27 @@ public class Armor extends EquipableItem {
 	public boolean hasCurseGlyph(){
 		return glyph != null && glyph.curse();
 	}
-
-	private static ItemSprite.Glowing HOLY = new ItemSprite.Glowing( 0xFFFF00 );
-
+	
 	@Override
 	public ItemSprite.Glowing glowing() {
-		if (isEquipped(Dungeon.hero) && !hasCurseGlyph() && Dungeon.hero.buff(HolyWard.HolyArmBuff.class) != null
-				&& (Dungeon.hero.subClass != HeroSubClass.PALADIN || glyph == null)){
-			return HOLY;
-		} else {
-			return glyph != null && (cursedKnown || !glyph.curse()) ? glyph.glowing() : null;
-		}
+		return glyph != null && (cursedKnown || !glyph.curse()) ? glyph.glowing() : null;
 	}
 	
 	public static abstract class Glyph implements Bundlable {
 		
 		public static final Class<?>[] common = new Class<?>[]{
-				Obfuscation.class, Swiftness.class, Viscosity.class, Potential.class };
+				Obfuscation.class, Viscosity.class, Potential.class,
+				Fortitude.class, Patience.class };
 
 		public static final Class<?>[] uncommon = new Class<?>[]{
 				Brimstone.class, Stone.class, Entanglement.class,
-				Repulsion.class, Camouflage.class, Flow.class };
+				Repulsion.class, Camouflage.class, Flow.class,
+                Frostbite.class, Recoil.class, Mirage.class,
+				Siphon.class};
 
 		public static final Class<?>[] rare = new Class<?>[]{
-				Affection.class, AntiMagic.class, Thorns.class };
+				Affection.class, AntiMagic.class, Thorns.class,
+				Stride.class, Constellation.class };
 
 		public static final float[] typeChances = new float[]{
 				50, //12.5% each
@@ -814,27 +748,19 @@ public class Armor extends EquipableItem {
 
 		public static final Class<?>[] curses = new Class<?>[]{
 				AntiEntropy.class, Corrosion.class, Displacement.class, Metabolism.class,
-				Multiplicity.class, Stench.class, Overgrowth.class, Bulk.class
+				Multiplicity.class, Stench.class, Overgrowth.class, Bulk.class, Swiftness.class
 		};
 		
-		public abstract int proc( Armor armor, Char attacker, Char defender, int damage );
+		public abstract BigInteger proc( Armor armor, Char attacker, Char defender, BigInteger damage );
 
 		protected float procChanceMultiplier( Char defender ){
 			return genericProcChanceMultiplier( defender );
 		}
 
 		public static float genericProcChanceMultiplier( Char defender ){
-			float multi = RingOfArcana.enchantPowerMultiplier(defender);
-
-			if (Dungeon.hero.alignment == defender.alignment
-					&& Dungeon.hero.buff(AuraOfProtection.AuraBuff.class) != null
-					&& (Dungeon.level.distance(defender.pos, Dungeon.hero.pos) <= 2 || defender.buff(LifeLinkSpell.LifeLinkSpellBuff.class) != null)){
-				multi += 0.25f + 0.25f*Dungeon.hero.pointsInTalent(Talent.AURA_OF_PROTECTION);
-			}
-
-			return multi;
+			return RingOfArcana.enchantPowerMultiplier(defender);
 		}
-		
+
 		public String name() {
 			if (!curse())
 				return name( Messages.get(this, "glyph") );

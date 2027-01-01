@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -21,6 +24,10 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.items.armor.glyphs;
 
+
+
+import com.shatteredpixel.shatteredpixeldungeon.utils.Big;
+import java.math.BigInteger;
 import com.shatteredpixel.shatteredpixeldungeon.Badges;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
@@ -42,7 +49,7 @@ public class Viscosity extends Glyph {
 	private static ItemSprite.Glowing PURPLE = new ItemSprite.Glowing( 0x8844CC );
 	
 	@Override
-	public int proc( Armor armor, Char attacker, Char defender, int damage ) {
+	public BigInteger proc( Armor armor, Char attacker, Char defender, BigInteger damage ) {
 
 		//we use a tracker so that this glyph can apply after armor
 		Buff.affect(defender, ViscosityTracker.class).level = armor.buffedLvl();
@@ -62,38 +69,35 @@ public class Viscosity extends Glyph {
 			actPriority = Actor.VFX_PRIO;
 		}
 
-		private int level = 0;
+		private BigInteger level = BigInteger.ZERO;
 
-		public int deferDamage(int dmg){
+		public BigInteger deferDamage(BigInteger dmg){
 			//account for icon stomach (just skip the glyph)
 			if (target.buff(Talent.WarriorFoodImmunity.class) != null){
 				return dmg;
 			}
 
-			int level = Math.max( 0, this.level );
+			BigInteger level = BigInteger.ZERO.max(this.level);
 
-			// lvl 0 - 25%
-			// lvl 1 - 40%
-			// lvl 2 - 50%
-			float percent = (level+1)/(float)(level+4);
+			float percent = Big.div(Big.dec((level.add(BigInteger.ONE))), Big.dec((level.add(BigInteger.valueOf(6))).floatValue())).floatValue();
 			percent *= genericProcChanceMultiplier(target);
 
-			int amount;
+			BigInteger amount;
 			if (percent > 1f){
-				dmg = Math.round(dmg / percent);
+				dmg = Big.round(Big.div(Big.dec(dmg), Big.dec(percent)));
 				amount = dmg;
 			} else {
-				amount = (int)Math.ceil(dmg * percent);
+				amount = Big.trunc(Big.ceil(Big.dec(dmg).multiply(Big.dec(percent))));
 			}
 
-			if (amount > 0){
+			if ((amount.compareTo(BigInteger.ZERO) > 0)){
 				DeferedDamage deferred = Buff.affect( target, DeferedDamage.class );
-				deferred.extend( amount );
+				deferred.prolong( amount );
 
 				target.sprite.showStatus( CharSprite.WARNING, Messages.get(Viscosity.class, "deferred", amount) );
 			}
 
-			return dmg - amount;
+			return dmg.subtract(amount);
 		}
 
 		@Override
@@ -102,37 +106,36 @@ public class Viscosity extends Glyph {
 			return true;
 		}
 	};
-	
-	public static class DeferedDamage extends Buff implements Buff.DOTbuff {
+
+	public static class DeferedDamage extends Buff {
 		
 		{
 			type = buffType.NEGATIVE;
 		}
-		
-		protected int damage = 0;
+
+        public BigInteger damage = BigInteger.ZERO;
 		
 		private static final String DAMAGE	= "damage";
 		
 		@Override
 		public void storeInBundle( Bundle bundle ) {
 			super.storeInBundle( bundle );
-			bundle.put( DAMAGE, damage );
+			Big.put(bundle, DAMAGE, damage);
 			
 		}
 		
 		@Override
 		public void restoreFromBundle( Bundle bundle ) {
 			super.restoreFromBundle( bundle );
-			damage = bundle.getInt( DAMAGE );
+			damage = Big.getBig(bundle, DAMAGE);
 		}
 		
-		public void extend( float damage ) {
-			if (this.damage == 0){
+		public void prolong( BigInteger damage ) {
+			if ((this.damage.compareTo(BigInteger.ZERO) == 0)){
 				//wait 1 turn before damaging if this is freshly applied
 				postpone(TICK);
 			}
-			this.damage += damage;
-			if (target != null) target.needsIncomingDOTUpdate = true;
+			this.damage = this.damage.add(damage);
 		}
 		
 		@Override
@@ -142,14 +145,15 @@ public class Viscosity extends Glyph {
 
 		@Override
 		public String iconTextDisplay() {
-			return Integer.toString(damage);
+			return damage.toString();
 		}
-		
+
+
 		@Override
 		public boolean act() {
 			if (target.isAlive()) {
 
-				int damageThisTick = Math.max(1, (int)(damage*0.1f));
+				BigInteger damageThisTick = BigInteger.ONE.max(damage.divide(BigInteger.TEN));
 				target.damage( damageThisTick, this );
 				if (target == Dungeon.hero && !target.isAlive()) {
 
@@ -160,8 +164,8 @@ public class Viscosity extends Glyph {
 				}
 				spend( TICK );
 
-				damage -= damageThisTick;
-				if (damage <= 0) {
+				damage = damage.subtract(damageThisTick);
+				if ((damage.compareTo(BigInteger.ZERO) <= 0)) {
 					detach();
 				}
 				
@@ -170,25 +174,13 @@ public class Viscosity extends Glyph {
 				detach();
 				
 			}
-
-			target.needsIncomingDOTUpdate = true;
+			
 			return true;
-		}
-
-		@Override
-		public void detach() {
-			target.needsIncomingDOTUpdate = true;
-			super.detach();
 		}
 
 		@Override
 		public String desc() {
 			return Messages.get(this, "desc", damage);
-		}
-
-		@Override
-		public int totalIncomingDMG() {
-			return damage;
 		}
 	}
 }

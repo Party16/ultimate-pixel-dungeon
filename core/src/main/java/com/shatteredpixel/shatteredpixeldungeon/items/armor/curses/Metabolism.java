@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -21,6 +24,8 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.items.armor.curses;
 
+
+import java.math.BigInteger;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Hunger;
@@ -38,24 +43,24 @@ public class Metabolism extends Glyph {
 	private static ItemSprite.Glowing BLACK = new ItemSprite.Glowing( 0x000000 );
 	
 	@Override
-	public int proc( Armor armor, Char attacker, Char defender, int damage) {
+	public BigInteger proc( Armor armor, Char attacker, Char defender, BigInteger damage) {
 
 		float procChance = 1/6f * procChanceMultiplier(defender);
 		if ( Random.Float() < procChance && defender instanceof Hero) {
 
 			//assumes using up 10% of starving, and healing of 1 hp per 10 turns;
-			int healing = Math.min((int)Hunger.STARVING/100, defender.HT - defender.HP);
+			BigInteger healing = BigInteger.valueOf((int)Hunger.STARVING/100).min(defender.HT.subtract(defender.HP));
 
-			if (healing > 0) {
+			if ((healing.compareTo(BigInteger.ZERO) > 0)) {
 				
 				Hunger hunger = Buff.affect(defender, Hunger.class);
 				
 				if (!hunger.isStarving()) {
 					
-					hunger.affectHunger( healing * -10 );
+					hunger.affectHunger( healing.multiply(BigInteger.valueOf(-10)).floatValue() );
 					
-					defender.HP += healing;
-					defender.sprite.showStatusWithIcon( CharSprite.POSITIVE, Integer.toString( healing ), FloatingText.HEALING);
+					defender.HP = defender.HP.add(healing);
+					defender.sprite.showStatusWithIcon( CharSprite.POSITIVE, healing.toString(), FloatingText.HEALING);
 				}
 			}
 

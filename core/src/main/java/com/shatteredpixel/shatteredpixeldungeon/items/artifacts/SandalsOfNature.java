@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -21,6 +24,9 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.items.artifacts;
 
+
+import java.math.BigInteger;
+import com.shatteredpixel.shatteredpixeldungeon.utils.Big;
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
@@ -34,22 +40,10 @@ import com.shatteredpixel.shatteredpixeldungeon.effects.particles.LeafParticle;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.items.bags.Bag;
 import com.shatteredpixel.shatteredpixeldungeon.items.bags.VelvetPouch;
-import com.shatteredpixel.shatteredpixeldungeon.journal.Catalog;
+import com.shatteredpixel.shatteredpixeldungeon.items.rings.RingOfEnergy;
 import com.shatteredpixel.shatteredpixeldungeon.mechanics.Ballistica;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
-import com.shatteredpixel.shatteredpixeldungeon.plants.Blindweed;
-import com.shatteredpixel.shatteredpixeldungeon.plants.Earthroot;
-import com.shatteredpixel.shatteredpixeldungeon.plants.Fadeleaf;
-import com.shatteredpixel.shatteredpixeldungeon.plants.Firebloom;
-import com.shatteredpixel.shatteredpixeldungeon.plants.Icecap;
-import com.shatteredpixel.shatteredpixeldungeon.plants.Mageroyal;
-import com.shatteredpixel.shatteredpixeldungeon.plants.Plant;
-import com.shatteredpixel.shatteredpixeldungeon.plants.Rotberry;
-import com.shatteredpixel.shatteredpixeldungeon.plants.Sorrowmoss;
-import com.shatteredpixel.shatteredpixeldungeon.plants.Starflower;
-import com.shatteredpixel.shatteredpixeldungeon.plants.Stormvine;
-import com.shatteredpixel.shatteredpixeldungeon.plants.Sungrass;
-import com.shatteredpixel.shatteredpixeldungeon.plants.Swiftthistle;
+import com.shatteredpixel.shatteredpixeldungeon.plants.*;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.CellSelector;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSprite;
@@ -64,6 +58,7 @@ import com.watabou.utils.Random;
 import com.watabou.utils.Reflection;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 
 public class SandalsOfNature extends Artifact {
@@ -73,8 +68,8 @@ public class SandalsOfNature extends Artifact {
 
 		levelCap = 3;
 
-		charge = 0;
-		chargeCap = 100;
+		charge = BigInteger.ZERO;
+		setChargeCap(BigInteger.valueOf(100));
 
 		defaultAction = AC_ROOT;
 	}
@@ -129,7 +124,7 @@ public class SandalsOfNature extends Artifact {
 		if (isEquipped( hero )
 				&& !cursed
 				&& curSeedEffect != null
-				&& charge >= seedChargeReqs.get(curSeedEffect)) {
+				&& (charge.compareTo(BigInteger.valueOf(seedChargeReqs.get(curSeedEffect))) >= 0)) {
 			actions.add(AC_ROOT);
 		}
 		return actions;
@@ -149,7 +144,7 @@ public class SandalsOfNature extends Artifact {
 
 			if (!isEquipped( hero ))                                GLog.i( Messages.get(Artifact.class, "need_to_equip") );
 			else if (curSeedEffect == null)                         GLog.i( Messages.get(this, "no_effect") );
-			else if (charge < seedChargeReqs.get(curSeedEffect))    GLog.i( Messages.get(this, "low_charge") );
+			else if ((charge.compareTo(BigInteger.valueOf(seedChargeReqs.get(curSeedEffect))) < 0))    GLog.i( Messages.get(this, "low_charge") );
 			else {
 				GameScene.selectCell(cellSelector);
 			}
@@ -164,14 +159,15 @@ public class SandalsOfNature extends Artifact {
 	@Override
 	public void charge(Hero target, float amount) {
 		if (cursed || target.buff(MagicImmune.class) != null) return;
-		if (charge < chargeCap) {
+		if ((charge.compareTo(getChargeCap()) < 0)) {
 			partialCharge += 2*amount;
+			partialCharge *= getRarityMultiplier().doubleValue();
 			while (partialCharge >= 1f){
-				charge++;
+				charge = charge.add(BigInteger.ONE);
 				partialCharge--;
 			}
-			if (charge >= chargeCap) {
-				charge = chargeCap;
+			if ((charge.compareTo(getChargeCap()) >= 0)) {
+				charge = getChargeCap();
 				partialCharge = 0;
 			}
 			updateQuickslot();
@@ -188,13 +184,13 @@ public class SandalsOfNature extends Artifact {
 
 	@Override
 	public String name() {
-		if (level() == 0)   return super.name();
-		else                return Messages.get(this, "name_" + level());
+		if ((level().compareTo(BigInteger.ZERO) == 0))   return super.name();
+		else                return Messages.get(this, "name_" + BigInteger.valueOf(3).min(level()));
 	}
 
 	@Override
 	public String desc() {
-		String desc = Messages.get(this, "desc_" + (level()+1));
+		String desc = Messages.get(this, "desc_" + (level().add(BigInteger.ONE).min(BigInteger.valueOf(4))));
 
 		if ( isEquipped ( Dungeon.hero ) ) {
 			desc += "\n\n";
@@ -222,23 +218,17 @@ public class SandalsOfNature extends Artifact {
 
 	@Override
 	public Item upgrade() {
-		if (level() < 0)        image = ItemSpriteSheet.ARTIFACT_SANDALS;
-		else if (level() == 0)  image = ItemSpriteSheet.ARTIFACT_SHOES;
-		else if (level() == 1)  image = ItemSpriteSheet.ARTIFACT_BOOTS;
-		else if (level() >= 2)  image = ItemSpriteSheet.ARTIFACT_GREAVES;
+		if ((level().compareTo(BigInteger.ZERO) < 0))        image = ItemSpriteSheet.ARTIFACT_SANDALS;
+		else if ((level().compareTo(BigInteger.ZERO) == 0))  image = ItemSpriteSheet.ARTIFACT_SHOES;
+		else if ((level().compareTo(BigInteger.ONE) == 0))  image = ItemSpriteSheet.ARTIFACT_BOOTS;
+		else if ((level().compareTo(BigInteger.valueOf(2)) >= 0))  image = ItemSpriteSheet.ARTIFACT_GREAVES;
 		return super.upgrade();
 	}
 
 	public boolean canUseSeed(Item item){
 		return item instanceof Plant.Seed
 				&& !seeds.contains(item.getClass())
-				&& (level() < 3 || curSeedEffect != item.getClass());
-	}
-
-	@Override
-	public void resetForTrinity(int visibleLevel) {
-		super.reset();
-		curSeedEffect = null;
+				&& ((level().compareTo(BigInteger.valueOf(3)) < 0) || curSeedEffect != item.getClass());
 	}
 
 	private static final String SEEDS = "seeds";
@@ -254,32 +244,29 @@ public class SandalsOfNature extends Artifact {
 	@Override
 	public void restoreFromBundle( Bundle bundle ) {
 		super.restoreFromBundle(bundle);
-		seeds.clear();
 		if (bundle.contains(SEEDS) && bundle.getClassArray(SEEDS) != null) {
-			for (Class<?> seed : bundle.getClassArray(SEEDS)) {
-				if (seed != null) seeds.add(seed);
-			}
+			Collections.addAll(seeds, bundle.getClassArray(SEEDS));
 		}
 		curSeedEffect = bundle.getClass(CUR_SEED_EFFECT);
 
-		if (level() == 1)  image = ItemSpriteSheet.ARTIFACT_SHOES;
-		else if (level() == 2)  image = ItemSpriteSheet.ARTIFACT_BOOTS;
-		else if (level() >= 3)  image = ItemSpriteSheet.ARTIFACT_GREAVES;
+		if ((level().compareTo(BigInteger.ONE) == 0))  image = ItemSpriteSheet.ARTIFACT_SHOES;
+		else if ((level().compareTo(BigInteger.valueOf(2)) == 0))  image = ItemSpriteSheet.ARTIFACT_BOOTS;
+		else if ((level().compareTo(BigInteger.valueOf(3)) >= 0))  image = ItemSpriteSheet.ARTIFACT_GREAVES;
 	}
 
 	public class Naturalism extends ArtifactBuff{
 		public void charge() {
 			if (cursed || target.buff(MagicImmune.class) != null) return;
-			if (charge < chargeCap){
-				//0.5 charge per grass at +0, up to 1.5 at +10
-				float chargeGain = (3f + 2*level())/6f;
-				chargeGain *= rechargeSpeedMultiplier(target);
+			if ((charge.compareTo(getChargeCap()) < 0)){
+				//0.5 charge per grass at +0, up to 1 at +10
+				float chargeGain = Big.div((Big.dec(3f).add(Big.dec(level()))), Big.dec(6f)).floatValue();
+				chargeGain *= RingOfEnergy.artifactChargeMultiplier(target);
 				partialCharge += Math.max(0, chargeGain);
 				while (partialCharge >= 1){
-					charge++;
+					charge = charge.add(BigInteger.ONE);
 					partialCharge--;
 				}
-				charge = Math.min(charge, chargeCap);
+				charge = charge.min(getChargeCap());
 				updateQuickslot();
 			}
 		}
@@ -305,7 +292,7 @@ public class SandalsOfNature extends Artifact {
 		@Override
 		public void onSelect( Item item ) {
 			if (item != null && item instanceof Plant.Seed) {
-				if (level() < 3) seeds.add(0, item.getClass());
+				if ((level().compareTo(BigInteger.valueOf(3)) < 0)) seeds.add(0, item.getClass());
 				curSeedEffect = item.getClass();
 
 				Hero hero = Dungeon.hero;
@@ -313,12 +300,11 @@ public class SandalsOfNature extends Artifact {
 				Sample.INSTANCE.play( Assets.Sounds.PLANT );
 				hero.busy();
 				hero.spend( Actor.TICK );
-				//needs 3/5/7 seeds to upgrade to +3/+6/+10
-				if (seeds.size() >= 3+(level()*2)){
+				if ((BigInteger.valueOf(seeds.size()).compareTo(BigInteger.valueOf(3).add((level().multiply(BigInteger.valueOf(3))))) >= 0)){
 					seeds.clear();
 					upgrade();
-					Catalog.countUses(SandalsOfNature.class, level() == 3 ? 4 : 3);
-					if (level() >= 1 && level() <= 3) {
+
+					if ((level().compareTo(BigInteger.ONE) >= 0) && (level().compareTo(BigInteger.valueOf(3)) <= 0)) {
 						GLog.p( Messages.get(SandalsOfNature.class, "levelup") );
 					}
 
@@ -330,7 +316,7 @@ public class SandalsOfNature extends Artifact {
 		}
 	};
 
-	public CellSelector.Listener cellSelector = new CellSelector.Listener(){
+	protected CellSelector.Listener cellSelector = new CellSelector.Listener(){
 
 		@Override
 		public void onSelect(Integer cell) {
@@ -353,11 +339,7 @@ public class SandalsOfNature extends Artifact {
 					Sample.INSTANCE.play(Assets.Sounds.PLANT);
 					Sample.INSTANCE.playDelayed(Assets.Sounds.TRAMPLE, 0.25f, 1, Random.Float( 0.96f, 1.05f ) );
 
-					if (Actor.findChar(cell) != null){
-						artifactProc(Actor.findChar(cell), visiblyUpgraded(), seedChargeReqs.get(curSeedEffect));
-					}
-
-					charge -= seedChargeReqs.get(curSeedEffect);
+					charge = charge.subtract(BigInteger.valueOf(seedChargeReqs.get(curSeedEffect)));
 					Talent.onArtifactUsed(Dungeon.hero);
 					updateQuickslot();
 					curUser.spendAndNext(1f);

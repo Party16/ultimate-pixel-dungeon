@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -21,24 +24,25 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.items.artifacts;
 
+
+
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.typemastery.GearEnhance;
+import com.shatteredpixel.shatteredpixeldungeon.utils.Big;
+import java.math.BigDecimal;
+import java.math.BigInteger;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
-import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Blindness;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.MagicImmune;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
-import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroClass;
-import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroSubClass;
-import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent;
-import com.shatteredpixel.shatteredpixeldungeon.actors.hero.spells.GuidingLight;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.items.KindofMisc;
-import com.shatteredpixel.shatteredpixeldungeon.items.rings.RingOfEnergy;
-import com.shatteredpixel.shatteredpixeldungeon.levels.VaultLevel;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
 import com.watabou.utils.Bundle;
 import com.watabou.utils.Random;
+
+import java.util.Arrays;
 
 public class Artifact extends KindofMisc {
 
@@ -48,37 +52,35 @@ public class Artifact extends KindofMisc {
 	//level is used internally to track upgrades to artifacts, size/logic varies per artifact.
 	//already inherited from item superclass
 	//exp is used to count progress towards levels for some artifacts
-	protected int exp = 0;
+	protected BigInteger exp = BigInteger.ZERO;
 	//levelCap is the artifact's maximum level
 	protected int levelCap = 0;
 
 	//the current artifact charge
-	protected int charge = 0;
+	protected BigInteger charge = BigInteger.ZERO;
 	//the build towards next charge, usually rolls over at 1.
 	//better to keep charge as an int and use a separate float than casting.
-	protected float partialCharge = 0;
+	protected double partialCharge = 0;
 	//the maximum charge, varies per artifact, not all artifacts use this.
-	protected int chargeCap = 0;
+	public BigInteger chargeCap = BigInteger.ZERO;
 
 	//used by some artifacts to keep track of duration of effects or cooldowns to use.
 	protected int cooldown = 0;
 
+
+
+	public Artifact() {
+		super();
+	}
 	@Override
 	public boolean doEquip( final Hero hero ) {
 
-		if ((hero.belongings.artifact != null && hero.belongings.artifact.getClass() == this.getClass())
-				|| (hero.belongings.misc != null && hero.belongings.misc.getClass() == this.getClass())){
+		if (!allowMultiple() && Arrays.stream(hero.belongings.getMiscsArray()).filter(misc -> misc.getClass() == this.getClass()).count() > 1) {
 
 			GLog.w( Messages.get(Artifact.class, "cannot_wear_two") );
 			return false;
 
 		} else {
-
-			//standard artifacts cannot be used inside the vault, mainly to prevent exploits with temp vault inventory
-			if (Dungeon.level instanceof VaultLevel && !unique){
-				GLog.w( Messages.get(Artifact.class, "cannot_wear_vault") );
-				return false;
-			}
 
 			if (super.doEquip( hero )){
 
@@ -93,6 +95,10 @@ public class Artifact extends KindofMisc {
 
 		}
 
+	}
+
+	public boolean allowMultiple() {
+		return false;
 	}
 
 	public void activate( Char ch ) {
@@ -124,59 +130,28 @@ public class Artifact extends KindofMisc {
 
 	@Override
 	public boolean isUpgradable() {
-		return false;
+        return (level().compareTo(BigInteger.valueOf(levelCap)) >= 0);
+    }
+
+	@Override
+	public BigInteger visiblyUpgraded() {
+		return levelKnown ? Big.round(Big.div(Big.dec((level().multiply(BigInteger.TEN))), Big.dec((float)levelCap))): BigInteger.ZERO;
 	}
 
 	@Override
-	public int visiblyUpgraded() {
-		return levelKnown ? Math.round((level()*10)/(float)levelCap): 0;
-	}
-
-	@Override
-	public int buffedVisiblyUpgraded() {
+	public BigInteger buffedVisiblyUpgraded() {
 		return visiblyUpgraded();
 	}
 
 	@Override
-	public int buffedLvl() {
+	public BigInteger buffedLvl() {
 		//level isn't affected by buffs/debuffs
 		return level();
 	}
 
 	//transfers upgrades from another artifact, transfer level will equal the displayed level
 	public void transferUpgrade(int transferLvl) {
-		upgrade(Math.round((transferLvl*levelCap)/10f));
-	}
-
-	public void resetForTrinity(int visibleLevel){
-		level(Math.round((visibleLevel*levelCap)/10f));
-		exp = Integer.MIN_VALUE; //ensures no levelling
-		charge = chargeCap;
-		cooldown = 0;
-	}
-
-	public static void artifactProc(Char target, int artifLevel, int chargesUsed){
-		if (Dungeon.hero.subClass == HeroSubClass.PRIEST && target.buff(GuidingLight.Illuminated.class) != null) {
-			target.buff(GuidingLight.Illuminated.class).detach();
-			target.damage(5+Dungeon.hero.lvl, GuidingLight.INSTANCE);
-		}
-
-		if (target.alignment != Char.Alignment.ALLY
-				&& Dungeon.hero.heroClass != HeroClass.CLERIC
-				&& Dungeon.hero.hasTalent(Talent.SEARING_LIGHT)
-				&& Dungeon.hero.buff(Talent.SearingLightCooldown.class) == null){
-			Buff.affect(target, GuidingLight.Illuminated.class);
-			Buff.affect(Dungeon.hero, Talent.SearingLightCooldown.class, 20f);
-		}
-
-		if (target.alignment != Char.Alignment.ALLY
-				&& Dungeon.hero.heroClass != HeroClass.CLERIC
-				&& Dungeon.hero.hasTalent(Talent.SUNRAY)){
-			// 15/25% chance
-			if (Random.Int(20) < 1 + 2*Dungeon.hero.pointsInTalent(Talent.SUNRAY)){
-				Buff.prolong(target, Blindness.class, 4f);
-			}
-		}
+		upgrade(Big.roundD((transferLvl*levelCap)/10f));
 	}
 
 	@Override
@@ -206,16 +181,16 @@ public class Artifact extends KindofMisc {
 			return Messages.format( "%d", cooldown );
 
 		//display as percent
-		if (chargeCap == 100)
+		if ((getChargeCap().compareTo(BigInteger.valueOf(100)) == 0))
 			return Messages.format( "%d%%", charge );
 
 		//display as #/#
-		if (chargeCap > 0)
-			return Messages.format( "%d/%d", charge, chargeCap );
+		if ((getChargeCap().compareTo(BigInteger.ZERO) > 0))
+			return Messages.format( "%d/%d", charge, getChargeCap());
 
 		//if there's no cap -
 		//- but there is charge anyway, display that charge
-		if (charge != 0)
+		if ((charge.compareTo(BigInteger.ZERO) != 0))
 			return Messages.format( "%d", charge );
 
 		//otherwise, if there's no charge, return null.
@@ -234,17 +209,17 @@ public class Artifact extends KindofMisc {
 	}
 
 	@Override
-	public int value() {
-		int price = 100;
-		if (level() > 0)
-			price += 20*visiblyUpgraded();
+	public BigInteger value() {
+		BigInteger price = BigInteger.valueOf(100);
+		if ((level().compareTo(BigInteger.ZERO) > 0))
+			price = price.add((BigInteger.valueOf(20).multiply(visiblyUpgraded())));
 		if (cursed && cursedKnown) {
-			price /= 2;
+			price = price.divide(BigInteger.valueOf(2));
 		}
-		if (price < 1) {
-			price = 1;
+		if ((price.compareTo(BigInteger.ONE) < 0)) {
+			price = BigInteger.ONE;
 		}
-		return price;
+		return price.multiply(getRarityMultiplier());
 	}
 
 
@@ -258,18 +233,36 @@ public class Artifact extends KindofMisc {
 		//do nothing by default;
 	}
 
-	public static float rechargeSpeedMultiplier(Char target){
-		float multiplier = 1f;
+	protected void addPartialCharge( double amount, BigInteger cap ){
+		if (Double.isNaN( amount ) || amount <= 0) return;
+		partialCharge += amount;
+		takePartialCharge( cap );
+	}
 
-		multiplier *= RingOfEnergy.rechargeSpeedMultiplier(target);
-
-		if (target instanceof Hero
-				&& ((Hero) target).heroClass != HeroClass.ROGUE
-				&& ((Hero) target).hasTalent(Talent.LIGHT_CLOAK)){
-			multiplier *= 1f + (0.2f * ((Hero) target).pointsInTalent(Talent.LIGHT_CLOAK)/3f);
+	protected void takePartialCharge( BigInteger cap ){
+		if (Double.isNaN( partialCharge ) || partialCharge < 0) partialCharge = 0;
+		if (Double.isInfinite( partialCharge )) partialCharge = Double.MAX_VALUE;
+		if (partialCharge >= 1) {
+			double whole = Math.floor( partialCharge );
+			BigInteger add = new BigDecimal( whole ).toBigInteger();
+			if (cap != null) {
+				add = add.min( cap.subtract( charge ).max( BigInteger.ZERO ) );
+			}
+			charge = charge.add( add );
+			partialCharge -= whole;
+			if (partialCharge < 0 || whole >= 9007199254740992d) partialCharge = 0;
 		}
+		if (cap != null && charge.compareTo( cap ) >= 0) {
+			partialCharge = 0;
+		}
+	}
 
-		return multiplier;
+	public BigInteger getChargeCap() {
+		return GearEnhance.artifactCap( this, chargeCap.multiply(getRarityMultiplier()) );
+	}
+
+	public void setChargeCap(BigInteger chargeCap) {
+		this.chargeCap = chargeCap;
 	}
 
 	public class ArtifactBuff extends Buff {
@@ -286,7 +279,7 @@ public class Artifact extends KindofMisc {
 			return false;
 		}
 
-		public int itemLevel() {
+		public BigInteger itemLevel() {
 			return level();
 		}
 
@@ -307,17 +300,16 @@ public class Artifact extends KindofMisc {
 	@Override
 	public void storeInBundle( Bundle bundle ) {
 		super.storeInBundle(bundle);
-		bundle.put( EXP , exp );
-		bundle.put( CHARGE , charge );
+		Big.put(bundle, EXP, exp);
+		Big.put(bundle, CHARGE, charge);
 		bundle.put( PARTIALCHARGE , partialCharge );
 	}
 
 	@Override
 	public void restoreFromBundle( Bundle bundle ) {
 		super.restoreFromBundle(bundle);
-		exp = bundle.getInt( EXP );
-		if (chargeCap > 0)  charge = Math.min( chargeCap, bundle.getInt( CHARGE ));
-		else                charge = bundle.getInt( CHARGE );
+		exp = BigInteger.valueOf(bundle.getInt( EXP ));
+		charge = Big.getBig(bundle, CHARGE);
 		partialCharge = bundle.getFloat( PARTIALCHARGE );
 	}
 }

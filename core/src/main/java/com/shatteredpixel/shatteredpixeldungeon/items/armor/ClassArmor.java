@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -21,6 +24,8 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.items.armor;
 
+
+import java.math.BigInteger;
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Badges;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
@@ -30,8 +35,8 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Regeneration;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.ArmorAbility;
-import com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.cleric.Trinity;
 import com.shatteredpixel.shatteredpixeldungeon.effects.Speck;
+import com.shatteredpixel.shatteredpixeldungeon.items.BrokenSeal;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.items.rings.RingOfEnergy;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
@@ -98,26 +103,35 @@ abstract public class ClassArmor extends Armor {
 	public static ClassArmor upgrade (Hero owner, Armor armor ) {
 		
 		ClassArmor classArmor = null;
-		
+		BrokenSeal seal = null;
+
 		switch (owner.heroClass) {
-			case WARRIOR:
-				classArmor = new WarriorArmor();
-				break;
-			case ROGUE:
-				classArmor = new RogueArmor();
-				break;
-			case MAGE:
-				classArmor = new MageArmor();
-				break;
-			case HUNTRESS:
-				classArmor = new HuntressArmor();
-				break;
-			case DUELIST:
-				classArmor = new DuelistArmor();
-				break;
-			case CLERIC:
-				classArmor = new ClericArmor();
-				break;
+		case WARRIOR:
+			classArmor = new WarriorArmor();
+			seal = armor.checkSeal();
+			if (seal != null) {
+				classArmor.affixSeal(seal);
+			}
+			break;
+		case ROGUE:
+			classArmor = new RogueArmor();
+			break;
+		case MAGE:
+			classArmor = new MageArmor();
+			break;
+		case HUNTRESS:
+			classArmor = new HuntressArmor();
+			break;
+		case DUELIST:
+			classArmor = new DuelistArmor();
+			break;
+		case RAT_KING:
+			classArmor = new RatKingArmor();
+			seal = armor.checkSeal();
+			if (seal != null) {
+				classArmor.affixSeal(seal);
+			}
+			break;
 		}
 		
 		classArmor.level(armor.trueLevel());
@@ -127,6 +141,7 @@ abstract public class ClassArmor extends Armor {
 		if (armor.seal != null) {
 			classArmor.seal = armor.seal;
 		}
+        classArmor.rarity = armor.rarity;
 		classArmor.glyphHardened = armor.glyphHardened;
 		classArmor.cursed = armor.cursed;
 		classArmor.curseInfusionBonus = armor.curseInfusionBonus;
@@ -141,6 +156,15 @@ abstract public class ClassArmor extends Armor {
 		classArmor.charge = 50;
 		
 		return classArmor;
+	}
+
+	public void useCharge(Hero hero, ArmorAbility armorAbility, boolean recordUsed) {
+		if (hero.armorAbility != null)
+			charge -= armorAbility.chargeUse(hero);
+		updateQuickslot();
+	}
+	public void useCharge(Hero hero, ArmorAbility armorAbility) {
+		useCharge(hero, armorAbility, true);
 	}
 
 	private static final String ARMOR_TIER	= "armortier";
@@ -249,8 +273,8 @@ abstract public class ClassArmor extends Armor {
 								} else if (checkSeal() != null){
 									//automates the process of detaching the seal manually
 									// and re-affixing it to the new armor
-									if (seal.level() > 0){
-										int newLevel = trueLevel() + 1;
+									if ((seal.level().compareTo(BigInteger.ZERO) > 0)){
+										BigInteger newLevel = trueLevel().add(BigInteger.ONE);
 										level(newLevel);
 										Badges.validateItemLevelAquired(ClassArmor.this);
 									}
@@ -301,10 +325,7 @@ abstract public class ClassArmor extends Armor {
 			if (ability != null) {
 				desc += "\n\n" + ability.shortDesc();
 				float chargeUse = ability.chargeUse(Dungeon.hero);
-				//trinity has variable charge cost
-				if (!(ability instanceof Trinity)) {
-					desc += " " + Messages.get(this, "charge_use", Messages.decimalFormat("#.##", chargeUse));
-				}
+				desc += " " + Messages.get(this, "charge_use", Messages.decimalFormat("#.##", chargeUse));
 			} else {
 				desc += "\n\n" + "_" + Messages.get(this, "no_ability") + "_";
 			}
@@ -312,10 +333,10 @@ abstract public class ClassArmor extends Armor {
 
 		return desc;
 	}
-	
+
 	@Override
-	public int value() {
-		return 0;
+	public BigInteger value() {
+		return BigInteger.ZERO;
 	}
 
 	public class Charger extends Buff {
@@ -335,8 +356,8 @@ abstract public class ClassArmor extends Armor {
 		@Override
 		public boolean act() {
 			if (Regeneration.regenOn()) {
-				float chargeGain = 100 / 500f; //500 turns to full charge
-				chargeGain *= RingOfEnergy.rechargeSpeedMultiplier(target);
+				float chargeGain = 100 / 200f; //200 turns to full charge
+				chargeGain *= RingOfEnergy.armorChargeMultiplier(target);
 				charge += chargeGain;
 				updateQuickslot();
 				if (charge > 100) {

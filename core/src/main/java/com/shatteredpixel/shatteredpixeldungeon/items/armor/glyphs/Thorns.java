@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -21,6 +24,10 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.items.armor.glyphs;
 
+
+
+import com.shatteredpixel.shatteredpixeldungeon.utils.Big;
+import java.math.BigInteger;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Bleeding;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
@@ -33,19 +40,19 @@ public class Thorns extends Armor.Glyph {
 	private static ItemSprite.Glowing RED = new ItemSprite.Glowing( 0x660022 );
 
 	@Override
-	public int proc(Armor armor, Char attacker, Char defender, int damage) {
+	public BigInteger proc(Armor armor, Char attacker, Char defender, BigInteger damage) {
 
-		int level = Math.max(0, armor.buffedLvl());
+		BigInteger level = BigInteger.ZERO.max(armor.buffedLvl());
 
 		// lvl 0 - 16.7%
 		// lvl 1 - 23.1%
 		// lvl 2 - 28.5%
-		float procChance = (level+2f)/(level+12f) * procChanceMultiplier(defender);
+		float procChance = Big.div((Big.dec(level).add(Big.dec(2f))), (Big.dec(level).add(Big.dec(12f)))).multiply(Big.dec(procChanceMultiplier(defender))).floatValue();
 		if ( attacker.alignment != defender.alignment && Random.Float() < procChance ) {
 
 			float powerMulti = Math.max(1f, procChance);
 
-			Buff.affect( attacker, Bleeding.class).set( Math.round((4 + level)*powerMulti) );
+			Buff.affect( attacker, Bleeding.class).set( Big.round(Big.dec((BigInteger.valueOf(4).add(level))).multiply(Big.dec(powerMulti))).doubleValue() );
 
 		}
 
