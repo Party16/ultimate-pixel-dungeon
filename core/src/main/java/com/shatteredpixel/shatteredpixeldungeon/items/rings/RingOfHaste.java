@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -21,56 +24,51 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.items.rings;
 
+
+import java.math.BigInteger;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSpriteSheet;
 
+import java.text.DecimalFormat;
+
 public class RingOfHaste extends Ring {
 
 	{
 		icon = ItemSpriteSheet.Icons.RING_HASTE;
-		buffClass = Haste.class;
 	}
 
-	//15% more movement speed per level
-	private static final float SPD_FACTOR = 1.15f;
-
-	public static float speedMultiplier( int bonus ){
-		return (float)Math.pow(SPD_FACTOR, bonus);
+	public String statsInfo() {
+		if (isIdentified()){
+			String info = Messages.get(this, "stats",
+					Messages.decimalFormat("#.##", 100f * (Math.pow(1.015, soloBuffedBonus().doubleValue()) - 1f)));
+			if (isEquipped(Dungeon.hero) && (soloBuffedBonus().compareTo(combinedBuffedBonus(Dungeon.hero)) != 0)){
+				info += "\n\n" + Messages.get(this, "combined_stats",
+						Messages.decimalFormat("#.##", 100f * (Math.pow(1.015, combinedBuffedBonus(Dungeon.hero).doubleValue()) - 1f)));
+			}
+			return info;
+		} else {
+			return Messages.get(this, "typical_stats", Messages.decimalFormat("#.##", 1.5f));
+		}
 	}
 
-	public static float speedMultiplier( Char target ){
-		return speedMultiplier(getBuffedBonus(target, Haste.class));
+	public String upgradeStat1(BigInteger level){
+		if (cursed && cursedKnown) level = BigInteger.valueOf(-1).min(level.subtract(BigInteger.valueOf(3)));
+		return Messages.decimalFormat("#.##", 100f * (Math.pow(1.015, level.add(BigInteger.ONE).doubleValue())-1f)) + "%";
 	}
 
 	@Override
 	protected RingBuff buff( ) {
 		return new Haste();
 	}
-
-	public class Haste extends RingBuff {}
-
-	@Override
-	public String statsInfo() {
-		if (isIdentified()){
-			String info = Messages.get(this, "stats",
-					Messages.decimalFormat("#.##", 100f * (speedMultiplier(soloBuffedBonus()) - 1f)));
-
-			if (isEquipped(Dungeon.hero) && soloBuffedBonus() != combinedBuffedBonus(Dungeon.hero)){
-				info += "\n\n" + Messages.get(this, "combined_stats",
-						Messages.decimalFormat("#.##", 100f * (speedMultiplier(combinedBuffedBonus(Dungeon.hero)) - 1f)));
-			}
-
-			return info;
-		} else {
-			return Messages.get(this, "typical_stats", Messages.decimalFormat("#.##", 100*(speedMultiplier(1)-1f)));
-		}
+	
+	public static float speedMultiplier( Char target ){
+		double m = Math.pow(1.015, getBuffedBonus(target, Haste.class).doubleValue());
+		if (Double.isNaN(m)) return 1f;
+		return (float) Math.max(1e-6d, Math.min(m, 1e6d));
 	}
-
-	@Override
-	public String upgradeStat1(int level){
-		if (cursed && cursedKnown) level = Math.min(-1, level-3);
-		return Messages.decimalFormat("#.##", 100f * (speedMultiplier(level+1)-1f)) + "%";
+	
+	public class Haste extends RingBuff {
 	}
 }

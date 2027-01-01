@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -21,27 +24,40 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.items.rings;
 
+
+
+import com.shatteredpixel.shatteredpixeldungeon.utils.Big;
+import java.math.BigInteger;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSpriteSheet;
 
+import java.text.DecimalFormat;
+
 public class RingOfArcana extends Ring {
 
 	{
 		icon = ItemSpriteSheet.Icons.RING_ARCANA;
-		buffClass = Arcana.class;
 	}
 
-	//17.5% more enchant/glyph power per level
-	private static final float ENCH_FACTOR = 1.175f;
-
-	public static float enchantPowerMultiplier( int bonus ){
-		return (float)Math.pow(ENCH_FACTOR, bonus);
+	public String statsInfo() {
+		if (isIdentified()){
+			String info = Messages.get(this, "stats",
+					new DecimalFormat("#.##").format(Big.dec(100f).multiply((Big.dec(1.20f).add(Big.dec(soloVisualBonus()).multiply(Big.dec(0.015))).subtract(Big.dec(1f))))));
+			if (isEquipped(Dungeon.hero) && (soloBuffedBonus().compareTo(combinedBuffedBonus(Dungeon.hero)) != 0)){
+				info += "\n\n" + Messages.get(this, "combined_stats",
+						Messages.decimalFormat("#.##", Big.dec(100f).multiply((Big.dec(1.20f).add(Big.dec(combinedBuffedBonus(Dungeon.hero)).multiply(Big.dec(0.015))).subtract(Big.dec(1f)))).doubleValue()));
+			}
+			return info;
+		} else {
+			return Messages.get(this, "typical_stats", new DecimalFormat("#.##").format(20f));
+		}
 	}
 
-	public static float enchantPowerMultiplier( Char target ){
-		return enchantPowerMultiplier(getBuffedBonus(target, Arcana.class));
+	public String upgradeStat1(BigInteger level){
+		if (cursed) level = BigInteger.valueOf(-1).min(level.subtract(BigInteger.valueOf(3)));
+		return Messages.decimalFormat("#.##", Big.dec(100f).multiply((Big.dec(1.20f).add(Big.dec(level).multiply(Big.dec(0.015))).subtract(Big.dec(1f)))).doubleValue()) + "%";
 	}
 
 	@Override
@@ -49,28 +65,14 @@ public class RingOfArcana extends Ring {
 		return new Arcana();
 	}
 
-	public class Arcana extends RingBuff {}
-
-	@Override
-	public String statsInfo() {
-		if (isIdentified()){
-			String info = Messages.get(this, "stats",
-					Messages.decimalFormat("#.##", 100f * (enchantPowerMultiplier(soloBuffedBonus()) - 1f)));
-
-			if (isEquipped(Dungeon.hero) && soloBuffedBonus() != combinedBuffedBonus(Dungeon.hero)){
-				info += "\n\n" + Messages.get(this, "combined_stats",
-						Messages.decimalFormat("#.##", 100f * (enchantPowerMultiplier(combinedBuffedBonus(Dungeon.hero)) - 1f)));
-			}
-
-			return info;
-		} else {
-			return Messages.get(this, "typical_stats", Messages.decimalFormat("#.##", 100*(enchantPowerMultiplier(1)-1f)));
-		}
+	public static float enchantPowerMultiplier(Char target ){
+		float multiplier = 1f;
+		if ((getBuffedBonus(target, Arcana.class).compareTo(BigInteger.ZERO) > 0)) multiplier = 1.2f;
+		if ((getBuffedBonus(target, Arcana.class).compareTo(BigInteger.ONE) > 0)) multiplier += scaledBonus(getBuffedBonus(target, Arcana.class), 0.015);
+		return multiplier;
 	}
 
-	@Override
-	public String upgradeStat1(int level){
-		if (cursed && cursedKnown) level = Math.min(-1, level-3);
-		return Messages.decimalFormat("#.##", 100f * (enchantPowerMultiplier(level+1)-1f)) + "%";
+	public class Arcana extends RingBuff {
 	}
+
 }

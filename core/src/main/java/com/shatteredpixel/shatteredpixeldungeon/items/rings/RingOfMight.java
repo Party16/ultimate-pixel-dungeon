@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -21,6 +24,11 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.items.rings;
 
+
+
+
+import com.shatteredpixel.shatteredpixeldungeon.utils.Big;
+import java.math.BigInteger;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
@@ -32,72 +40,7 @@ public class RingOfMight extends Ring {
 
 	{
 		icon = ItemSpriteSheet.Icons.RING_MIGHT;
-		buffClass = Might.class;
 	}
-
-	//1 extra STR per level. Scales linearly!
-	private static final float STR_FACTOR = 1f;
-
-	public static int strengthBonus( int bonus ){
-		return (int)(STR_FACTOR*bonus);
-	}
-
-	//regular bonus, not buffed bonus. Strength is not affect by temp levels
-	public static int strengthBonus( Char target ){
-		return strengthBonus(getBonus( target, Might.class ));
-	}
-
-	//5% more max HP per level.
-	private static final float HT_FACTOR = 1.05f;
-
-	public static float HTMultiplier( int bonus ){
-		return (float)Math.pow(HT_FACTOR, bonus);
-	}
-
-	public static float HTMultiplier( Char target ){
-		return HTMultiplier(getBuffedBonus(target, Might.class));
-	}
-
-	@Override
-	protected RingBuff buff( ) {
-		return new Might();
-	}
-
-	public class Might extends RingBuff {}
-
-	@Override
-	public String statsInfo() {
-		if (isIdentified()){
-			String info = Messages.get(this, "stats",
-					strengthBonus(soloBonus()),
-					Messages.decimalFormat("#.##", 100f * (HTMultiplier(soloBuffedBonus()) - 1f)));
-
-			if (isEquipped(Dungeon.hero) && soloBuffedBonus() != combinedBuffedBonus(Dungeon.hero)){
-				info += "\n\n" + Messages.get(this, "combined_stats",
-						strengthBonus(getBonus(Dungeon.hero, Might.class)),
-						Messages.decimalFormat("#.##", 100f * (HTMultiplier(combinedBuffedBonus(Dungeon.hero)) - 1f)));
-			}
-			return info;
-		} else {
-			return Messages.get(this, "typical_stats",
-					strengthBonus(1),
-					Messages.decimalFormat("#.##", 100*(HTMultiplier(1)-1f)));
-		}
-	}
-
-	@Override
-	public String upgradeStat1(int level) {
-		if (cursed && cursedKnown) level = Math.min(-1, level-3);
-		return Integer.toString(strengthBonus(level+1));
-	}
-
-	@Override
-	public String upgradeStat2(int level) {
-		if (cursed && cursedKnown) level = Math.min(-1, level-3);
-		return Messages.decimalFormat("#.##", 100f * (HTMultiplier(level+1)-1f)) + "%";
-	}
-
-	//*** logic for tracking changes in max HP ***
 
 	@Override
 	public boolean doEquip(Hero hero) {
@@ -127,16 +70,63 @@ public class RingOfMight extends Ring {
 	}
 
 	@Override
-	public Item level(int value) {
+	public void level(BigInteger value) {
 		super.level(value);
 		updateTargetHT();
-		return this;
 	}
 	
 	private void updateTargetHT(){
 		if (buff != null && buff.target instanceof Hero){
 			((Hero) buff.target).updateHT( false );
 		}
+	}
+	
+	public String statsInfo() {
+		if (isIdentified()){
+			String info = Messages.get(this, "stats",
+					soloBuffedBonus(), (soloBuffedBonus()).multiply(BigInteger.valueOf(2)));
+			if (isEquipped(Dungeon.hero) && (soloBuffedBonus().compareTo(combinedBuffedBonus(Dungeon.hero)) != 0)){
+				info += "\n\n" + Messages.get(this, "combined_stats",
+						combinedBuffedBonus(Dungeon.hero), (combinedBuffedBonus(Dungeon.hero)).multiply(BigInteger.valueOf(2)));
+			}
+			return info;
+		} else {
+			return Messages.get(this, "typical_stats", 0, 2);
+		}
+	}
+
+	@Override
+	public String upgradeStat1(BigInteger level) {
+		if (cursed && cursedKnown) level = BigInteger.valueOf(-1).min(level.subtract(BigInteger.valueOf(3)));
+		return level.add(BigInteger.ONE).toString();
+	}
+
+	@Override
+	public String upgradeStat2(BigInteger level) {
+		if (cursed && cursedKnown) level = BigInteger.valueOf(-1).min(level.subtract(BigInteger.valueOf(3)));
+		return level.add(BigInteger.ONE).multiply(BigInteger.valueOf(2)).toString();
+	}
+
+	@Override
+	protected RingBuff buff( ) {
+		return new Might();
+	}
+	
+	public static int strengthBonus( Char target ){
+		int boost = Big.toInt(BigInteger.valueOf(2000000000L).min(getBuffedBonus(target, Might.class)));
+		return (boost >= 1) ? boost : 0;
+    }
+	
+	public static BigInteger HTBonus( Char target ){
+		BigInteger bonus = getBuffedBonus(target, Might.class);
+		return bonus.signum() > 0 ? bonus.multiply(BigInteger.valueOf(2)) : BigInteger.ZERO;
+	}
+
+	public static int HTMultiplier( Char target ){
+		return Big.toInt(HTBonus(target).min(BigInteger.valueOf(Integer.MAX_VALUE)));
+	}
+
+	public class Might extends RingBuff {
 	}
 }
 

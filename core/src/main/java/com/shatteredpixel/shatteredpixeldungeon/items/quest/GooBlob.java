@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -21,6 +24,8 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.items.quest;
 
+
+import java.math.BigInteger;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSpriteSheet;
 
@@ -42,12 +47,12 @@ public class GooBlob extends Item {
 	}
 
 	@Override
-	public int value() {
-		return quantity * 30;
+	public BigInteger value() {
+		return quantity.multiply(BigInteger.valueOf(30));
 	}
 
 	@Override
-	public int energyVal() {
-		return quantity * 3;
+	public BigInteger energyVal() {
+		return quantity.multiply(BigInteger.valueOf(3));
 	}
 }

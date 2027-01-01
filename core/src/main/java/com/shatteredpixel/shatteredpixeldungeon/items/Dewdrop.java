@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -21,14 +24,18 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.items;
 
+
+
+import com.shatteredpixel.shatteredpixeldungeon.Modifiers;
+import com.shatteredpixel.shatteredpixeldungeon.utils.Big;
+import java.math.BigInteger;
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
-import com.shatteredpixel.shatteredpixeldungeon.Statistics;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Barrier;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Healing;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
-import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroSubClass;
 import com.shatteredpixel.shatteredpixeldungeon.effects.FloatingText;
 import com.shatteredpixel.shatteredpixeldungeon.items.trinkets.VialOfBlood;
 import com.shatteredpixel.shatteredpixeldungeon.journal.Catalog;
@@ -50,12 +57,11 @@ public class Dewdrop extends Item {
 	}
 	
 	@Override
-	public boolean doPickUp(Hero hero, int pos) {
+	public boolean doPickUp(Hero hero, int pos, float time) {
 		
 		Waterskin flask = hero.belongings.getItem( Waterskin.class );
 		Catalog.setSeen(getClass());
-		Statistics.itemTypesDiscovered.add(getClass());
-		
+
 		if (flask != null && !flask.isFull()){
 
 			flask.collectDew( this );
@@ -74,49 +80,41 @@ public class Dewdrop extends Item {
 		}
 		
 		Sample.INSTANCE.play( Assets.Sounds.DEWDROP );
-		hero.spendAndNext( pickupDelay() );
+		hero.spendAndNext( TIME_TO_PICK_UP );
 		
 		return true;
 	}
 
 	public static boolean consumeDew(int quantity, Hero hero, boolean force){
 		//20 drops for a full heal
-		int effect = Math.round( hero.HT * 0.05f * quantity );
+		int heal = Big.toInt(Big.round(Big.dec(hero.HT).multiply(Big.dec(0.05f)).multiply(Big.dec(quantity))));
+		heal *= (int) Modifiers.get(Modifiers.DEW_EFFECT);
 
-		int heal = Math.min( hero.HT - hero.HP, effect );
-
-		int shield = 0;
-		if (hero.hasTalent(Talent.SHIELDING_DEW)){
-
-			//When vial is present, this allocates exactly as much of the effect as is needed
-			// to get to 100% HP, and the rest is then given as shielding (without the vial boost)
-			if (quantity > 1 && heal < effect && VialOfBlood.delayBurstHealing()){
-				heal = Math.round(heal/VialOfBlood.totalHealMultiplier());
-			}
-
-			shield = effect - heal;
-
-			int maxShield = Math.round(hero.HT *0.2f*hero.pointsInTalent(Talent.SHIELDING_DEW));
-			int curShield = 0;
+		BigInteger effect = hero.HT.subtract(hero.HP).min(BigInteger.valueOf(heal));
+		BigInteger shield = BigInteger.ZERO;
+		if (hero.subClass == HeroSubClass.WARDEN){
+			shield = BigInteger.valueOf(heal).subtract(effect);
+			BigInteger maxShield = hero.HT;
+			BigInteger curShield = BigInteger.ZERO;
 			if (hero.buff(Barrier.class) != null) curShield = hero.buff(Barrier.class).shielding();
-			shield = Math.min(shield, maxShield-curShield);
+			shield = shield.min(maxShield.subtract(curShield));
 		}
+		if ((effect.compareTo(BigInteger.ZERO) > 0) || (shield.compareTo(BigInteger.ZERO) > 0)) {
 
-		if (heal > 0 || shield > 0) {
-
-			if (heal > 0 && quantity > 1 && VialOfBlood.delayBurstHealing()){
+			if ((effect.compareTo(BigInteger.ZERO) > 0) && quantity > 1 && VialOfBlood.delayBurstHealing()){
 				Healing healing = Buff.affect(hero, Healing.class);
-				healing.setHeal(heal, 0, VialOfBlood.maxHealPerTurn(), true);
+				healing.setHeal(effect, 0, VialOfBlood.maxHealPerTurn());
+				healing.applyVialEffect();
 			} else {
-				hero.HP += heal;
-				if (heal > 0){
-					hero.sprite.showStatusWithIcon( CharSprite.POSITIVE, Integer.toString(heal), FloatingText.HEALING);
+				hero.HP = hero.HP.add(effect);
+				if ((effect.compareTo(BigInteger.ZERO) > 0)){
+					hero.sprite.showStatusWithIcon( CharSprite.POSITIVE, effect.toString(), FloatingText.HEALING);
 				}
 			}
 
-			if (shield > 0) {
+			if ((shield.compareTo(BigInteger.ZERO) > 0)) {
 				Buff.affect(hero, Barrier.class).incShield(shield);
-				hero.sprite.showStatusWithIcon( CharSprite.POSITIVE, Integer.toString(shield), FloatingText.SHIELDING );
+				hero.sprite.showStatusWithIcon( CharSprite.POSITIVE, shield.toString(), FloatingText.SHIELDING );
 			}
 
 		} else if (!force) {
@@ -142,15 +140,15 @@ public class Dewdrop extends Item {
 	@Override
 	public Item merge( Item other ){
 		if (isSimilar( other )){
-			quantity = 1;
-			other.quantity = 0;
+			quantity = BigInteger.ONE;
+			other.quantity = BigInteger.ZERO;
 		}
 		return this;
 	}
 
 	@Override
-	public Item quantity(int value) {
-		quantity = Math.min( value, 1);
+	public Item quantity(BigInteger value) {
+		quantity = value.min(BigInteger.ONE);
 		return this;
 	}
 

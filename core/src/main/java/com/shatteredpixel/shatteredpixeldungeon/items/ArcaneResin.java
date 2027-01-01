@@ -3,7 +3,7 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -21,6 +21,8 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.items;
 
+
+import java.math.BigInteger;
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
@@ -86,8 +88,8 @@ public class ArcaneResin extends Item {
 	}
 
 	@Override
-	public int value() {
-		return 30*quantity();
+	public BigInteger value() {
+		return BigInteger.valueOf(30).multiply(quantity());
 	}
 
 	private final WndBag.ItemSelector itemSelector = new WndBag.ItemSelector() {
@@ -112,27 +114,27 @@ public class ArcaneResin extends Item {
 			if (item != null && item instanceof Wand) {
 				Wand w = (Wand)item;
 
-				if (w.level() >= 3){
+				if ((w.level().compareTo(BigInteger.valueOf(3)) >= 0)){
 					GLog.w(Messages.get(ArcaneResin.class, "level_too_high"));
 					return;
 				}
 
-				int resinToUse = w.level()+1;
+				BigInteger resinToUse = w.level().add(BigInteger.ONE);
 
-				if (quantity() < resinToUse){
+				if ((quantity().compareTo(resinToUse) < 0)){
 					GLog.w(Messages.get(ArcaneResin.class, "not_enough"));
 
 				} else {
 
 					Catalog.countUses(ArcaneResin.class, resinToUse);
-					if (resinToUse < quantity()){
-						quantity(quantity()-resinToUse);
+					if ((resinToUse.compareTo(quantity()) < 0)){
+						quantity(quantity().subtract(resinToUse));
 					} else {
 						detachAll(Dungeon.hero.belongings.backpack);
 					}
 
 					w.resinBonus++;
-					w.curCharges++;
+					w.curCharges = w.curCharges.add(BigInteger.ONE);
 					w.updateLevel();
 					Item.updateQuickslot();
 
@@ -153,24 +155,20 @@ public class ArcaneResin extends Item {
 		public boolean testIngredients(ArrayList<Item> ingredients) {
 			return ingredients.size() == 1
 					&& ingredients.get(0) instanceof Wand
-					&& ingredients.get(0).cursedKnown
+					&& ingredients.get(0).isIdentified()
 					&& !ingredients.get(0).cursed;
 		}
 
 		@Override
-		public int cost(ArrayList<Item> ingredients) {
-			return 5;
+		public BigInteger cost(ArrayList<Item> ingredients) {
+			return BigInteger.valueOf(5);
 		}
 
 		@Override
 		public Item brew(ArrayList<Item> ingredients) {
 			Item result = sampleOutput(ingredients);
-			Wand w = (Wand)ingredients.get(0);
 
-			if (!w.levelKnown){
-				result.quantity(resinQuantity(w));
-			}
-			w.quantity(0);
+			ingredients.get(0).quantity(BigInteger.ZERO);
 
 			return result;
 		}
@@ -178,22 +176,15 @@ public class ArcaneResin extends Item {
 		@Override
 		public Item sampleOutput(ArrayList<Item> ingredients) {
 			Wand w = (Wand)ingredients.get(0);
+			BigInteger level = w.level().subtract(BigInteger.valueOf(w.resinBonus));
 
-			if (w.levelKnown){
-				return new ArcaneResin().quantity(resinQuantity(w));
-			} else {
-				return new ArcaneResin();
-			}
-		}
-
-		private int resinQuantity(Wand w){
-			int level = w.level() - w.resinBonus;
-			int quantity = 2*(level+1);
+			Item output = new ArcaneResin().quantity(BigInteger.valueOf(2).multiply((level.add(BigInteger.ONE))));
 
 			if (Dungeon.hero.heroClass != HeroClass.MAGE && Dungeon.hero.hasTalent(Talent.WAND_PRESERVATION)){
-				quantity += Dungeon.hero.pointsInTalent(Talent.WAND_PRESERVATION);
+				output.quantity(output.quantity().add(BigInteger.valueOf(Dungeon.hero.pointsInTalent(Talent.WAND_PRESERVATION))));
 			}
-			return quantity;
+
+			return output;
 		}
 	}
 

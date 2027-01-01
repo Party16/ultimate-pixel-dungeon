@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -21,6 +24,8 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.items.rings;
 
+
+import java.math.BigInteger;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
@@ -30,67 +35,50 @@ public class RingOfSharpshooting extends Ring {
 
 	{
 		icon = ItemSpriteSheet.Icons.RING_SHARPSHOOT;
-		buffClass = Aim.class;
 	}
 
-	//1 extra thrown weapon lvl of damage per level. Scales linearly!
-	private static final float LVL_FACTOR = 1f;
-
-	public static int levelDamageBonus( int bonus ){
-		return (int) (LVL_FACTOR*bonus);
-	}
-
-	public static int levelDamageBonus( Char target ){
-		return levelDamageBonus(getBuffedBonus(target, Aim.class));
-	}
-
-	//25% extra thrown weapon durability per level
-	private static final float DUR_FACTOR = 1.25f;
-
-	public static float durabilityMultiplier( int bonus ){
-		return (float)(Math.pow(DUR_FACTOR, bonus));
-	}
-
-	public static float durabilityMultiplier( Char target ){
-		return durabilityMultiplier(getBonus(target, Aim.class));
-	}
-
-	@Override
-	protected RingBuff buff( ) {
-		return new Aim();
-	}
-
-	public class Aim extends RingBuff {}
-
-	@Override
 	public String statsInfo() {
 		if (isIdentified()){
 			String info = Messages.get(this, "stats",
-					levelDamageBonus(soloBuffedBonus()),
-					Messages.decimalFormat("#.##", 100f * (durabilityMultiplier(soloBuffedBonus()) - 1f)));
-
-			if (isEquipped(Dungeon.hero) && soloBuffedBonus() != combinedBuffedBonus(Dungeon.hero)){
+					soloBuffedBonus(), Messages.decimalFormat("#.##", 100f * (Math.pow(1.15, soloBonus().doubleValue()) - 1f)));
+			if (isEquipped(Dungeon.hero) && (soloBuffedBonus().compareTo(combinedBuffedBonus(Dungeon.hero)) != 0)){
 				info += "\n\n" + Messages.get(this, "combined_stats",
-						levelDamageBonus(combinedBuffedBonus(Dungeon.hero)),
-						Messages.decimalFormat("#.##", 100f * (durabilityMultiplier(combinedBuffedBonus(Dungeon.hero)) - 1f)));
+						combinedBuffedBonus(Dungeon.hero), Messages.decimalFormat("#.##", 100f * (Math.pow(1.15, combinedBonus(Dungeon.hero).doubleValue()) - 1f)));
 			}
 			return info;
 		} else {
-			return Messages.get(this, "typical_stats",
-					levelDamageBonus(1),
-					Messages.decimalFormat("#.##", 100*(durabilityMultiplier(1)-1f)));
+			return Messages.get(this, "typical_stats", 1, Messages.decimalFormat("#.##", 15f));
 		}
 	}
 
 	@Override
-	public String upgradeStat1(int level) {
-		if (cursed && cursedKnown) level = Math.min(-1, level-3);
-		return Integer.toString(levelDamageBonus(level+1));
+	public String upgradeStat1(BigInteger level) {
+		if (cursed && cursedKnown) level = BigInteger.valueOf(-1).min(level.subtract(BigInteger.valueOf(3)));
+		return level.add(BigInteger.ONE).toString();
 	}
 
 	@Override
-	public String upgradeStat2(int level) {
-		if (cursed && cursedKnown) level = Math.min(-1, level-3);
-		return Messages.decimalFormat("#.##", 100f * (durabilityMultiplier(level+1)-1f)) + "%";
+	public String upgradeStat2(BigInteger level) {
+		if (cursed && cursedKnown) level = BigInteger.valueOf(-1).min(level.subtract(BigInteger.valueOf(3)));
+		return Messages.decimalFormat("#.##", 100f * (Math.pow(1.15, level.add(BigInteger.ONE).doubleValue())-1f)) + "%";
+	}
+	
+	@Override
+	protected RingBuff buff( ) {
+		return new Aim();
+	}
+	
+	public static BigInteger levelDamageBonus( Char target ){
+        return getBuffedBonus(target, Aim.class).add(BigInteger.ONE);
+		//return getBuffedBonus(target, RingOfSharpshooting.Aim.class) + 1;
+	}
+	
+	public static float durabilityMultiplier( Char target ){
+		double m = Math.pow(1.15, getBonusBig(target, Aim.class).doubleValue());
+		if (Double.isNaN(m)) return 1f;
+		return (float) Math.max(1e-6d, Math.min(m, 1e9d));
+	}
+
+	public class Aim extends RingBuff {
 	}
 }

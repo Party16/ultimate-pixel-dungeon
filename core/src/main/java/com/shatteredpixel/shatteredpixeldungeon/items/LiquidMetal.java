@@ -3,7 +3,7 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -21,6 +21,10 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.items;
 
+
+
+import com.shatteredpixel.shatteredpixeldungeon.utils.Big;
+import java.math.BigInteger;
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
@@ -108,7 +112,7 @@ public class LiquidMetal extends Item {
 	}
 
 	@Override
-	public int value() {
+	public BigInteger value() {
 		return quantity;
 	}
 
@@ -134,48 +138,28 @@ public class LiquidMetal extends Item {
 			if (item != null && item instanceof MissileWeapon) {
 				MissileWeapon m = (MissileWeapon)item;
 
-				float maxToUse = 5*(m.tier+1);
-				maxToUse *= Math.pow(1.35f, m.level());
+				int maxToUse = 5*(m.tier+1);
+				maxToUse *= Math.pow(2, m.level().doubleValue());
 
-				float durabilityPerMetal = 100 / maxToUse;
+				float durabilityPerMetal = 100 / (float)maxToUse;
 
 				//we remove a tiny amount here to account for rounding errors
 				float percentDurabilityLost = 0.999f - (m.durabilityLeft()/100f);
-				int toUse = (int)Math.ceil(maxToUse*percentDurabilityLost);
-				if (toUse == 0 ||
+				maxToUse = (int)Math.ceil(maxToUse*percentDurabilityLost);
+				float durPerUse = m.durabilityPerUse()/100f;
+				if (maxToUse == 0 ||
 						Math.ceil(m.durabilityLeft()/ m.durabilityPerUse()) >= Math.ceil(m.MAX_DURABILITY/ m.durabilityPerUse()) ){
-
-					if (m.quantity() < m.defaultQuantity()){
-						if (quantity()*durabilityPerMetal >= m.durabilityPerUse()){
-							m.quantity(m.quantity()+1);
-							if (Math.ceil(maxToUse) < quantity()){
-								Catalog.countUses(LiquidMetal.class, (int)Math.ceil(maxToUse));
-								GLog.i(Messages.get(LiquidMetal.class, "apply", (int)Math.ceil(maxToUse)));
-								quantity -= (int)Math.ceil(maxToUse);
-							} else {
-								Catalog.countUses(LiquidMetal.class, quantity());
-								m.damage(100f);
-								m.repair(quantity()*durabilityPerMetal-1);
-								GLog.i(Messages.get(LiquidMetal.class, "apply", quantity()));
-								detachAll(Dungeon.hero.belongings.backpack);
-							}
-						} else {
-							GLog.w(Messages.get(LiquidMetal.class, "already_fixed"));
-							return;
-						}
-					} else {
-						GLog.w(Messages.get(LiquidMetal.class, "already_fixed"));
-						return;
-					}
-				} else if (toUse < quantity()) {
-					Catalog.countUses(LiquidMetal.class, toUse);
+					GLog.w(Messages.get(LiquidMetal.class, "already_fixed"));
+					return;
+				} else if ((BigInteger.valueOf(maxToUse).compareTo(quantity()) < 0)) {
+					Catalog.countUses(LiquidMetal.class, BigInteger.valueOf(maxToUse));
 					m.repair(maxToUse*durabilityPerMetal);
-					quantity(quantity()-toUse);
-					GLog.i(Messages.get(LiquidMetal.class, "apply", toUse));
+					quantity(quantity().subtract(BigInteger.valueOf(maxToUse)));
+					GLog.i(Messages.get(LiquidMetal.class, "apply", maxToUse));
 
 				} else {
 					Catalog.countUses(LiquidMetal.class, quantity());
-					m.repair(quantity()*durabilityPerMetal);
+					m.repair(Big.dec(quantity()).multiply(Big.dec(durabilityPerMetal)).floatValue());
 					GLog.i(Messages.get(LiquidMetal.class, "apply", quantity()));
 					detachAll(Dungeon.hero.belongings.backpack);
 				}
@@ -194,25 +178,22 @@ public class LiquidMetal extends Item {
 		public boolean testIngredients(ArrayList<Item> ingredients) {
 			return ingredients.size() == 1
 					&& ingredients.get(0) instanceof MissileWeapon
-					&& ingredients.get(0).cursedKnown
+					&& ingredients.get(0).isIdentified()
 					&& !ingredients.get(0).cursed;
 		}
 
 		@Override
-		public int cost(ArrayList<Item> ingredients) {
-			return 3;
+		public BigInteger cost(ArrayList<Item> ingredients) {
+			return BigInteger.valueOf(3);
 		}
 
 		@Override
 		public Item brew(ArrayList<Item> ingredients) {
 			Item result = sampleOutput(ingredients);
-			MissileWeapon m = (MissileWeapon) ingredients.get(0);
-			if (!m.levelKnown){
-				result.quantity(metalQuantity(m));
-			}
 
-			m.quantity(0);
-			Buff.affect(Dungeon.hero, MissileWeapon.UpgradedSetTracker.class).levelThresholds.put(m.setID, Integer.MAX_VALUE);
+			MissileWeapon w = (MissileWeapon) ingredients.get(0);
+			w.quantity(BigInteger.ZERO);
+			Buff.affect(Dungeon.hero, MissileWeapon.UpgradedSetTracker.class).levelThresholds.put(w.setID, BigInteger.valueOf(Long.MAX_VALUE));
 
 			return result;
 		}
@@ -222,7 +203,7 @@ public class LiquidMetal extends Item {
 			MissileWeapon m = (MissileWeapon) ingredients.get(0);
 
 			if (m.levelKnown){
-				return new LiquidMetal().quantity(metalQuantity(m));
+				return new LiquidMetal().quantity(BigInteger.valueOf(metalQuantity(m)));
 			} else {
 				return new LiquidMetal();
 			}
@@ -233,9 +214,9 @@ public class LiquidMetal extends Item {
 			if (m.defaultQuantity() != 3){
 				quantityPerWeapon = 3f / m.defaultQuantity();
 			}
-			quantityPerWeapon *= Math.pow(1.35f, Math.min(5, m.level()));
+			quantityPerWeapon += Math.pow(2, BigInteger.valueOf(3).min(m.level()).doubleValue());
 
-			float quantity = m.quantity()-1;
+			float quantity = m.quantity().subtract(BigInteger.ONE).floatValue();
 			quantity += 0.25f + 0.0075f*m.durabilityLeft();
 
 			return Math.round(quantity * quantityPerWeapon);

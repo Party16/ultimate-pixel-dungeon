@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -21,66 +24,59 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.items.rings;
 
+
+import com.shatteredpixel.shatteredpixeldungeon.utils.Big;
+import java.math.BigInteger;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSpriteSheet;
 
+import java.text.DecimalFormat;
+
 public class RingOfTenacity extends Ring {
 
 	{
 		icon = ItemSpriteSheet.Icons.RING_TENACITY;
-		buffClass = Tenacity.class;
 	}
 
-	//damage taken is reduced by up to 15% per level
-	private static final float MAX_DMG_FACTOR = 0.85f;
-
-	public static float maxDamageMultiplier( int bonus ){
-		return (float)Math.pow(MAX_DMG_FACTOR, bonus);
+	public String statsInfo() {
+		if (isIdentified()){
+			String info = Messages.get(this, "stats",
+					Messages.decimalFormat("#.##", 100f * (1f - Math.pow(0.99f, soloBuffedBonus().doubleValue()))));
+			if (isEquipped(Dungeon.hero) && (soloBuffedBonus().compareTo(combinedBuffedBonus(Dungeon.hero)) != 0)){
+				info += "\n\n" + Messages.get(this, "combined_stats",
+						Messages.decimalFormat("#.##", 100f * (1f - Math.pow(0.99f, combinedBuffedBonus(Dungeon.hero).doubleValue()))));
+			}
+			return info;
+		} else {
+			return Messages.get(this, "typical_stats", Messages.decimalFormat("#.##", 15f));
+		}
 	}
 
-	public static float maxDamageMultiplier( Char target ){
-		return maxDamageMultiplier(getBuffedBonus( target, Tenacity.class));
-	}
-
-	public static float effectiveDamageMultiplier( int bonus, float HPPercent ){
-		return (float)Math.pow(MAX_DMG_FACTOR, bonus*HPPercent);
-	}
-
-	public static float effectiveDamageMultiplier( Char target ){
-		float missingHPPercent = ((float)(target.HT - target.HP)/target.HT);
-		return effectiveDamageMultiplier(getBuffedBonus( target, Tenacity.class), missingHPPercent);
+	@Override
+	public String upgradeStat1(BigInteger level){
+		if (cursed && cursedKnown) level = BigInteger.valueOf(-1).min(level.subtract(BigInteger.valueOf(3)));
+		return Messages.decimalFormat("#.##", 100f * (1f - Math.pow(0.99f, level.add(BigInteger.ONE).doubleValue()))) + "%";
 	}
 
 	@Override
 	protected RingBuff buff( ) {
 		return new Tenacity();
 	}
+	
+	public static double damageMultiplier( Char t ){
+		if (t.HT.signum() <= 0) return 1d;
+		BigInteger bonus = getBuffedBonus( t, Tenacity.class );
+		if (bonus.signum() == 0) return 1d;
 
-	public class Tenacity extends RingBuff {}
-
-	@Override
-	public String statsInfo() {
-		if (isIdentified()){
-			String info = Messages.get(this, "stats",
-					Messages.decimalFormat("#.##", 100f * (1f - maxDamageMultiplier(soloBuffedBonus()))));
-
-			if (isEquipped(Dungeon.hero) && soloBuffedBonus() != combinedBuffedBonus(Dungeon.hero)){
-				info += "\n\n" + Messages.get(this, "combined_stats",
-						Messages.decimalFormat("#.##", 100f * (1f - maxDamageMultiplier(combinedBuffedBonus(Dungeon.hero)))));
-			}
-
-			return info;
-		} else {
-			return Messages.get(this, "typical_stats", Messages.decimalFormat("#.##", 100*(1f - maxDamageMultiplier(1))));
-		}
+		double missing = Big.div(Big.dec(t.HT.subtract(t.HP)), Big.dec(t.HT)).doubleValue();
+		double exponent = Big.dec(bonus).doubleValue() * missing;
+		if (Double.isNaN(exponent)) return 1d;
+		return Math.max(Math.pow(0.99d, exponent), 0.001d);
 	}
 
-	@Override
-	public String upgradeStat1(int level){
-		if (cursed && cursedKnown) level = Math.min(-1, level-3);
-		return Messages.decimalFormat("#.##", 100f * (1f - maxDamageMultiplier(level+1))) + "%";
+	public class Tenacity extends RingBuff {
 	}
 }
 
