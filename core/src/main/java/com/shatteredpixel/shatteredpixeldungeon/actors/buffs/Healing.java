@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -21,6 +24,11 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.actors.buffs;
 
+
+
+import com.shatteredpixel.shatteredpixeldungeon.Modifiers;
+import com.shatteredpixel.shatteredpixeldungeon.utils.Big;
+import java.math.BigInteger;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.effects.FloatingText;
 import com.shatteredpixel.shatteredpixeldungeon.items.trinkets.VialOfBlood;
@@ -32,12 +40,12 @@ import com.watabou.utils.GameMath;
 
 public class Healing extends Buff {
 
-	private int healingLeft;
+	private BigInteger healingLeft = BigInteger.ZERO;
 	
 	private float percentHealPerTick;
-	private int flatHealPerTick;
+	private BigInteger flatHealPerTick = BigInteger.ZERO;
 
-	private int bloodVialLimitingLevel = -1;
+	private boolean healingLimited = false;
 	
 	{
 		//unlike other buffs, this one acts after the hero and takes priority against other effects
@@ -50,18 +58,18 @@ public class Healing extends Buff {
 	@Override
 	public boolean act(){
 
-		if (target.HP < target.HT) {
-			target.HP = Math.min(target.HT, target.HP + healingThisTick());
+		if ((target.HP.compareTo(target.HT) < 0)) {
+			target.HP = target.HT.min(target.HP.add(healingThisTick()));
 
-			if (target.HP == target.HT && target instanceof Hero) {
+			if ((target.HP.compareTo(target.HT) == 0) && target instanceof Hero) {
 				((Hero) target).resting = false;
 			}
 		}
 
-		target.sprite.showStatusWithIcon(CharSprite.POSITIVE, Integer.toString(healingThisTick()), FloatingText.HEALING);
-		healingLeft -= healingThisTick();
+		target.sprite.showStatusWithIcon(CharSprite.POSITIVE, healingThisTick().toString(), FloatingText.HEALING);
+		healingLeft = healingLeft.subtract(healingThisTick());
 		
-		if (healingLeft <= 0){
+		if ((healingLeft.compareTo(BigInteger.ZERO) <= 0)){
 			if (target instanceof Hero) {
 				((Hero) target).resting = false;
 			}
@@ -73,35 +81,33 @@ public class Healing extends Buff {
 		return true;
 	}
 	
-	private int healingThisTick(){
-		int heal = (int)GameMath.gate(1,
-				Math.round(healingLeft * percentHealPerTick) + flatHealPerTick,
-				healingLeft);
-		if (bloodVialLimitingLevel != -1 && heal > VialOfBlood.maxHealPerTurn(bloodVialLimitingLevel)){
-			heal = VialOfBlood.maxHealPerTurn(bloodVialLimitingLevel);
+	private BigInteger healingThisTick(){
+		BigInteger heal = Big.of(GameMath.gate(1d,
+				Big.round(Big.dec(healingLeft).multiply(Big.dec(percentHealPerTick)).multiply(Big.dec(1d))).add(flatHealPerTick).floatValue(),
+				healingLeft.floatValue()));
+		if (healingLimited && (heal.compareTo(VialOfBlood.maxHealPerTurn()) > 0)){
+			heal = VialOfBlood.maxHealPerTurn();
 		}
 		return heal;
 	}
 
-	public void setHeal(int amount, float percentPerTick, int flatPerTick){
-		setHeal(amount, percentPerTick, flatPerTick, false);
+	public void setHeal(BigInteger amount, float percentPerTick, BigInteger flatPerTick){
+		//multiple sources of healing do not overlap, but do combine the best of their properties
+		amount = Modifiers.healAll(amount);
+		healingLeft = healingLeft.max(amount);
+		percentHealPerTick = Math.max(percentHealPerTick, percentPerTick);
+		flatHealPerTick = flatHealPerTick.max(flatPerTick);
 	}
 
-	public void setHeal(int amount, float percentPerTick, int flatPerTick, boolean applyVialEffect){
-		if (applyVialEffect && VialOfBlood.delayBurstHealing()){
-			amount = Math.round(amount*VialOfBlood.totalHealMultiplier());
-			bloodVialLimitingLevel = VialOfBlood.bloodVialLevel();
-		} else {
-			bloodVialLimitingLevel = -1;
+	public void applyVialEffect(){
+		healingLimited = VialOfBlood.delayBurstHealing();
+		if (healingLimited){
+			healingLeft = Big.round(Big.dec(healingLeft).multiply(Big.dec(VialOfBlood.totalHealMultiplier())));
 		}
-		//multiple sources of healing do not overlap, but do combine the best of their properties
-		healingLeft = Math.max(healingLeft, amount);
-		percentHealPerTick = Math.max(percentHealPerTick, percentPerTick);
-		flatHealPerTick = Math.max(flatHealPerTick, flatPerTick);
 	}
-	
-	public void increaseHeal( int amount ){
-		healingLeft += amount;
+
+	public void increaseHeal( BigInteger amount ){
+		healingLeft = healingLeft.add(amount);
 	}
 	
 	@Override
@@ -114,27 +120,24 @@ public class Healing extends Buff {
 	private static final String PERCENT = "percent";
 	private static final String FLAT = "flat";
 
-	private static final String VIAL_LEVEL = "vial_level";
-	
+	private static final String HEALING_LIMITED = "healing_limited";
+
 	@Override
 	public void storeInBundle(Bundle bundle) {
 		super.storeInBundle(bundle);
-		bundle.put(LEFT, healingLeft);
+		Big.put(bundle, LEFT, healingLeft);
 		bundle.put(PERCENT, percentHealPerTick);
-		bundle.put(FLAT, flatHealPerTick);
-		bundle.put(VIAL_LEVEL, bloodVialLimitingLevel);
+		Big.put(bundle, FLAT, flatHealPerTick);
+		bundle.put(HEALING_LIMITED, healingLimited);
 	}
 	
 	@Override
 	public void restoreFromBundle(Bundle bundle) {
 		super.restoreFromBundle(bundle);
-		healingLeft = bundle.getInt(LEFT);
+		healingLeft = Big.getBig(bundle, LEFT);
 		percentHealPerTick = bundle.getFloat(PERCENT);
-		flatHealPerTick = bundle.getInt(FLAT);
-		//pre-v4.0
-		if (bundle.contains(VIAL_LEVEL)){
-			bloodVialLimitingLevel = bundle.getInt(VIAL_LEVEL);
-		}
+		flatHealPerTick = Big.getBig(bundle, FLAT);
+		healingLimited = bundle.getBoolean(HEALING_LIMITED);
 	}
 	
 	@Override
@@ -144,7 +147,7 @@ public class Healing extends Buff {
 
 	@Override
 	public String iconTextDisplay() {
-		return Integer.toString(healingLeft);
+		return healingLeft.toString();
 	}
 	
 	@Override

@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -21,6 +24,8 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.actors.buffs;
 
+
+import java.math.BigInteger;
 import com.shatteredpixel.shatteredpixeldungeon.Challenges;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
@@ -49,11 +54,11 @@ public class WellFed extends Buff {
 				((Hero) target).resting = false;
 			}
 			return true;
-		} else if (left % 18 == 0 && target.HP < target.HT){
-			target.HP += 1;
+		} else if (left % 18 == 0 && (target.HP.compareTo(target.HT) < 0)){
+			target.HP = target.HP.add(BigInteger.ONE);
 			target.sprite.showStatusWithIcon(CharSprite.POSITIVE, "1", FloatingText.HEALING);
 
-			if (target.HP == target.HT && target instanceof Hero) {
+			if ((target.HP.compareTo(target.HT) == 0) && target instanceof Hero) {
 				((Hero) target).resting = false;
 			}
 		}
@@ -68,13 +73,9 @@ public class WellFed extends Buff {
 		//25 HP healed in total
 		left = (int)Hunger.STARVING;
 		if (Dungeon.isChallenged(Challenges.NO_FOOD)){
-			//150 turns if on diet is enabled
-			left /= 3;
+			//45 turns if on diet is enabled
+			left /= 7;
 		}
-	}
-
-	public void extend( float duration ) {
-		left += duration;
 	}
 	
 	@Override

@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -21,6 +24,10 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.actors.buffs;
 
+
+
+import com.shatteredpixel.shatteredpixeldungeon.utils.Big;
+import java.math.BigInteger;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Blocking;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.CharSprite;
@@ -34,31 +41,31 @@ public class Barrier extends ShieldBuff {
 		type = buffType.POSITIVE;
 	}
 
-	float partialLostShield;
+	double partialLostShield;
 
 	@Override
-	public void incShield(int amt) {
+	public void incShield(BigInteger amt) {
 		super.incShield(amt);
 		partialLostShield = 0;
 	}
 
 	@Override
-	public void setShield(int shield) {
+	public void setShield(BigInteger shield) {
 		super.setShield(shield);
-		if (shielding() == shield) partialLostShield = 0;
+		if ((shielding().compareTo(shield) == 0)) partialLostShield = 0;
 	}
 
 	@Override
 	public boolean act() {
 
-		partialLostShield += Math.min(1f, shielding()/20f) * HoldFast.buffDecayFactor(target);
+		partialLostShield += Big.dec(1f).min(Big.div(Big.dec(shielding()), Big.dec(20f))).doubleValue();
 
 		if (partialLostShield >= 1f) {
-			absorbDamage(1);
+			absorbDamage(BigInteger.ONE);
 			partialLostShield = 0;
 		}
 		
-		if (shielding() <= 0){
+		if ((shielding().compareTo(BigInteger.ZERO) <= 0)){
 			detach();
 		}
 		
@@ -88,7 +95,7 @@ public class Barrier extends ShieldBuff {
 
 	@Override
 	public String iconTextDisplay() {
-		return Integer.toString(shielding());
+		return shielding().toString();
 	}
 	
 	@Override
@@ -107,6 +114,6 @@ public class Barrier extends ShieldBuff {
 	@Override
 	public void restoreFromBundle(Bundle bundle) {
 		super.restoreFromBundle(bundle);
-		partialLostShield = bundle.getFloat(PARTIAL_LOST_SHIELD);
+		partialLostShield = bundle.getDouble(PARTIAL_LOST_SHIELD);
 	}
 }

@@ -3,7 +3,7 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -21,22 +21,23 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.actors.buffs;
 
+
+import java.math.BigInteger;
 import com.shatteredpixel.shatteredpixeldungeon.Challenges;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
+import com.shatteredpixel.shatteredpixeldungeon.Modifiers;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
+import com.shatteredpixel.shatteredpixeldungeon.actors.blobs.Blizzard;
 import com.shatteredpixel.shatteredpixeldungeon.actors.blobs.Blob;
 import com.shatteredpixel.shatteredpixeldungeon.actors.blobs.Fire;
-import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Bat;
-import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Crab;
-import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Guard;
+import com.shatteredpixel.shatteredpixeldungeon.actors.blobs.Freezing;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
-import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Thief;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.ui.BuffIndicator;
-import com.watabou.noosa.Image;
 import com.watabou.utils.BArray;
+import com.watabou.noosa.Image;
 import com.watabou.utils.Bundle;
 import com.watabou.utils.PathFinder;
 import com.watabou.utils.Random;
@@ -45,11 +46,9 @@ public abstract class ChampionEnemy extends Buff {
 
 	{
 		type = buffType.POSITIVE;
-		revivePersists = true;
 	}
 
 	protected int color;
-	protected int rays;
 
 	@Override
 	public int icon() {
@@ -63,12 +62,16 @@ public abstract class ChampionEnemy extends Buff {
 
 	@Override
 	public void fx(boolean on) {
-		if (on) target.sprite.aura( color, rays );
+		if (on) target.sprite.aura( color );
 		else target.sprite.clearAura();
 	}
 
 	public void onAttackProc(Char enemy ){
 
+	}
+
+	public BigInteger onAttackDamage(Char enemy, BigInteger damage){
+		return damage;
 	}
 
 	public boolean canAttackWithExtraReach( Char enemy ){
@@ -83,7 +86,15 @@ public abstract class ChampionEnemy extends Buff {
 		return 1f;
 	}
 
+	public float healthIncreaseFactor() {
+		return 1f;
+	}
+
 	public float evasionAndAccuracyFactor(){
+		return 1f;
+	}
+
+	public float speedFactor() {
 		return 1f;
 	}
 
@@ -92,42 +103,46 @@ public abstract class ChampionEnemy extends Buff {
 	}
 
 	public static void rollForChampion(Mob m){
+		if (Dungeon.mobsToChampion <= 0) Dungeon.mobsToChampion = 10;
+
 		Dungeon.mobsToChampion--;
 
 		//we roll for a champion enemy even if we aren't spawning one to ensure that
 		//mobsToChampion does not affect levelgen RNG (number of calls to Random.Int() is constant)
 		Class<?extends ChampionEnemy> buffCls;
-		switch (Random.Int(6)){
+		switch (Random.Int(10)){
 			case 0: default:    buffCls = Blazing.class;      break;
 			case 1:             buffCls = Projecting.class;   break;
 			case 2:             buffCls = AntiMagic.class;    break;
 			case 3:             buffCls = Giant.class;        break;
 			case 4:             buffCls = Blessed.class;      break;
 			case 5:             buffCls = Growing.class;      break;
+			case 6:             buffCls = Tanky.class;      break;
+			case 7:             buffCls = Speedy.class;      break;
+            case 8:             buffCls = Blunt.class;      break;
+            case 9:             buffCls = Frozen.class;      break;
 		}
 
-		if (Dungeon.mobsToChampion <= 0 && Dungeon.isChallenged(Challenges.CHAMPION_ENEMIES)) {
-
-			//we block certain standout enemies on floor <10 from becoming champions
-			if (m instanceof Crab  && Dungeon.scalingDepth() <= 3) return;
-			if (m instanceof Thief && Dungeon.scalingDepth() <= 4) return;
-			if (m instanceof Guard && Dungeon.scalingDepth() <= 7) return;
-			if (m instanceof Bat   && Dungeon.scalingDepth() <= 9) return;
-
+		if (Dungeon.mobsToChampion <= 0 && Dungeon.isChallenged(Challenges.CHAMPION_ENEMIES) || Modifiers.rollChampion()) {
 			Buff.affect(m, buffCls);
-			//numbers of mobs until a champion scales from 1/8 to 1/6 as depths increases
-			Dungeon.mobsToChampion += 8 - Math.min(20, Dungeon.scalingDepth()-1)/10f;
-			if (m.state != m.PASSIVE) {
-				m.state = m.WANDERING;
-			}
+			m.state = m.WANDERING;
 		}
+
+		if (Dungeon.branch == Dungeon.BRANCH_ARENA) {
+			Buff.affect(m, buffCls);
+		}
+
+        if (Dungeon.isChallenged(Challenges.CONQUEST)) {
+            if (Random.Float() >= 0.75) {
+                Buff.affect(m, buffCls);
+            }
+        }
 	}
 
 	public static class Blazing extends ChampionEnemy {
 
 		{
 			color = 0xFF8800;
-			rays = 4;
 		}
 
 		@Override
@@ -143,7 +158,7 @@ public abstract class ChampionEnemy extends Buff {
 			if (target.flying || !Dungeon.level.pit[target.pos]) {
 				for (int i : PathFinder.NEIGHBOURS9) {
 					if (!Dungeon.level.solid[target.pos + i] && !Dungeon.level.water[target.pos + i]) {
-						GameScene.add(Blob.seed(target.pos + i, 2, Fire.class));
+						GameScene.add(Blob.seed(target.pos + i, BigInteger.valueOf(2), Fire.class));
 					}
 				}
 			}
@@ -164,7 +179,6 @@ public abstract class ChampionEnemy extends Buff {
 
 		{
 			color = 0x8800FF;
-			rays = 4;
 		}
 
 		@Override
@@ -194,7 +208,6 @@ public abstract class ChampionEnemy extends Buff {
 
 		{
 			color = 0x00FF00;
-			rays = 5;
 		}
 
 		@Override
@@ -213,12 +226,11 @@ public abstract class ChampionEnemy extends Buff {
 
 		{
 			color = 0x0088FF;
-			rays = 5;
 		}
 
 		@Override
 		public float damageTakenFactor() {
-			return 0.25f;
+			return 0.2f;
 		}
 
 		@Override
@@ -243,7 +255,6 @@ public abstract class ChampionEnemy extends Buff {
 
 		{
 			color = 0xFFFF00;
-			rays = 6;
 		}
 
 		@Override
@@ -255,8 +266,7 @@ public abstract class ChampionEnemy extends Buff {
 	public static class Growing extends ChampionEnemy {
 
 		{
-			color = 0xFF2222; //a little white helps it stick out from background
-			rays = 6;
+			color = 0xFF0000;
 		}
 
 		private float multiplier = 1.19f;
@@ -264,8 +274,7 @@ public abstract class ChampionEnemy extends Buff {
 		@Override
 		public boolean act() {
 			multiplier += 0.01f;
-			//4/5/6/7/8 turns at 1.2/1.5/1.83/2.17/2.5, etc.
-			spend(Math.round(3f*multiplier));
+			spend(4*TICK);
 			return true;
 		}
 
@@ -304,4 +313,111 @@ public abstract class ChampionEnemy extends Buff {
 		}
 	}
 
+	public static class Tanky extends ChampionEnemy {
+
+		//TODO include hero for future applications
+		{
+			color = 0x348718;
+		}
+
+		@Override
+		public float damageTakenFactor() {
+			return 0.05f;
+		}
+
+		@Override
+		public float meleeDamageFactor() {
+			return 0.75f;
+		}
+
+		@Override
+		public float speedFactor() {
+			return 0.75f;
+		}
+	}
+
+	public static class Speedy extends ChampionEnemy {
+
+		//TODO include hero for future applications
+		{
+			color = 0xb1eb34;
+		}
+
+		@Override
+		public float speedFactor() {
+			return 4f;
+		}
+
+		@Override
+		public float evasionAndAccuracyFactor() {
+			return 1.5f;
+		}
+	}
+
+    public static class Frozen extends ChampionEnemy {
+
+        {
+            color = 0x00ffff;
+        }
+
+        @Override
+        public float speedFactor() {
+            return 0.80f;
+        }
+
+        @Override
+        public void onAttackProc(Char enemy) {
+            if (Random.Int(6) == 0) {
+                Buff.affect(enemy, Frost.class, 5f);
+            } else {
+                Buff.affect(enemy, Chill.class, 2f);
+            }
+        }
+
+        @Override
+        public void detach() {
+            //don't trigger when killed by being knocked into a pit
+            if (target.flying || !Dungeon.level.pit[target.pos]) {
+                for (int i : PathFinder.NEIGHBOURS9) {
+                    if (!Dungeon.level.solid[target.pos + i]) {
+                        GameScene.add(Blob.seed(target.pos + i, BigInteger.valueOf(2), Blizzard.class));
+                    }
+                }
+            }
+            super.detach();
+        }
+
+        @Override
+        public float meleeDamageFactor() {
+            return 1.25f;
+        }
+
+        {
+            immunities.add(Freezing.class);
+            immunities.add(Blizzard.class);
+            immunities.add(Chill.class);
+            immunities.add(Frost.class);
+        }
+    }
+
+    public static class Blunt extends ChampionEnemy {
+
+        {
+            color = 0xb5b5b5;
+        }
+
+        @Override
+        public void onAttackProc(Char enemy) {
+            if (Random.Int(6) == 0) {
+                Buff.affect(enemy, Paralysis.class, 2f);
+            } else {
+                Buff.affect(enemy, Vertigo.class, 4f);
+            }
+        }
+
+        @Override
+        public float meleeDamageFactor() {
+            return 1.75f;
+        }
+    }
 }

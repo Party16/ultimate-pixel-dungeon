@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -21,6 +24,8 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.actors.buffs;
 
+
+import java.math.BigInteger;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.MissileWeapon;
@@ -38,13 +43,12 @@ public class PinCushion extends Buff {
 	private ArrayList<MissileWeapon> items = new ArrayList<>();
 
 	public void stick(MissileWeapon projectile){
-		for (int i = 0; i < items.size(); i++) {
-			if (projectile.isSimilar(items.get(i))) {
-				projectile.merge(items.get(i));
-				items.set(i, projectile);
-				if (TippedDart.lostDarts > 0) {
+		for (Item item : items){
+			if (item.isSimilar(projectile)){
+				item.merge(projectile);
+				if (TippedDart.lostDarts > 0){
 					Dart d = new Dart();
-					d.quantity(TippedDart.lostDarts);
+					d.quantity(BigInteger.valueOf(TippedDart.lostDarts));
 					TippedDart.lostDarts = 0;
 					stick(d);
 				}

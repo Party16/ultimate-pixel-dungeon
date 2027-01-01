@@ -3,7 +3,7 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -21,6 +21,8 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.actors.buffs;
 
+
+import java.math.BigInteger;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
@@ -62,7 +64,7 @@ public class Dread extends Buff {
 		if (!Dungeon.level.heroFOV[target.pos]
 				&& Dungeon.level.distance(target.pos, Dungeon.hero.pos) >= 6) {
 			if (target instanceof Mob){
-				((Mob) target).EXP /= 2;
+				((Mob) target).EXP = ((Mob) target).EXP.divide(BigInteger.valueOf(2));
 			}
 			target.destroy();
 			target.sprite.killAndErase();
@@ -76,10 +78,6 @@ public class Dread extends Buff {
 
 		spend(TICK);
 		return true;
-	}
-
-	public void extend( float duration ) {
-		left += duration;
 	}
 
 	private static final String LEFT	= "left";

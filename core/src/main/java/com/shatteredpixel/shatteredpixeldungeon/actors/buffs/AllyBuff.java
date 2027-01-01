@@ -3,7 +3,7 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -21,24 +21,25 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.actors.buffs;
 
+
+import java.math.BigInteger;
 import com.shatteredpixel.shatteredpixeldungeon.Badges;
+import com.shatteredpixel.shatteredpixeldungeon.SeasonalTasks;
 import com.shatteredpixel.shatteredpixeldungeon.Statistics;
+import com.shatteredpixel.shatteredpixeldungeon.Tasks;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroSubClass;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mimic;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
 import com.shatteredpixel.shatteredpixeldungeon.effects.FloatingText;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.traits.InternalKillsThreshold;
 import com.shatteredpixel.shatteredpixeldungeon.journal.Bestiary;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.CharSprite;
 
 //generic class for buffs which convert an enemy into an ally
 // There is a decent amount of logic that ties into this, which is why it has its own abstract class
-public abstract class AllyBuff extends Buff {
-
-	{
-		revivePersists = true;
-	}
+public abstract class AllyBuff extends Buff{
 
 	@Override
 	public boolean attachTo(Char target) {
@@ -63,6 +64,8 @@ public abstract class AllyBuff extends Buff {
 			enemy.rollToDropLoot();
 
 			Statistics.enemiesSlain++;
+			Tasks.onEnemySlain();
+			SeasonalTasks.onEnemySlain();
 			Badges.validateMonstersSlain();
 			Statistics.qualifiedForNoKilling = false;
 			Bestiary.setSeen(enemy.getClass());
@@ -70,15 +73,18 @@ public abstract class AllyBuff extends Buff {
 
 			AscensionChallenge.processEnemyKill(enemy);
 
-			int exp = hero.lvl <= enemy.maxLvl ? enemy.EXP : 0;
-			if (exp > 0) {
-				hero.sprite.showStatusWithIcon(CharSprite.POSITIVE, Integer.toString(exp), FloatingText.EXPERIENCE);
+			BigInteger exp = hero.lvl <= enemy.maxLvl ? enemy.EXP : BigInteger.ZERO;
+			if ((exp.compareTo(BigInteger.ZERO) > 0)) {
+				hero.sprite.showStatusWithIcon(CharSprite.POSITIVE, exp.toString(), FloatingText.EXPERIENCE);
 			}
 			hero.earnExp(exp, enemy.getClass());
 
-			if (hero.subClass == HeroSubClass.MONK){
+			if (hero.isSubclass(HeroSubClass.MONK)){
 				Buff.affect(hero, MonkEnergy.class).gainEnergy(enemy);
 			}
+            if (hero.belongings.weapon instanceof InternalKillsThreshold){
+                Buff.affect(hero, KillEvolution.class).gainEnergy(enemy);
+            }
 		}
 	}
 

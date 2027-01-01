@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -21,26 +24,16 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.actors.buffs;
 
-import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
-import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
-import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent;
-import com.watabou.utils.Bundle;
 
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.Comparator;
+
+import com.shatteredpixel.shatteredpixeldungeon.utils.Big;
+import java.math.BigInteger;
+import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
+import com.watabou.utils.Bundle;
 
 public abstract class ShieldBuff extends Buff {
 	
-	private int shielding;
-
-	//higher priority shielding buffs are consumed first if multiple exist
-	//currently we have the following:
-	// 2: relatively weak and short term shields like blocking buff
-	// 1: larger but still short-term shields from Cleric's ascended form
-	// 0: everything else, mostly the various sources of generic barrier
-	protected int shieldUsePriority = 0;
-	protected boolean detachesAtZero = true;
+	private BigInteger shielding = BigInteger.ZERO;
 	
 	@Override
 	public boolean attachTo(Char target) {
@@ -58,82 +51,47 @@ public abstract class ShieldBuff extends Buff {
 		super.detach();
 	}
 	
-	public int shielding(){
+	public BigInteger shielding(){
 		return shielding;
 	}
 	
-	public void setShield( int shield ) {
-		if (this.shielding <= shield) this.shielding = shield;
+	public void setShield( BigInteger shield ) {
+		if ((this.shielding.compareTo(shield) <= 0)) this.shielding = shield;
 		if (target != null) target.needsShieldUpdate = true;
 	}
 	
 	public void incShield(){
-		incShield(1);
+		incShield(BigInteger.ONE);
 	}
 
-	public void incShield( int amt ){
-		shielding += amt;
+	public void incShield( BigInteger amt ){
+		shielding = shielding.add(amt);
 		if (target != null) target.needsShieldUpdate = true;
-	}
-
-	//doesn't add shield, but postpones it deteriorating
-	public void delay( float value ){
-		spend(value);
 	}
 	
 	public void decShield(){
-		decShield(1);
+		decShield(BigInteger.ONE);
 	}
 
-	public void decShield( int amt ){
-		shielding -= amt;
+	public void decShield( BigInteger amt ){
+		shielding = shielding.subtract(amt);
 		if (target != null) target.needsShieldUpdate = true;
 	}
 	
 	//returns the amount of damage leftover
-	public int absorbDamage( int dmg ){
-		if (shielding >= dmg){
-			shielding -= dmg;
-			dmg = 0;
+	public BigInteger absorbDamage( BigInteger dmg ){
+		if ((shielding.compareTo(dmg) >= 0)){
+			shielding = shielding.subtract(dmg);
+			dmg = BigInteger.ZERO;
 		} else {
-			dmg -= shielding;
-			shielding = 0;
+			dmg = dmg.subtract(shielding);
+			shielding = BigInteger.ZERO;
 		}
-		if (shielding <= 0 && detachesAtZero){
+		if ((shielding.compareTo(BigInteger.ZERO) == 0)){
 			detach();
 		}
 		if (target != null) target.needsShieldUpdate = true;
 		return dmg;
-	}
-
-	public static int processDamage( Char target, int damage, Object src ){
-		//hunger damage is not affected by shielding
-		if (src instanceof Hunger){
-			return damage;
-		}
-
-		ArrayList<ShieldBuff> buffs = new ArrayList<>(target.buffs(ShieldBuff.class));
-		if (!buffs.isEmpty()){
-			//sort in descending order based on shield use priority
-			Collections.sort(buffs, new Comparator<ShieldBuff>() {
-				@Override
-				public int compare(ShieldBuff a, ShieldBuff b) {
-					return b.shieldUsePriority - a.shieldUsePriority;
-				}
-			});
-			for (ShieldBuff buff : buffs){
-				if (buff.shielding() <= 0) continue;
-				damage = buff.absorbDamage(damage);
-				if (buff.shielding() <= 0){
-					if (target instanceof Hero && ((Hero) target).hasTalent(Talent.PROVOKED_ANGER)){
-						Buff.affect(target, Talent.ProvokedAngerTracker.class, 5f);
-					}
-				}
-				if (damage == 0) break;
-			}
-		}
-
-		return damage;
 	}
 	
 	private static final String SHIELDING = "shielding";
@@ -141,13 +99,13 @@ public abstract class ShieldBuff extends Buff {
 	@Override
 	public void storeInBundle( Bundle bundle ) {
 		super.storeInBundle( bundle );
-		bundle.put( SHIELDING, shielding);
+		Big.put(bundle, SHIELDING, shielding);
 	}
 	
 	@Override
 	public void restoreFromBundle( Bundle bundle ) {
 		super.restoreFromBundle( bundle );
-		shielding = bundle.getInt( SHIELDING );
+		shielding = Big.getBig(bundle, SHIELDING);
 	}
 	
 }

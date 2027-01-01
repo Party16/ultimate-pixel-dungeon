@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -31,7 +34,7 @@ import com.watabou.utils.Bundle;
 
 public class ArtifactRecharge extends Buff {
 
-	public static final float DURATION = 30f;
+	public static final float DURATION = 35f;
 
 	{
 		type = buffType.POSITIVE;
@@ -70,11 +73,13 @@ public class ArtifactRecharge extends Buff {
 	}
 	
 	public ArtifactRecharge set( float amount ){
+		if (Float.isNaN(amount) || Float.isInfinite(amount)) return this;
 		if (left < amount) left = amount;
 		return this;
 	}
 	
-	public ArtifactRecharge extend(float amount ){
+	public ArtifactRecharge prolong( float amount ){
+		if (Float.isNaN(amount) || Float.isInfinite(amount)) return this;
 		left += amount;
 		return this;
 	}
@@ -110,11 +115,11 @@ public class ArtifactRecharge extends Buff {
 	
 	private static final String LEFT = "left";
 	private static final String IGNORE_HORN = "ignore_horn";
-	
+
 	@Override
 	public void storeInBundle(Bundle bundle) {
 		super.storeInBundle(bundle);
-		bundle.put( LEFT, left );
+		bundle.put( LEFT, Float.isNaN(left) || Float.isInfinite(left) ? 0f : left );
 		bundle.put( IGNORE_HORN, ignoreHornOfPlenty );
 	}
 	
@@ -122,6 +127,7 @@ public class ArtifactRecharge extends Buff {
 	public void restoreFromBundle(Bundle bundle) {
 		super.restoreFromBundle(bundle);
 		left = bundle.getFloat(LEFT);
+		if (Float.isNaN(left) || Float.isInfinite(left)) left = 0;
 		ignoreHornOfPlenty = bundle.getBoolean(IGNORE_HORN);
 	}
 

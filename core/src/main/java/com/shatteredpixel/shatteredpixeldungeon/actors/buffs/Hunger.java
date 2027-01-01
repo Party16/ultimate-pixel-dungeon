@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -21,14 +24,19 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.actors.buffs;
 
+
+
+import com.shatteredpixel.shatteredpixeldungeon.Modifiers;
+import com.shatteredpixel.shatteredpixeldungeon.utils.Big;
+import java.math.BigInteger;
 import com.shatteredpixel.shatteredpixeldungeon.Badges;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.SPDSettings;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.exotic.ScrollOfChallenge;
+import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.exotic.ScrollOfInsurgence;
 import com.shatteredpixel.shatteredpixeldungeon.items.trinkets.SaltCube;
 import com.shatteredpixel.shatteredpixeldungeon.journal.Document;
-import com.shatteredpixel.shatteredpixeldungeon.levels.VaultLevel;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.ui.BuffIndicator;
@@ -37,11 +45,13 @@ import com.watabou.utils.Bundle;
 
 public class Hunger extends Buff implements Hero.Doom {
 
+	private static final float STEP	= 10f;
+
 	public static final float HUNGRY	= 300f;
 	public static final float STARVING	= 450f;
 
 	private float level;
-	private float partialDamage;
+	private double partialDamage;
 
 	private static final String LEVEL			= "level";
 	private static final String PARTIALDAMAGE 	= "partialDamage";
@@ -57,17 +67,18 @@ public class Hunger extends Buff implements Hero.Doom {
 	public void restoreFromBundle( Bundle bundle ) {
 		super.restoreFromBundle( bundle );
 		level = bundle.getFloat( LEVEL );
-		partialDamage = bundle.getFloat(PARTIALDAMAGE);
+		partialDamage = bundle.getDouble(PARTIALDAMAGE);
 	}
 
 	@Override
 	public boolean act() {
 
-		if (Dungeon.level.locked
-				|| target.buff(WellFed.class) != null
+		if ( target.buff(WellFed.class) != null
+				|| Dungeon.practice
 				|| SPDSettings.intro()
-				|| target.buff(ScrollOfChallenge.ChallengeArena.class) != null){
-			spend(TICK);
+				|| target.buff(ScrollOfChallenge.ChallengeArena.class) != null
+                || target.buff(ScrollOfInsurgence.ChallengeInsurgence.class) != null){
+			spend(STEP);
 			return true;
 		}
 
@@ -77,29 +88,22 @@ public class Hunger extends Buff implements Hero.Doom {
 
 			if (isStarving()) {
 
-				partialDamage += target.HT/1000f;
+				partialDamage += Big.div(Big.dec(STEP).multiply(Big.dec(target.HT)), Big.dec(1000f)).doubleValue();
 
 				if (partialDamage > 1){
-					target.damage( (int)partialDamage, this);
-					partialDamage -= (int)partialDamage;
+					target.damage( Big.of(partialDamage), this);
+					partialDamage -= Big.of(partialDamage).doubleValue();
 				}
 				
-			} else {
+			} else if (!Dungeon.level.locked){
 
-				float hungerDelay = 1f;
-				if (target.buff(Shadows.class) != null){
-					hungerDelay *= 1.5f;
-				}
-				hungerDelay /= SaltCube.hungerGainMultiplier();
-
-				float newLevel = level + (1f/hungerDelay);
+				float newLevel = level + STEP;
 				if (newLevel >= STARVING) {
 
 					GLog.n( Messages.get(this, "onstarving") );
-					hero.damage( 1, this );
+					hero.damage( BigInteger.ONE, this );
 
 					hero.interrupt();
-					newLevel = STARVING;
 
 				} else if (newLevel >= HUNGRY && level < HUNGRY) {
 
@@ -113,8 +117,15 @@ public class Hunger extends Buff implements Hero.Doom {
 				level = newLevel;
 
 			}
-			
-			spend( TICK );
+
+			float hungerDelay = STEP;
+			if (target.buff(Shadows.class) != null){
+				hungerDelay *= 1.5f;
+			}
+			hungerDelay /= SaltCube.hungerGainMultiplier();
+
+			hungerDelay = Modifiers.scaleDelay(hungerDelay, Modifiers.hungerRate());
+			spend( hungerDelay );
 
 		} else {
 
@@ -149,10 +160,10 @@ public class Hunger extends Buff implements Hero.Doom {
 		} else if (level > STARVING) {
 			float excess = level - STARVING;
 			level = STARVING;
-			partialDamage += excess * (target.HT/1000f);
+			partialDamage += Big.dec(excess).multiply((Big.div(Big.dec(target.HT), Big.dec(1000f)))).doubleValue();
 			if (partialDamage > 1f){
-				target.damage( (int)partialDamage, this );
-				partialDamage -= (int)partialDamage;
+				target.damage( Big.of(partialDamage), this );
+				partialDamage -= Big.of(partialDamage).doubleValue();
 			}
 		}
 
@@ -160,7 +171,7 @@ public class Hunger extends Buff implements Hero.Doom {
 			GLog.w( Messages.get(this, "onhungry") );
 		} else if (oldLevel < STARVING && level >= STARVING){
 			GLog.n( Messages.get(this, "onstarving") );
-			target.damage( 1, this );
+			target.damage( BigInteger.ONE, this );
 		}
 
 		BuffIndicator.refreshHero();

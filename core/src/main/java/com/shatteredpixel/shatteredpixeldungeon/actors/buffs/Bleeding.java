@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -21,6 +24,10 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.actors.buffs;
 
+
+
+import com.shatteredpixel.shatteredpixeldungeon.utils.Big;
+import java.math.BigInteger;
 import com.shatteredpixel.shatteredpixeldungeon.Badges;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.effects.Splash;
@@ -35,19 +42,19 @@ import com.watabou.utils.Bundle;
 import com.watabou.utils.PointF;
 import com.watabou.utils.Random;
 
-public class Bleeding extends Buff implements Buff.DOTbuff {
+public class Bleeding extends Buff {
 
 	{
 		type = buffType.NEGATIVE;
 		announced = true;
 	}
 	
-	protected float level;
+	protected double level;
 
 	//used in specific cases where the source of the bleed is important for death logic
 	private Class source;
 
-	public float level(){
+	public double level(){
 		return level;
 	}
 	
@@ -64,29 +71,19 @@ public class Bleeding extends Buff implements Buff.DOTbuff {
 	@Override
 	public void restoreFromBundle( Bundle bundle ) {
 		super.restoreFromBundle( bundle );
-		level = bundle.getFloat( LEVEL );
+		level = bundle.getDouble( LEVEL );
 		source = bundle.getClass( SOURCE );
 	}
 	
-	public void set( float level ) {
+	public void set( double level ) {
 		set( level, null );
 	}
 
-	public void set( float level, Class source ){
-		//previously bleed would reduce them dmg, now it dmgs then reduces.
-		//this is essentially pre-calculating the first loss of bleed dmg.
-		//this helps the total incoming DOT calculation be more consistent
-		//avg. total damage is 3x the initial level, and becomes 4x the level with this pre-calc
-		level = Random.NormalFloat(level / 2f, level);
+	public void set( double level, Class source ){
 		if (this.level < level) {
 			this.level = Math.max(this.level, level);
 			this.source = source;
 		}
-		if (target != null) target.needsIncomingDOTUpdate = true;
-	}
-
-	public void extend( float amount ) {
-		level += amount;
 	}
 	
 	@Override
@@ -96,20 +93,22 @@ public class Bleeding extends Buff implements Buff.DOTbuff {
 
 	@Override
 	public String iconTextDisplay() {
-		return Integer.toString(Math.round(level));
+		return Long.toString(Math.round(level));
 	}
 	
 	@Override
 	public boolean act() {
 		if (target.isAlive()) {
-
-			int dmg = Math.round(level);
-			if (dmg > 0) {
+			
+			level = Dungeon.NormalDouble(level / 2f, level);
+			BigInteger dmg = Big.roundD(level);
+			
+			if ((dmg.compareTo(BigInteger.ZERO) > 0)) {
 				
 				target.damage( dmg, this );
 				if (target.sprite.visible) {
 					Splash.at( target.sprite.center(), -PointF.PI / 2, PointF.PI / 6,
-							target.sprite.blood(), Math.min( 10 * dmg / target.HT, 10 ) );
+							target.sprite.blood(), Big.toInt(BigInteger.valueOf(Integer.MAX_VALUE).min(BigInteger.TEN.multiply(dmg).divide(target.HT).min(BigInteger.TEN))));
 				}
 				
 				if (target == Dungeon.hero && !target.isAlive()) {
@@ -127,13 +126,9 @@ public class Bleeding extends Buff implements Buff.DOTbuff {
 				}
 				
 				spend( TICK );
-			}
-
-			level = Random.NormalFloat(level / 2f, level);
-			if (Math.round(level) <= 0){
+			} else {
 				detach();
 			}
-			target.needsIncomingDOTUpdate = true;
 			
 		} else {
 			
@@ -145,20 +140,7 @@ public class Bleeding extends Buff implements Buff.DOTbuff {
 	}
 
 	@Override
-	public void detach() {
-		target.needsIncomingDOTUpdate = true;
-		super.detach();
-	}
-
-	@Override
 	public String desc() {
 		return Messages.get(this, "desc", Math.round(level));
-	}
-
-	@Override
-	public int totalIncomingDMG() {
-		//we reduce level after applying damage, otherwise this would be level*3
-		//note that we also reduce level when applying bleed initially, to simulate old behaviour
-		return Math.round(level*4f); //average damage
 	}
 }
