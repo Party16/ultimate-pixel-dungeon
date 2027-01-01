@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -21,6 +24,10 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.actors.mobs;
 
+
+
+import com.shatteredpixel.shatteredpixeldungeon.utils.Big;
+import java.math.BigInteger;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.Ratmogrify;
@@ -33,37 +40,35 @@ public class Rat extends Mob {
 	{
 		spriteClass = RatSprite.class;
 		
-		HP = HT = 8;
-		defenseSkill = 2;
+		HP = HT = Dungeon.getCycleMultiplier(BigInteger.valueOf(8));
+		defenseSkill = Dungeon.getCycleMultiplier(BigInteger.valueOf(2));
 
 		maxLvl = 5;
+		EXP = Dungeon.getCycleMultiplier(BigInteger.ONE);
 	}
 
 	@Override
 	protected boolean act() {
-		if (alignment != Alignment.ALLY
-				&& Dungeon.level.heroFOV[pos]
-				&& Dungeon.hero.armorAbility instanceof Ratmogrify){
-			alignment = Alignment.NEUTRAL;
-			if (enemy == Dungeon.hero) enemy = null;
+		if (Dungeon.level.heroFOV[pos] && Dungeon.hero.armorAbility instanceof Ratmogrify){
+			alignment = Alignment.ALLY;
 			if (state == SLEEPING) state = WANDERING;
 		}
 		return super.act();
 	}
 
 	@Override
-	public int damageRoll() {
-		return Random.NormalIntRange( 1, 4 );
+	public BigInteger damageRoll() {
+        return Dungeon.NormalLongRange(Dungeon.getCycleMultiplier(BigInteger.ONE), Dungeon.getCycleMultiplier(BigInteger.valueOf(4)));
 	}
 	
 	@Override
-	public int attackSkill( Char target ) {
-		return 8;
+	public BigInteger attackSkill(Char target ) {
+		return Dungeon.getCycleMultiplier(BigInteger.valueOf(8));
 	}
 	
 	@Override
-	public int drRoll() {
-		return super.drRoll() + Random.NormalIntRange(0, 1);
+	public BigInteger cycledDrRoll() {
+		return Big.normalRange(Dungeon.getCycleMultiplier(BigInteger.ZERO), Dungeon.getCycleMultiplier(BigInteger.ONE));
 	}
 
 	private static final String RAT_ALLY = "rat_ally";

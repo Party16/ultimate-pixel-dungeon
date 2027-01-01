@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -21,11 +24,15 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.actors.mobs;
 
+
+import java.math.BigInteger;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.AllyBuff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Burning;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.ChampionEnemy;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Poison;
 import com.shatteredpixel.shatteredpixeldungeon.effects.Pushing;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
@@ -42,15 +49,15 @@ public class Swarm extends Mob {
 	{
 		spriteClass = SwarmSprite.class;
 		
-		HP = HT = 50;
-		defenseSkill = 5;
+		HP = HT = Dungeon.getCycleMultiplier(BigInteger.valueOf(50));
+		defenseSkill = Dungeon.getCycleMultiplier(BigInteger.valueOf(5));
 
-		EXP = 3;
+		EXP = Dungeon.getCycleMultiplier(BigInteger.valueOf(3));
 		maxLvl = 9;
 		
 		flying = true;
 
-		loot = PotionOfHealing.class;
+		loot = new PotionOfHealing();
 		lootChance = 0.1667f; //by default, see lootChance()
 	}
 	
@@ -70,7 +77,7 @@ public class Swarm extends Mob {
 	public void restoreFromBundle( Bundle bundle ) {
 		super.restoreFromBundle( bundle );
 		generation = bundle.getInt( GENERATION );
-		if (generation > 0) EXP = 0;
+		if (generation > 0) EXP = BigInteger.ZERO;
 	}
 
 	@Override
@@ -78,16 +85,16 @@ public class Swarm extends Mob {
 		flying = false;
 		super.die(cause);
 	}
-	
+
 	@Override
-	public int damageRoll() {
-		return Random.NormalIntRange( 1, 4 );
+	public BigInteger damageRoll() {
+		return Dungeon.NormalLongRange( Dungeon.getCycleMultiplier(BigInteger.ONE), Dungeon.getCycleMultiplier(BigInteger.valueOf(4)) );
 	}
 	
 	@Override
-	public int defenseProc( Char enemy, int damage ) {
+	public BigInteger defenseProc( Char enemy, BigInteger damage ) {
 
-		if (HP >= damage + 2) {
+		if ((HP.compareTo(damage.add(BigInteger.valueOf(2))) >= 0)) {
 			ArrayList<Integer> candidates = new ArrayList<>();
 			
 			int[] neighbours = {pos + 1, pos - 1, pos + Dungeon.level.width(), pos - Dungeon.level.width()};
@@ -107,12 +114,12 @@ public class Swarm extends Mob {
 				clone.state = clone.HUNTING;
 				GameScene.add( clone, SPLIT_DELAY ); //we add before assigning HP due to ascension
 
-				clone.HP = (HP - damage) / 2;
+				clone.HP = (HP.subtract(damage)).divide(BigInteger.valueOf(2));
 				Actor.add( new Pushing( clone, pos, clone.pos ) );
 
 				Dungeon.level.occupyCell(clone);
-				
-				HP -= clone.HP;
+
+				HP = HP.subtract(clone.HP);
 			}
 		}
 		
@@ -120,24 +127,25 @@ public class Swarm extends Mob {
 	}
 	
 	@Override
-	public int attackSkill( Char target ) {
-		return 10;
+	public BigInteger attackSkill(Char target ) {
+		return Dungeon.getCycleMultiplier(BigInteger.TEN);
 	}
 	
 	private Swarm split() {
 		Swarm clone = new Swarm();
 		clone.generation = generation + 1;
-		clone.EXP = 0;
+		clone.EXP = BigInteger.ZERO;
 		if (buff( Burning.class ) != null) {
 			Buff.affect( clone, Burning.class ).reignite( clone );
 		}
 		if (buff( Poison.class ) != null) {
-			Buff.affect( clone, Poison.class ).set(3);
+			Buff.affect( clone, Poison.class ).set(2);
 		}
-		for (Buff b : buffs()){
-			if (b.revivePersists) {
-				Buff.affect(clone, b.getClass());
-			}
+		for (Buff b : buffs(AllyBuff.class)){
+			Buff.affect( clone, b.getClass());
+		}
+		for (Buff b : buffs(ChampionEnemy.class)){
+			Buff.affect( clone, b.getClass());
 		}
 		return clone;
 	}

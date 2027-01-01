@@ -3,7 +3,7 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -21,11 +21,14 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.actors.mobs;
 
+
+
+import com.shatteredpixel.shatteredpixeldungeon.utils.Big;
+import java.math.BigInteger;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.blobs.Blob;
 import com.shatteredpixel.shatteredpixeldungeon.actors.blobs.CorrosiveGas;
-import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Corruption;
 import com.shatteredpixel.shatteredpixeldungeon.items.quest.MetalShard;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.DM201Sprite;
@@ -37,7 +40,8 @@ public class DM201 extends DM200 {
 	{
 		spriteClass = DM201Sprite.class;
 
-		HP = HT = 120;
+		HP = HT = Dungeon.getCycleMultiplier(BigInteger.valueOf(120));
+		EXP = Dungeon.getCycleMultiplier(BigInteger.valueOf(25)).subtract(BigInteger.valueOf(24));
 
 		properties.add(Property.IMMOVABLE);
 
@@ -45,19 +49,17 @@ public class DM201 extends DM200 {
 	}
 
 	@Override
-	public int damageRoll() {
-		return Random.NormalIntRange( 15, 25 );
+	public BigInteger damageRoll() {
+		return Big.normalRange(Dungeon.getCycleMultiplier(BigInteger.valueOf(15)), Dungeon.getCycleMultiplier(BigInteger.valueOf(25)));
 	}
 
 	private boolean threatened = false;
 
 	@Override
-	public void damage(int dmg, Object src) {
-		if (!(src instanceof Corruption)) {
-			if ((src instanceof Char && !Dungeon.level.adjacent(pos, ((Char) src).pos))
-					|| enemy == null || !Dungeon.level.adjacent(pos, enemy.pos)) {
-				threatened = true;
-			}
+	public void damage(BigInteger dmg, Object src) {
+		if ((src instanceof Char && !Dungeon.level.adjacent(pos, ((Char)src).pos))
+				|| enemy == null || !Dungeon.level.adjacent(pos, enemy.pos)){
+			threatened = true;
 		}
 		super.damage(dmg, src);
 	}
@@ -71,10 +73,10 @@ public class DM201 extends DM200 {
 		threatened = false;
 		spend(TICK);
 
-		GameScene.add(Blob.seed(enemy.pos, 15, CorrosiveGas.class).setStrength(8));
+		GameScene.add(Blob.seed(enemy.pos, BigInteger.valueOf(15), CorrosiveGas.class).setStrength((Dungeon.escalatingDepth().add(BigInteger.ONE)).divide(BigInteger.valueOf(2))));
 		for (int i : PathFinder.NEIGHBOURS8){
 			if (!Dungeon.level.solid[enemy.pos+i]) {
-				GameScene.add(Blob.seed(enemy.pos + i, 5, CorrosiveGas.class).setStrength(8));
+				GameScene.add(Blob.seed(enemy.pos + i, BigInteger.valueOf(5), CorrosiveGas.class).setStrength((Dungeon.escalatingDepth().add(BigInteger.ONE)).divide(BigInteger.valueOf(2))));
 			}
 		}
 
@@ -97,7 +99,6 @@ public class DM201 extends DM200 {
 
 	@Override
 	public void rollToDropLoot() {
-		if (Dungeon.hero.lvl > maxLvl + 2) return;
 
 		super.rollToDropLoot();
 

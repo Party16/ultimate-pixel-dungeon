@@ -3,7 +3,7 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -21,6 +21,10 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.actors.mobs;
 
+
+
+import com.shatteredpixel.shatteredpixeldungeon.utils.Big;
+import java.math.BigInteger;
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
@@ -86,12 +90,17 @@ public class EbonyMimic extends Mimic {
 	}
 
 	@Override
-	public int damageRoll() {
+	public BigInteger damageRoll() {
 		if (alignment == Alignment.NEUTRAL){
-			return Math.round(super.damageRoll()*2f); //BIG damage on surprise
+			return Big.round(Big.dec(super.damageRoll()).multiply(Big.dec(1.75d))); //BIG damage on surprise
 		} else {
 			return super.damageRoll();
 		}
+	}
+
+	@Override
+	public void setLevel(BigInteger level) {
+		super.setLevel(Big.round(Big.dec(level).multiply(Big.dec(1.25f))));
 	}
 
 	@Override
@@ -111,7 +120,7 @@ public class EbonyMimic extends Mimic {
 				if (i instanceof Armor && ((Armor) i).hasCurseGlyph()){
 					((Armor) i).inscribe(null);
 				}
-				if (!(i instanceof Artifact) && i.level() == 0){
+				if (!(i instanceof MissileWeapon || i instanceof Artifact) && (i.level().compareTo(BigInteger.ZERO) == 0)){
 					i.upgrade();
 				}
 			}

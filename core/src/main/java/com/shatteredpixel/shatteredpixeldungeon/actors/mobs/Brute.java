@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -21,9 +24,10 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.actors.mobs;
 
+
+import java.math.BigInteger;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
-import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.AscensionChallenge;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.ShieldBuff;
 import com.shatteredpixel.shatteredpixeldungeon.effects.FloatingText;
@@ -35,17 +39,16 @@ import com.shatteredpixel.shatteredpixeldungeon.sprites.BruteSprite;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.CharSprite;
 import com.shatteredpixel.shatteredpixeldungeon.ui.BuffIndicator;
 import com.watabou.utils.Bundle;
-import com.watabou.utils.Random;
 
 public class Brute extends Mob {
 	
 	{
 		spriteClass = BruteSprite.class;
 		
-		HP = HT = 40;
-		defenseSkill = 15;
+		HP = HT = Dungeon.getCycleMultiplier(BigInteger.valueOf(40));
+		defenseSkill = Dungeon.getCycleMultiplier(BigInteger.valueOf(15));
 		
-		EXP = 8;
+		EXP = Dungeon.getCycleMultiplier(BigInteger.valueOf(8));
 		maxLvl = 16;
 		
 		loot = Gold.class;
@@ -55,20 +58,18 @@ public class Brute extends Mob {
 	protected boolean hasRaged = false;
 	
 	@Override
-	public int damageRoll() {
-		return buff(BruteRage.class) != null ?
-				Random.NormalIntRange( 15, 40 ) :
-				Random.NormalIntRange( 5, 25 );
+	public BigInteger damageRoll() {
+		return buff(BruteRage.class) != null ? Dungeon.NormalLongRange(Dungeon.getCycleMultiplier(BigInteger.valueOf(15)),Dungeon.getCycleMultiplier(BigInteger.valueOf(40))) : Dungeon.NormalLongRange(Dungeon.getCycleMultiplier(BigInteger.valueOf(5)), Dungeon.getCycleMultiplier(BigInteger.valueOf(25)));
 	}
 	
 	@Override
-	public int attackSkill( Char target ) {
-		return 20;
+	public BigInteger attackSkill(Char target ) {
+		return Dungeon.getCycleMultiplier(BigInteger.valueOf(20));
 	}
 	
 	@Override
-	public int drRoll() {
-		return super.drRoll() + Random.NormalIntRange(0, 8);
+	public BigInteger cycledDrRoll() {
+		return Dungeon.NormalLongRange(Dungeon.getCycleMultiplier(BigInteger.ZERO), Dungeon.getCycleMultiplier(BigInteger.valueOf(8)));
 	}
 
 	@Override
@@ -80,30 +81,21 @@ public class Brute extends Mob {
 		}
 	}
 
-	//cache this buff to prevent having to call buff(...) a bunch in isAlive
-	private BruteRage rage;
-
 	@Override
-	public boolean isAlive() {
+	public synchronized boolean isAlive() {
 		if (super.isAlive()){
 			return true;
 		} else {
 			if (!hasRaged){
 				triggerEnrage();
 			}
-			if (rage == null){
-				for (BruteRage b : buffs(BruteRage.class)){
-					rage = b;
-				}
-			}
-			return rage != null && rage.shielding() > 0;
+			return !buffs(BruteRage.class).isEmpty();
 		}
 	}
 	
 	protected void triggerEnrage(){
-		rage = Buff.affect(this, BruteRage.class);
-		rage.setShield(HT/2 + 4);
-		sprite.showStatusWithIcon( CharSprite.POSITIVE, Integer.toString(HT/2), FloatingText.SHIELDING );
+		Buff.affect(this, BruteRage.class).setShield(HT.divide(BigInteger.valueOf(2)).add(BigInteger.valueOf(4)));
+		sprite.showStatusWithIcon( CharSprite.POSITIVE, HT.divide(BigInteger.valueOf(2)).add(BigInteger.valueOf(4)).toString(), FloatingText.SHIELDING );
 		if (Dungeon.level.heroFOV[pos]) {
 			SpellSprite.show( this, SpellSprite.BERSERK);
 		}
@@ -134,14 +126,14 @@ public class Brute extends Mob {
 		@Override
 		public boolean act() {
 			
-			if (target.HP > 0){
+			if ((target.HP.compareTo(BigInteger.ZERO) > 0)){
 				detach();
 				return true;
 			}
 			
-			absorbDamage( Math.round(4*AscensionChallenge.statModifier(target)));
+			absorbDamage( target.HT.divide(BigInteger.TEN) );
 			
-			if (shielding() <= 0){
+			if ((shielding().compareTo(BigInteger.ZERO) <= 0)){
 				target.die(null);
 			}
 			
@@ -150,12 +142,6 @@ public class Brute extends Mob {
 			return true;
 		}
 		
-		@Override
-		public void detach() {
-			super.detach();
-			decShield(shielding()); //clear shielding to track that this was detached
-		}
-
 		@Override
 		public int icon () {
 			return BuffIndicator.FURY;

@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -21,6 +24,9 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.actors.mobs;
 
+
+import java.math.BigInteger;
+import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Bleeding;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
@@ -33,18 +39,19 @@ public class Albino extends Rat {
 	{
 		spriteClass = AlbinoSprite.class;
 		
-		HP = HT = 12;
-		EXP = 2;
+		HP = HT = Dungeon.getCycleMultiplier(BigInteger.valueOf(15));
+		EXP = Dungeon.getCycleMultiplier(BigInteger.valueOf(2));
+        defenseSkill = Dungeon.getCycleMultiplier(BigInteger.TEN).subtract(BigInteger.TEN);
 		
-		loot = MysteryMeat.class;
+		loot = new MysteryMeat();
 		lootChance = 1f;
 	}
 	
 	@Override
-	public int attackProc( Char enemy, int damage ) {
+	public BigInteger attackProc( Char enemy, BigInteger damage ) {
 		damage = super.attackProc( enemy, damage );
-		if (damage > 0 && Random.Int( 2 ) == 0) {
-			Buff.affect( enemy, Bleeding.class ).set( Random.NormalFloat(2, 3) );
+		if ((damage.compareTo(BigInteger.ZERO) > 0) && Random.Int( 2 ) == 0) {
+			Buff.affect( enemy, Bleeding.class ).set( damage.doubleValue() );
 		}
 		
 		return damage;

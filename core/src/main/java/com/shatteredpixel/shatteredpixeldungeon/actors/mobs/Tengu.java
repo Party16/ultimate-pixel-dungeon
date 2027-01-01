@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -21,6 +24,10 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.actors.mobs;
 
+
+
+import com.shatteredpixel.shatteredpixeldungeon.utils.Big;
+import java.math.BigInteger;
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Badges;
 import com.shatteredpixel.shatteredpixeldungeon.Challenges;
@@ -40,7 +47,6 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.LockedFloor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Roots;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Terror;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
-import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroSubClass;
 import com.shatteredpixel.shatteredpixeldungeon.effects.BlobEmitter;
 import com.shatteredpixel.shatteredpixeldungeon.effects.CellEmitter;
 import com.shatteredpixel.shatteredpixeldungeon.effects.FloatingText;
@@ -56,6 +62,7 @@ import com.shatteredpixel.shatteredpixeldungeon.items.TengusMask;
 import com.shatteredpixel.shatteredpixeldungeon.items.artifacts.DriedRose;
 import com.shatteredpixel.shatteredpixeldungeon.items.artifacts.LloydsBeacon;
 import com.shatteredpixel.shatteredpixeldungeon.items.bombs.Bomb;
+import com.shatteredpixel.shatteredpixeldungeon.items.treasurebags.TenguTreasureBag;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Level;
 import com.shatteredpixel.shatteredpixeldungeon.levels.PrisonBossLevel;
 import com.shatteredpixel.shatteredpixeldungeon.mechanics.Ballistica;
@@ -87,34 +94,35 @@ public class Tengu extends Mob {
 	{
 		spriteClass = TenguSprite.class;
 		
-		HP = HT = Dungeon.isChallenged(Challenges.STRONGER_BOSSES) ? 250 : 200;
-		EXP = 20;
-		defenseSkill = 15;
+		HP = HT = Big.trunc((Big.dec((bossMaxHPMulti + 1)).multiply(Big.dec((Dungeon.isChallenged(Challenges.STRONGER_BOSSES) ? Dungeon.getCycleMultiplier(BigInteger.valueOf(250)) : Dungeon.getCycleMultiplier(BigInteger.valueOf(200)))))));
+		EXP = Dungeon.getCycleMultiplier(BigInteger.valueOf(20));
+		defenseSkill = Dungeon.getCycleMultiplier(BigInteger.valueOf(15));
 		
 		HUNTING = new Hunting();
-		
+
 		properties.add(Property.BOSS);
 		
 		viewDistance = 12;
 	}
-	
+
 	@Override
-	public int damageRoll() {
-		return Random.NormalIntRange( 6, 12 );
+	public BigInteger damageRoll() {
+		return Dungeon.NormalLongRange( Dungeon.getCycleMultiplier(BigInteger.valueOf(6)), Dungeon.getCycleMultiplier(BigInteger.valueOf(12)) );
 	}
 	
 	@Override
-	public int attackSkill( Char target ) {
+	public BigInteger attackSkill(Char target ) {
+
 		if (Dungeon.level.adjacent(pos, target.pos)){
-			return 10;
+			return Dungeon.getCycleMultiplier(BigInteger.TEN);
 		} else {
-			return 20;
+			return Dungeon.getCycleMultiplier(BigInteger.valueOf(20));
 		}
 	}
 	
 	@Override
-	public int drRoll() {
-		return super.drRoll() + Random.NormalIntRange(0, 5);
+	public BigInteger cycledDrRoll() {
+		return Dungeon.NormalLongRange(Dungeon.getCycleMultiplier(BigInteger.ZERO), Dungeon.getCycleMultiplier(BigInteger.valueOf(5)));
 	}
 
 	boolean loading = false;
@@ -129,36 +137,36 @@ public class Tengu extends Mob {
 	}
 
 	@Override
-	public void damage(int dmg, Object src) {
+	public void damage(BigInteger dmg, Object src) {
 		if (!Dungeon.level.mobs.contains(this)){
 			return;
 		}
 
 		PrisonBossLevel.State state = ((PrisonBossLevel)Dungeon.level).state();
 		
-		int hpBracket = HT / 8;
+		BigInteger hpBracket = HT.divide(BigInteger.valueOf(8));
 
-		int curbracket = HP / hpBracket;
+		int curbracket = Big.toInt((HP.divide(hpBracket)));
 
-		int beforeHitHP = HP;
+		BigInteger beforeHitHP = HP;
 		super.damage(dmg, src);
 
 		//cannot be hit through multiple brackets at a time
-		if (HP <= (curbracket-1)*hpBracket){
-			HP = (curbracket-1)*hpBracket + 1;
+		if ((HP.compareTo(BigInteger.valueOf((curbracket-1)).multiply(hpBracket)) <= 0)){
+			HP = BigInteger.valueOf((curbracket-1)).multiply(hpBracket).add(BigInteger.ONE);
 		}
 
-		int newBracket =  HP / hpBracket;
-		dmg = beforeHitHP - HP;
+		int newBracket = Big.toInt((HP.divide(hpBracket)));
+		dmg = beforeHitHP.subtract(HP);
 
 		LockedFloor lock = Dungeon.hero.buff(LockedFloor.class);
 		if (lock != null && !isImmune(src.getClass()) && !isInvulnerable(src.getClass())){
-			if (Dungeon.isChallenged(Challenges.STRONGER_BOSSES))   lock.addTime(2*dmg/3f);
-			else                                                    lock.addTime(dmg);
+			if (Dungeon.isChallenged(Challenges.STRONGER_BOSSES))   lock.addTime(Big.div(Big.dec(BigInteger.valueOf(2).multiply(dmg)), Big.dec(3f)).floatValue());
+			else                                                    lock.addTime(dmg.floatValue());
 		}
 
 		//phase 2 of the fight is over
-		if (HP == 0 && state == PrisonBossLevel.State.FIGHT_ARENA) {
+		if ((HP.compareTo(BigInteger.ZERO) == 0) && state == PrisonBossLevel.State.FIGHT_ARENA) {
 			//let full attack action complete first
 			Actor.add(new Actor() {
 
@@ -177,8 +185,8 @@ public class Tengu extends Mob {
 		}
 
 		//phase 1 of the fight is over
-		if (state == PrisonBossLevel.State.FIGHT_START && HP <= HT/2){
-			HP = (HT/2);
+		if (state == PrisonBossLevel.State.FIGHT_START && (HP.compareTo(HT.divide(BigInteger.valueOf(2))) <= 0)){
+			HP = (HT.divide(BigInteger.valueOf(2)));
 			yell(Messages.get(this, "interesting"));
 			((PrisonBossLevel)Dungeon.level).progress();
 			BossHealthBar.bleed(true);
@@ -211,9 +219,14 @@ public class Tengu extends Mob {
 	@Override
 	public void die( Object cause ) {
 		
-		if (Dungeon.hero.subClass == HeroSubClass.NONE) {
-			Dungeon.level.drop( new TengusMask(), pos ).sprite.drop();
-		}
+		if (!Badges.isObtainedLocally(Badges.Badge.BOSS_SLAIN_2)) {
+            if (Dungeon.LimitedDrops.TOME_OF_MASTERY.count == 0) {
+                Dungeon.level.drop(new TengusMask(), pos).sprite.drop();
+                Dungeon.LimitedDrops.TOME_OF_MASTERY.count++;
+            }
+        } else {
+            Dungeon.level.drop(new TenguTreasureBag(), pos).sprite.drop();
+        }
 		
 		GameScene.bossSlain();
 		super.die( cause );
@@ -223,7 +236,7 @@ public class Tengu extends Mob {
 			Badges.validateBossChallengeCompleted();
 		}
 		Statistics.bossScores[1] += 2000;
-		
+
 		LloydsBeacon beacon = Dungeon.hero.belongings.getItem(LloydsBeacon.class);
 		if (beacon != null) {
 			beacon.upgrade();
@@ -236,7 +249,7 @@ public class Tengu extends Mob {
 	protected boolean canAttack( Char enemy ) {
 		return new Ballistica( pos, enemy.pos, Ballistica.PROJECTILE).collisionPos == enemy.pos;
 	}
-	
+
 	private void jump() {
 		
 		//in case tengu hasn't had a chance to act yet
@@ -246,7 +259,7 @@ public class Tengu extends Mob {
 		}
 		
 		if (enemy == null) enemy = chooseEnemy();
-		if (enemy == null) enemy = Dungeon.hero; //jump away from hero if nothing else is being targeted
+		if (enemy == null) return;
 		
 		int newPos;
 		if (Dungeon.level instanceof PrisonBossLevel){
@@ -275,7 +288,7 @@ public class Tengu extends Mob {
 				if (level.heroFOV[newPos]) CellEmitter.get( newPos ).burst( Speck.factory( Speck.WOOL ), 6 );
 				Sample.INSTANCE.play( Assets.Sounds.PUFF );
 
-				float fill = 0.9f - 0.5f*((HP-(HT/2f))/(HT/2f));
+				float fill = Big.dec(0.9f).subtract(Big.dec(0.5f).multiply((Big.div((Big.dec(HP).subtract((Big.div(Big.dec(HT), Big.dec(2f))))), (Big.div(Big.dec(HT), Big.dec(2f))))))).floatValue();
 				level.placeTrapsInTenguCell(fill);
 				
 			//otherwise, jump in a larger possible area, as the room is bigger
@@ -332,8 +345,8 @@ public class Tengu extends Mob {
 		super.notice();
 		if (!BossHealthBar.isAssigned()) {
 			BossHealthBar.assignBoss(this);
-			if (HP <= HT/2) BossHealthBar.bleed(true);
-			if (HP == HT) {
+			if ((HP.compareTo(HT.divide(BigInteger.valueOf(2))) <= 0)) BossHealthBar.bleed(true);
+			if ((HP.compareTo(HT) == 0)) {
 				yell(Messages.get(this, "notice_gotcha", Dungeon.hero.name()));
 				for (Char ch : Actor.chars()){
 					if (ch instanceof DriedRose.GhostHero){
@@ -378,10 +391,13 @@ public class Tengu extends Mob {
 		abilityCooldown = bundle.getInt( ABILITY_COOLDOWN );
 		
 		BossHealthBar.assignBoss(this);
-		if (HP <= HT/2) BossHealthBar.bleed(true);
+		if ((HP.compareTo(HT.divide(BigInteger.valueOf(2))) <= 0)) BossHealthBar.bleed(true);
 	}
-
-	//tengu is always hunting, and can use simpler rules because he never moves
+	
+	//don't bother bundling this, as its purely cosmetic
+	private boolean yelledCoward = false;
+	
+	//tengu is always hunting
 	private class Hunting extends Mob.Hunting{
 		
 		@Override
@@ -393,38 +409,31 @@ public class Tengu extends Mob {
 				if (canUseAbility()){
 					return useAbility();
 				}
-
-				recentlyAttackedBy.clear();
-				target = enemy.pos;
+				
 				return doAttack( enemy );
 				
 			} else {
-
-				return handleUnreachableTarget(enemyInFOV, justAlerted);
+				
+				if (enemyInFOV) {
+					target = enemy.pos;
+				} else {
+					chooseEnemy();
+					if (enemy == null){
+						//if nothing else can be targeted, target hero
+						enemy = Dungeon.hero;
+					}
+					target = enemy.pos;
+				}
+				
+				//if not charmed, attempt to use an ability, even if the enemy can't be seen
+				if (canUseAbility()){
+					return useAbility();
+				}
+				
+				spend( TICK );
+				return true;
+				
 			}
-		}
-
-		@Override
-		protected boolean handleUnreachableTarget(boolean enemyInFOV, boolean justAlerted) {
-			Char oldEnemy = enemy;
-			enemy = null;
-			enemy = chooseEnemy();
-			if (enemy != null && enemy != oldEnemy) {
-				recursing = true;
-				boolean result = act(enemyInFOV, justAlerted);
-				recursing = false;
-				return result;
-			}
-
-			//attempt to use an ability, even if enemy can't be decided
-			//Tengu is always hunting, so we don't lose enemy in this case
-			if (canUseAbility()){
-				return useAbility();
-			}
-
-			spend( TICK );
-			return true;
-
 		}
 	}
 	
@@ -449,7 +458,7 @@ public class Tengu extends Mob {
 	//expects to be called once per turn;
 	public boolean canUseAbility(){
 		
-		if (HP > HT/2) return false;
+		if ((HP.compareTo(HT.divide(BigInteger.valueOf(2))) > 0)) return false;
 		
 		if (abilitiesUsed >= targetAbilityUses()){
 			return false;
@@ -504,35 +513,33 @@ public class Tengu extends Mob {
 			} else {
 				abilityToUse = Random.Int(3);
 			}
-
-			//all abilities always target the hero, even if something else is taking Tengu's normal attacks
 			
 			//If we roll the same ability as last time, 9/10 chance to reroll
 			if (abilityToUse != lastAbility || Random.Int(10) == 0){
 				switch (abilityToUse){
 					case BOMB_ABILITY : default:
-						abilityUsed = throwBomb(Tengu.this, Dungeon.hero);
+						abilityUsed = throwBomb(Tengu.this, enemy);
 						//if Tengu cannot use his bomb ability first, use fire instead.
 						if (abilitiesUsed == 0 && !abilityUsed){
 							abilityToUse = FIRE_ABILITY;
-							abilityUsed = throwFire(Tengu.this, Dungeon.hero);
+							abilityUsed = throwFire(Tengu.this, enemy);
 						}
 						break;
 					case FIRE_ABILITY:
-						abilityUsed = throwFire(Tengu.this, Dungeon.hero);
+						abilityUsed = throwFire(Tengu.this, enemy);
 						break;
 					case SHOCKER_ABILITY:
-						abilityUsed = throwShocker(Tengu.this, Dungeon.hero);
+						abilityUsed = throwShocker(Tengu.this, enemy);
 						//if Tengu cannot use his shocker ability second, use fire instead.
 						if (abilitiesUsed == 1 && !abilityUsed){
 							abilityToUse = FIRE_ABILITY;
-							abilityUsed = throwFire(Tengu.this, Dungeon.hero);
+							abilityUsed = throwFire(Tengu.this, enemy);
 						}
 						break;
 				}
 				//always use the fire ability with the bosses challenge
 				if (abilityUsed && abilityToUse != FIRE_ABILITY && Dungeon.isChallenged(Challenges.STRONGER_BOSSES)){
-					throwFire(Tengu.this, Dungeon.hero);
+					throwFire(Tengu.this, enemy);
 				}
 			}
 			
@@ -610,14 +617,14 @@ public class Tengu extends Mob {
 		private int timer = 3;
 
 		private ArrayList<Emitter> smokeEmitters = new ArrayList<>();
-		
+
 		@Override
 		public boolean act() {
 
 			if (smokeEmitters.isEmpty()){
 				fx(true);
 			}
-			
+
 			PointF p = DungeonTilemap.raisedTileCenterToWorld(bombPos);
 			if (timer == 3) {
 				FloatingText.show(p.x, p.y, bombPos, "3...", CharSprite.WARNING);
@@ -632,10 +639,10 @@ public class Tengu extends Mob {
 					if (PathFinder.distance[cell] < Integer.MAX_VALUE) {
 						Char ch = Actor.findChar(cell);
 						if (ch != null && !(ch instanceof Tengu)) {
-							int dmg = Random.NormalIntRange(5 + Dungeon.scalingDepth(), 10 + Dungeon.scalingDepth() * 2);
-							dmg -= ch.drRoll();
+							BigInteger dmg = Dungeon.NormalLongRange(BigInteger.valueOf(5).add(Dungeon.scalingDepth()), BigInteger.TEN.add(Dungeon.scalingDepth().multiply(BigInteger.valueOf(2))));
+							dmg = dmg.subtract(ch.drRoll());
 
-							if (dmg > 0) {
+							if ((dmg.compareTo(BigInteger.ZERO) > 0)) {
 								ch.damage(dmg, Bomb.class);
 							}
 
@@ -704,7 +711,7 @@ public class Tengu extends Mob {
 			bombPos = bundle.getInt( BOMB_POS );
 			timer = bundle.getInt( TIMER );
 		}
-		
+
 		public static class BombItem extends Item {
 			
 			{
@@ -715,7 +722,7 @@ public class Tengu extends Mob {
 			}
 			
 			@Override
-			public boolean doPickUp(Hero hero, int pos) {
+			public boolean doPickUp(Hero hero, int pos, float time) {
 				GLog.w( Messages.get(this, "cant_pickup") );
 				return false;
 			}
@@ -782,7 +789,7 @@ public class Tengu extends Mob {
 
 			} else {
 				for (Integer c : curCells) {
-					if (FireBlob.volumeAt(c, FireBlob.class) > 0) spreadFromCell(c);
+					if ((FireBlob.volumeAt(c, FireBlob.class).compareTo(BigInteger.ZERO) > 0)) spreadFromCell(c);
 				}
 			}
 			
@@ -796,7 +803,7 @@ public class Tengu extends Mob {
 				curCells = new int[toCells.size()];
 				int i = 0;
 				for (Integer c : toCells){
-					GameScene.add(Blob.seed(c, 2, FireBlob.class));
+					GameScene.add(Blob.seed(c, BigInteger.valueOf(2), FireBlob.class));
 					curCells[i] = c;
 					i++;
 				}
@@ -860,13 +867,13 @@ public class Tengu extends Mob {
 				for (int i = area.left; i < area.right; i++){
 					for (int j = area.top; j < area.bottom; j++){
 						cell = i + j* Dungeon.level.width();
-						off[cell] = (int)GameMath.gate(0, cur[cell] - 1, 1);
+						off[cell] = BigInteger.valueOf((int)GameMath.gate(0, cur[cell].subtract(BigInteger.ONE).floatValue(), 1));
 						
-						if (off[cell] > 0) {
-							volume += off[cell];
+						if ((off[cell].compareTo(BigInteger.ZERO) > 0)) {
+							volume = volume.add(off[cell]);
 						}
 						
-						if (cur[cell] > 0 && off[cell] == 0){
+						if ((cur[cell].compareTo(BigInteger.ZERO) > 0) && (off[cell].compareTo(BigInteger.ZERO) == 0)){
 
 							//similar to fire.burn(), but Tengu is immune, and hero loses score
 							Char ch = Actor.findChar( cell );
@@ -1013,10 +1020,10 @@ public class Tengu extends Mob {
 		}
 		
 		private void spreadblob(){
-			GameScene.add(Blob.seed(shockerPos, 1, ShockerBlob.class));
+			GameScene.add(Blob.seed(shockerPos, BigInteger.ONE, ShockerBlob.class));
 			for (int i = shockingOrdinals ? 0 : 1; i < PathFinder.CIRCLE8.length; i += 2){
 				if (!Dungeon.level.solid[shockerPos+PathFinder.CIRCLE8[i]]) {
-					GameScene.add(Blob.seed(shockerPos + PathFinder.CIRCLE8[i], 2, ShockerBlob.class));
+					GameScene.add(Blob.seed(shockerPos + PathFinder.CIRCLE8[i], BigInteger.valueOf(2), ShockerBlob.class));
 				}
 			}
 		}
@@ -1049,24 +1056,24 @@ public class Tengu extends Mob {
 			protected void evolve() {
 
 				boolean shocked = false;
-				
+
 				int cell;
 				for (int i = area.left; i < area.right; i++){
 					for (int j = area.top; j < area.bottom; j++){
 						cell = i + j* Dungeon.level.width();
-						off[cell] = cur[cell] > 0 ? cur[cell] - 1 : 0;
+						off[cell] = (cur[cell].compareTo(BigInteger.ZERO) > 0) ? cur[cell].subtract(BigInteger.ONE) : BigInteger.ZERO;
 						
-						if (off[cell] > 0) {
-							volume += off[cell];
+						if ((off[cell].compareTo(BigInteger.ZERO) > 0)) {
+							volume = volume.add(off[cell]);
 						}
 						
-						if (cur[cell] > 0 && off[cell] == 0){
+						if ((cur[cell].compareTo(BigInteger.ZERO) > 0) && (off[cell].compareTo(BigInteger.ZERO) == 0)){
 
 							shocked = true;
-							
+
 							Char ch = Actor.findChar(cell);
 							if (ch != null && !(ch instanceof Tengu)){
-								ch.damage(2 + Dungeon.scalingDepth(), new Electricity());
+								ch.damage(BigInteger.valueOf(2).add(Dungeon.scalingDepth()), new Electricity());
 								
 								if (ch == Dungeon.hero){
 									Statistics.qualifiedForBossChallengeBadge = false;
@@ -1083,7 +1090,7 @@ public class Tengu extends Mob {
 				}
 
 				if (shocked) Sample.INSTANCE.play( Assets.Sounds.LIGHTNING );
-				
+
 			}
 			
 			@Override
@@ -1109,7 +1116,7 @@ public class Tengu extends Mob {
 			}
 			
 			@Override
-			public boolean doPickUp(Hero hero, int pos) {
+			public boolean doPickUp(Hero hero, int pos, float time) {
 				GLog.w( Messages.get(this, "cant_pickup") );
 				return false;
 			}
@@ -1117,15 +1124,12 @@ public class Tengu extends Mob {
 			@Override
 			protected void onThrow(int cell) {
 				super.onThrow(cell);
-				ShockerAbility buff;
 				if (throwingChar != null){
-					buff = Buff.append(throwingChar, ShockerAbility.class);
+					Buff.append(throwingChar, ShockerAbility.class).shockerPos = cell;
 					throwingChar = null;
 				} else {
-					buff = Buff.append(curUser, ShockerAbility.class);
+					Buff.append(curUser, ShockerAbility.class).shockerPos = cell;
 				}
-				buff.shockerPos = cell;
-				buff.spendToWhole(); //to ensure its aligned with blob logic
 			}
 			
 			@Override

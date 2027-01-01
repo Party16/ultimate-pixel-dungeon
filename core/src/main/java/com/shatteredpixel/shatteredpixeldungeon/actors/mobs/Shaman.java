@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -21,6 +24,10 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.actors.mobs;
 
+
+
+import com.shatteredpixel.shatteredpixeldungeon.utils.Big;
+import java.math.BigInteger;
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Badges;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
@@ -44,29 +51,29 @@ import com.watabou.utils.Random;
 public abstract class Shaman extends Mob {
 	
 	{
-		HP = HT = 35;
-		defenseSkill = 15;
+		HP = HT = Dungeon.getCycleMultiplier(BigInteger.valueOf(35));
+		defenseSkill = Dungeon.getCycleMultiplier(BigInteger.valueOf(15));
 		
-		EXP = 8;
+		EXP = Dungeon.getCycleMultiplier(BigInteger.valueOf(8));
 		maxLvl = 16;
 		
 		loot = Generator.Category.WAND;
-		lootChance = 0.03f; //initially, see lootChance()
+		lootChance = 0.03f; //initially, see rollToDropLoot
 	}
 	
 	@Override
-	public int damageRoll() {
-		return Random.NormalIntRange( 5, 10 );
+	public BigInteger damageRoll() {
+		return Dungeon.NormalLongRange( Dungeon.getCycleMultiplier(BigInteger.valueOf(5)), Dungeon.getCycleMultiplier(BigInteger.TEN) );
 	}
 	
 	@Override
-	public int attackSkill( Char target ) {
-		return 18;
+	public BigInteger attackSkill(Char target ) {
+		return Dungeon.getCycleMultiplier(BigInteger.valueOf(18));
 	}
 	
 	@Override
-	public int drRoll() {
-		return super.drRoll() + Random.NormalIntRange(0, 6);
+	public BigInteger cycledDrRoll() {
+		return Dungeon.NormalLongRange(Dungeon.getCycleMultiplier(BigInteger.ZERO), Dungeon.getCycleMultiplier(BigInteger.valueOf(6)));
 	}
 
 	@Override
@@ -122,8 +129,9 @@ public abstract class Shaman extends Mob {
 				if (enemy == Dungeon.hero) Sample.INSTANCE.play( Assets.Sounds.DEBUFF );
 			}
 			
-			int dmg = Random.NormalIntRange( 6, 15 );
-			dmg = Math.round(dmg * AscensionChallenge.statModifier(this));
+			BigInteger dmg = Dungeon.NormalLongRange( BigInteger.valueOf(6), BigInteger.valueOf(15) );
+			dmg = Dungeon.getCycleMultiplier(dmg);
+			dmg = Big.round(Big.dec(dmg).multiply(Big.dec(AscensionChallenge.statModifier(this))));
 			enemy.damage( dmg, new EarthenBolt() );
 			
 			if (!enemy.isAlive() && enemy == Dungeon.hero) {
@@ -180,7 +188,7 @@ public abstract class Shaman extends Mob {
 			Buff.prolong( enemy, Hex.class, Hex.DURATION );
 		}
 	}
-	
+
 	public static Class<? extends Shaman> random(){
 		float roll = Random.Float();
 		if (roll < 0.4f){

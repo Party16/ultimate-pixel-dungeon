@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -21,6 +24,8 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.actors.mobs;
 
+
+import java.math.BigInteger;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.Statistics;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
@@ -45,15 +50,15 @@ public class GnollTrickster extends Gnoll {
 	{
 		spriteClass = GnollTricksterSprite.class;
 
-		HP = HT = 20;
-		defenseSkill = 5;
+		HP = HT = Dungeon.getCycleMultiplier(BigInteger.valueOf(40));
+		defenseSkill = Dungeon.getCycleMultiplier(BigInteger.valueOf(5));
 
-		EXP = 5;
+		EXP = Dungeon.getCycleMultiplier(BigInteger.valueOf(5));
 
 		WANDERING = new Wandering();
 		state = WANDERING;
 
-		//at quantity of 1 and no upgrades
+		//at half quantity, see createLoot()
 		loot = Generator.Category.MISSILE;
 		lootChance = 1f;
 
@@ -63,8 +68,8 @@ public class GnollTrickster extends Gnoll {
 	private int combo = 0;
 
 	@Override
-	public int attackSkill( Char target ) {
-		return 16;
+	public BigInteger attackSkill(Char target ) {
+		return Dungeon.getCycleMultiplier(BigInteger.valueOf(16));
 	}
 
 	@Override
@@ -74,13 +79,12 @@ public class GnollTrickster extends Gnoll {
 	}
 
 	@Override
-	public int attackProc( Char enemy, int damage ) {
+	public BigInteger attackProc( Char enemy, BigInteger damage ) {
 		damage = super.attackProc( enemy, damage );
 
-		if (combo >= 1){
-			//score loss is on-hit instead of on-attack as it's tied to combo
-			Statistics.questScores[0] -= 50;
-		}
+        if (combo >= 1){
+            Statistics.questScores[0] -= 50;
+        }
 
 		//The gnoll's attacks get more severe the more the player lets it hit them
 		combo++;
@@ -91,13 +95,13 @@ public class GnollTrickster extends Gnoll {
 			if (effect >=6 && enemy.buff(Burning.class) == null){
 
 				if (Dungeon.level.flamable[enemy.pos]) {
-					GameScene.add(Blob.seed(enemy.pos, 4, Fire.class));
-				}
+                    GameScene.add(Blob.seed(enemy.pos, BigInteger.valueOf(4), Fire.class));
+                }
 				Buff.affect(enemy, Burning.class).reignite( enemy );
 
 			} else {
-				Buff.affect(enemy, Poison.class).set((effect - 1));
-			}
+				Buff.affect( enemy, Poison.class).set((effect-2) );
+            }
 
 		}
 		return damage;
@@ -116,9 +120,7 @@ public class GnollTrickster extends Gnoll {
 	@Override
 	public void aggro(Char ch) {
 		//cannot be aggroed to something it can't see
-		//skip this check if FOV isn't initialized
-		if (ch == null || fieldOfView == null
-				|| fieldOfView.length != Dungeon.level.length() || fieldOfView[ch.pos]) {
+		if (ch == null || fieldOfView == null || fieldOfView[ch.pos]) {
 			super.aggro(ch);
 		}
 	}
@@ -126,14 +128,8 @@ public class GnollTrickster extends Gnoll {
 	@Override
 	public Item createLoot() {
 		MissileWeapon drop = (MissileWeapon)super.createLoot();
-		drop.level(0);
-		if (drop.hasCurseEnchant()){
-			drop.enchant(null);
-		}
-		drop.cursed = false;
-		drop.identify(false);
 		//half quantity, rounded up
-		drop.quantity((drop.quantity()+1)/2);
+		drop.quantity((drop.quantity().add(BigInteger.ONE)).divide(BigInteger.valueOf(2)));
 		return drop;
 	}
 	

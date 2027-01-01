@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -21,6 +24,8 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.actors.mobs;
 
+
+import java.math.BigInteger;
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
@@ -94,10 +99,10 @@ public class CrystalMimic extends Mimic {
 
 	//does not deal bonus damage, steals instead. See attackProc
 	@Override
-	public int damageRoll() {
+	public BigInteger damageRoll() {
 		if (alignment == Alignment.NEUTRAL) {
 			alignment = Alignment.ENEMY;
-			int dmg = super.damageRoll();
+			BigInteger dmg = super.damageRoll();
 			alignment = Alignment.NEUTRAL;
 			return dmg;
 		} else {
@@ -124,7 +129,7 @@ public class CrystalMimic extends Mimic {
 	}
 
 	@Override
-	public int attackProc(Char enemy, int damage) {
+	public BigInteger attackProc(Char enemy, BigInteger damage) {
 		if (alignment == Alignment.NEUTRAL && enemy == Dungeon.hero){
 			steal( Dungeon.hero );
 
@@ -151,9 +156,9 @@ public class CrystalMimic extends Mimic {
 		Item item;
 		do {
 			item = hero.belongings.randomUnequipped();
-		} while (tries-- > 0 && (item == null || item.unique || item.level() > 0));
+		} while (tries-- > 0 && (item == null || item.unique || (item.level().compareTo(BigInteger.ZERO) > 0)));
 
-		if (item != null && !item.unique && item.level() < 1 ) {
+		if (item != null && !item.unique && (item.level().compareTo(BigInteger.ONE) < 0)) {
 
 			GLog.w( Messages.get(this, "ate", item.name()) );
 			if (!item.stackable) {

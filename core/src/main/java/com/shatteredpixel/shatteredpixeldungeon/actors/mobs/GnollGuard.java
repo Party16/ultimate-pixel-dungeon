@@ -3,7 +3,7 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -21,6 +21,10 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.actors.mobs;
 
+
+
+import com.shatteredpixel.shatteredpixeldungeon.utils.Big;
+import java.math.BigInteger;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
@@ -37,10 +41,10 @@ public class GnollGuard extends Mob {
 	{
 		spriteClass = GnollGuardSprite.class;
 
-		HP = HT = 35;
-		defenseSkill = 15;
+		HP = HT = Dungeon.getCycleMultiplier(BigInteger.valueOf(35));
+		defenseSkill = Dungeon.getCycleMultiplier(BigInteger.valueOf(15));
 
-		EXP = 7;
+		EXP = Dungeon.getCycleMultiplier(BigInteger.valueOf(7));
 		maxLvl = -2;
 
 		loot = Spear.class;
@@ -74,49 +78,37 @@ public class GnollGuard extends Mob {
 	}
 
 	@Override
-	public void damage(int dmg, Object src) {
-		if (hasSapper()) dmg /= 4;
+	public void damage(BigInteger dmg, Object src) {
+		if (hasSapper()) dmg = dmg.divide(BigInteger.valueOf(4));
 		super.damage(dmg, src);
 	}
 
 	@Override
-	public int incomingDOT() {
-		if (!needsIncomingDOTUpdate){
-			return cachedIncomingDOT;
-		} else {
-			int DOT = super.incomingDOT();
-			if (hasSapper()) DOT /= 4;
-			cachedIncomingDOT = DOT;
-			return cachedIncomingDOT;
-		}
-	}
-
-	@Override
-	public int damageRoll() {
+	public BigInteger damageRoll() {
 		if (enemy != null && !Dungeon.level.adjacent(pos, enemy.pos)){
-			return Random.NormalIntRange( 16, 22 );
+			return Big.normalRange(Dungeon.getCycleMultiplier(BigInteger.valueOf(16)), Dungeon.getCycleMultiplier(BigInteger.valueOf(22)));
 		} else {
-			return Random.NormalIntRange( 6, 12 );
+			return Big.normalRange(Dungeon.getCycleMultiplier(BigInteger.valueOf(6)), Dungeon.getCycleMultiplier(BigInteger.valueOf(12)));
 		}
 	}
 
 	@Override
-	public int attackProc(Char enemy, int damage) {
-		int dmg = super.attackProc(enemy, damage);
-		if (enemy == Dungeon.hero && !Dungeon.level.adjacent(pos, enemy.pos) && dmg > 12){
+	public BigInteger attackProc(Char enemy, BigInteger damage) {
+		BigInteger dmg = super.attackProc(enemy, damage);
+		if (enemy == Dungeon.hero && !Dungeon.level.adjacent(pos, enemy.pos) && (dmg.compareTo(BigInteger.valueOf(12)) > 0)){
 			GLog.n(Messages.get(this, "spear_warn"));
 		}
 		return dmg;
 	}
 
 	@Override
-	public int attackSkill( Char target ) {
-		return 20;
+	public BigInteger attackSkill(Char target ) {
+		return Dungeon.getCycleMultiplier(BigInteger.valueOf(20));
 	}
 
 	@Override
-	public int drRoll() {
-		return super.drRoll() + Random.NormalIntRange(0, 6);
+	public BigInteger cycledDrRoll() {
+		return Dungeon.NormalLongRange(Dungeon.getCycleMultiplier(BigInteger.ZERO), Dungeon.getCycleMultiplier(BigInteger.valueOf(6)));
 	}
 
 	@Override

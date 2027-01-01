@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -21,6 +24,8 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs;
 
+
+import java.math.BigInteger;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
 import com.shatteredpixel.shatteredpixeldungeon.journal.Bestiary;
@@ -28,8 +33,8 @@ import com.shatteredpixel.shatteredpixeldungeon.journal.Bestiary;
 public abstract class NPC extends Mob {
 
 	{
-		HP = HT = 1;
-		EXP = 0;
+		HP = HT = BigInteger.ONE;
+		EXP = BigInteger.ZERO;
 
 		alignment = Alignment.NEUTRAL;
 		state = PASSIVE;

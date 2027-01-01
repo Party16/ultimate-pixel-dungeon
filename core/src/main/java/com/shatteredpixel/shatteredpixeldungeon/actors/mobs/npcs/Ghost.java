@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -21,6 +24,10 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs;
 
+
+
+import com.shatteredpixel.shatteredpixeldungeon.utils.Big;
+import java.math.BigInteger;
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.Statistics;
@@ -32,13 +39,11 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.GnollTrickster;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.GreatCrab;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
 import com.shatteredpixel.shatteredpixeldungeon.items.Generator;
-import com.shatteredpixel.shatteredpixeldungeon.items.armor.Armor;
-import com.shatteredpixel.shatteredpixeldungeon.items.armor.LeatherArmor;
-import com.shatteredpixel.shatteredpixeldungeon.items.armor.MailArmor;
-import com.shatteredpixel.shatteredpixeldungeon.items.armor.PlateArmor;
-import com.shatteredpixel.shatteredpixeldungeon.items.armor.ScaleArmor;
+import com.shatteredpixel.shatteredpixeldungeon.items.PsycheChest;
+import com.shatteredpixel.shatteredpixeldungeon.items.armor.*;
 import com.shatteredpixel.shatteredpixeldungeon.items.trinkets.ParchmentScrap;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.Weapon;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.MeleeWeapon;
 import com.shatteredpixel.shatteredpixeldungeon.journal.Notes;
 import com.shatteredpixel.shatteredpixeldungeon.levels.SewerLevel;
 import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.Room;
@@ -97,8 +102,8 @@ public class Ghost extends NPC {
 	}
 
 	@Override
-	public int defenseSkill( Char enemy ) {
-		return INFINITE_EVASION;
+	public BigInteger defenseSkill(Char enemy ) {
+		return BigInteger.valueOf(INFINITE_EVASION);
 	}
 	
 	@Override
@@ -112,7 +117,7 @@ public class Ghost extends NPC {
 	}
 
 	@Override
-	public void damage( int dmg, Object src ) {
+	public void damage( BigInteger dmg, Object src ) {
 		//do nothing
 	}
 
@@ -221,14 +226,14 @@ public class Ghost extends NPC {
 
 		private static boolean given;
 		private static boolean processed;
-		
-		private static int depth;
+
+        public static int depth;
 		
 		public static Weapon weapon;
 		public static Armor armor;
 		public static Weapon.Enchantment enchant;
 		public static Armor.Glyph glyph;
-		
+
 		public static void reset() {
 			spawned = false;
 			
@@ -249,7 +254,7 @@ public class Ghost extends NPC {
 		private static final String ARMOR		= "armor";
 		private static final String ENCHANT		= "enchant";
 		private static final String GLYPH		= "glyph";
-		
+
 		public static void storeInBundle( Bundle bundle ) {
 			
 			Bundle node = new Bundle();
@@ -301,12 +306,13 @@ public class Ghost extends NPC {
 		}
 		
 		public static void spawn( SewerLevel level, Room room ) {
-			if (!spawned && Dungeon.depth > 1 && Random.Int( 5 - Dungeon.depth ) == 0) {
+			if (!spawned && (Dungeon.depth == PsycheChest.questDepth ||
+					(Dungeon.depth > 1 && Dungeon.Int( 5 - Dungeon.depth ) == 0))) {
 				
 				Ghost ghost = new Ghost();
 				do {
 					ghost.pos = level.pointToCell(room.random());
-				} while (ghost.pos == -1 || level.solid[ghost.pos] || !level.openSpace[ghost.pos] || ghost.pos == level.exit());
+				} while (ghost.pos == -1 || level.solid[ghost.pos] || ghost.pos == level.exit());
 				level.mobs.add( ghost );
 				
 				spawned = true;
@@ -319,7 +325,7 @@ public class Ghost extends NPC {
 				depth = Dungeon.depth;
 
 				//50%:tier2, 30%:tier3, 15%:tier4, 5%:tier5
-				switch (Random.chances(new float[]{0, 0, 10, 6, 3, 1})){
+				switch (Dungeon.chances(new float[]{0, 0, 10, 6, 3, 1})){
 					default:
 					case 2: armor = new LeatherArmor(); break;
 					case 3: armor = new MailArmor();    break;
@@ -327,28 +333,31 @@ public class Ghost extends NPC {
 					case 5: armor = new PlateArmor();   break;
 				}
 				//50%:tier2, 30%:tier3, 15%:tier4, 5%:tier5
-				int wepTier = Random.chances(new float[]{0, 0, 10, 6, 3, 1});
+				int wepTier = Dungeon.chances(new float[]{0, 0, 10, 6, 3, 1});
 				weapon = (Weapon) Generator.random(Generator.wepTiers[wepTier - 1]);
 
 				//clear weapon's starting properties
-				weapon.level(0);
+				weapon.level(BigInteger.ZERO);
 				weapon.enchant(null);
 				weapon.cursed = false;
 
 				//50%:+0, 30%:+1, 15%:+2, 5%:+3
-				float itemLevelRoll = Random.Float();
-				int itemLevel;
+				float itemLevelRoll = Dungeon.Float();
+				BigInteger itemLevel;
 				if (itemLevelRoll < 0.5f){
-					itemLevel = 0;
+					itemLevel = BigInteger.ZERO;
 				} else if (itemLevelRoll < 0.8f){
-					itemLevel = 1;
+					itemLevel = BigInteger.ONE;
 				} else if (itemLevelRoll < 0.95f){
-					itemLevel = 2;
+					itemLevel = BigInteger.valueOf(2);
 				} else {
-					itemLevel = 3;
+					itemLevel = BigInteger.valueOf(3);
 				}
-				weapon.upgrade(itemLevel);
-				armor.upgrade(itemLevel);
+                itemLevel = itemLevel.add(Dungeon.getCycleMultiplier(BigInteger.valueOf(2)));
+				weapon.upgrade((itemLevel));
+				armor.upgrade((itemLevel));
+                ((MeleeWeapon)weapon).tier += Dungeon.cycle * 5;
+                armor.tier += Dungeon.cycle * 5;
 
 				// 20% base chance to be enchanted, stored separately so status isn't revealed early
 				//we generate first so that the outcome doesn't affect the number of RNG rolls
@@ -360,6 +369,8 @@ public class Ghost extends NPC {
 					enchant = null;
 					glyph = null;
 				}
+
+				PsycheChest.questDepth = -1;
 
 			}
 		}
@@ -390,7 +401,7 @@ public class Ghost extends NPC {
 		public static boolean active(){
 			return spawned && given && !processed && depth == Dungeon.depth;
 		}
-		
+
 		public static void complete() {
 			weapon = null;
 			armor = null;

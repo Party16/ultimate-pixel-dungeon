@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -21,11 +24,12 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.actors.mobs;
 
+
+import java.math.BigInteger;
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.Statistics;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
-import com.shatteredpixel.shatteredpixeldungeon.actors.hero.spells.ClericSpell;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.Ghost;
 import com.shatteredpixel.shatteredpixeldungeon.items.food.MysteryMeat;
 import com.shatteredpixel.shatteredpixeldungeon.items.wands.Wand;
@@ -42,16 +46,16 @@ public class GreatCrab extends Crab {
 	{
 		spriteClass = GreatCrabSprite.class;
 
-		HP = HT = 25;
-		defenseSkill = 0; //see damage()
+		HP = HT = Dungeon.getCycleMultiplier(BigInteger.valueOf(50));
+		defenseSkill = Dungeon.getCycleMultiplier(BigInteger.ZERO); //see damage()
 		baseSpeed = 1f;
 
-		EXP = 6;
+		EXP = Dungeon.getCycleMultiplier(BigInteger.valueOf(6));
 
 		WANDERING = new Wandering();
 		state = WANDERING;
 
-		loot = new MysteryMeat().quantity(2);
+		loot = new MysteryMeat().quantity(BigInteger.valueOf(2));
 		lootChance = 1f;
 
 		properties.add(Property.MINIBOSS);
@@ -73,26 +77,26 @@ public class GreatCrab extends Crab {
 	}
 
 	@Override
-	public void damage( int dmg, Object src ){
+	public void damage( BigInteger dmg, Object src ){
 		//crab blocks all wand damage from the hero if it sees them.
 		//Direct damage is negated, but add-on effects and environmental effects go through as normal.
 		if (enemySeen
 				&& state != SLEEPING
 				&& paralysed == 0
-				&& (src instanceof Wand || src instanceof ClericSpell)
+				&& src instanceof Wand
 				&& enemy == Dungeon.hero
 				&& enemy.invisible == 0){
 			GLog.n( Messages.get(this, "noticed") );
 			sprite.showStatus( CharSprite.NEUTRAL, Messages.get(this, "def_verb") );
 			Sample.INSTANCE.play( Assets.Sounds.HIT_PARRY, 1, Random.Float(0.96f, 1.05f));
-			Statistics.questScores[0] -= 50;
+            Statistics.questScores[0] -= 50;
 		} else {
 			super.damage( dmg, src );
 		}
 	}
 
 	@Override
-	public int defenseSkill( Char enemy ) {
+	public BigInteger defenseSkill(Char enemy ) {
 		//crab blocks all melee attacks from its current target
 		if (enemySeen
 				&& state != SLEEPING
@@ -103,10 +107,10 @@ public class GreatCrab extends Crab {
 				Sample.INSTANCE.play(Assets.Sounds.HIT_PARRY, 1, Random.Float(0.96f, 1.05f));
 				GLog.n( Messages.get(this, "noticed") );
 			}
-			if (enemy == Dungeon.hero){
-				Statistics.questScores[0] -= 50;
-			}
-			return INFINITE_EVASION;
+            if (enemy == Dungeon.hero){
+                Statistics.questScores[0] -= 50;
+            }
+			return BigInteger.valueOf(INFINITE_EVASION);
 		}
 		return super.defenseSkill( enemy );
 	}

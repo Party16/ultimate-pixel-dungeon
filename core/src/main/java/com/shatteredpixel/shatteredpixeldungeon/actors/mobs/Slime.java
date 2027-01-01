@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -21,6 +24,10 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.actors.mobs;
 
+
+
+import com.shatteredpixel.shatteredpixeldungeon.utils.Big;
+import java.math.BigInteger;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.AscensionChallenge;
@@ -35,34 +42,34 @@ public class Slime extends Mob {
 	{
 		spriteClass = SlimeSprite.class;
 		
-		HP = HT = 20;
-		defenseSkill = 5;
+		HP = HT = Dungeon.getCycleMultiplier(BigInteger.valueOf(20));
+		defenseSkill = Dungeon.getCycleMultiplier(BigInteger.valueOf(5));
 		
-		EXP = 4;
+		EXP = Dungeon.getCycleMultiplier(BigInteger.valueOf(4));
 		maxLvl = 9;
 		
 		lootChance = 0.2f; //by default, see lootChance()
 	}
 	
 	@Override
-	public int damageRoll() {
-		return Random.NormalIntRange( 2, 5 );
+	public BigInteger damageRoll() {
+	    return Big.normalRange(Dungeon.getCycleMultiplier(BigInteger.valueOf(2)), Dungeon.getCycleMultiplier(BigInteger.valueOf(5)));
 	}
 	
 	@Override
-	public int attackSkill( Char target ) {
-		return 12;
+	public BigInteger attackSkill(Char target ) {
+		return Dungeon.getCycleMultiplier(BigInteger.valueOf(12));
 	}
 	
 	@Override
-	public void damage(int dmg, Object src) {
-		float scaleFactor = AscensionChallenge.statModifier(this);
-		float scaledDmg = dmg/scaleFactor;
-		if (scaledDmg >= 5){
+	public void damage(BigInteger dmg, Object src) {
+		double scaleFactor = AscensionChallenge.statModifier(this);
+		BigInteger scaledDmg = Big.round(Big.div(Big.dec(dmg), Big.dec(scaleFactor)));
+		if ((scaledDmg.compareTo(BigInteger.valueOf(5 + Dungeon.cycle * 75L)) >= 0) && Dungeon.cycle < 2){
 			//takes 5/6/7/8/9/10 dmg at 5/7/10/14/19/25 incoming dmg
-			scaledDmg = 4 + (float)(Math.sqrt(8*(scaledDmg - 4) + 1) - 1)/2;
+			scaledDmg = BigInteger.valueOf(4 + Dungeon.cycle * 75L + (int)(Math.sqrt(BigInteger.valueOf(8).multiply((scaledDmg.subtract(BigInteger.valueOf(4)))).add(BigInteger.ONE).doubleValue()) - 1)/2);
 		}
-		dmg = (int)(scaledDmg*AscensionChallenge.statModifier(this));
+		dmg = Big.trunc((Big.dec(scaledDmg).multiply(Big.dec(AscensionChallenge.statModifier(this)))));
 		super.damage(dmg, src);
 	}
 
@@ -76,9 +83,8 @@ public class Slime extends Mob {
 	@Override
 	public Item createLoot() {
 		Dungeon.LimitedDrops.SLIME_WEP.count++;
-		Generator.Category c = Generator.Category.WEP_T2;
 		MeleeWeapon w = (MeleeWeapon)Generator.randomUsingDefaults(Generator.Category.WEP_T2);
-		w.level(0);
+		w.level(BigInteger.ZERO);
 		return w;
 	}
 }

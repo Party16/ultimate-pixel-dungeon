@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -21,7 +24,10 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.actors.mobs;
 
+
+import java.math.BigInteger;
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
+import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.Imp;
@@ -39,26 +45,26 @@ public class Monk extends Mob {
 	{
 		spriteClass = MonkSprite.class;
 		
-		HP = HT = 70;
-		defenseSkill = 30;
+		HP = HT = Dungeon.getCycleMultiplier(BigInteger.valueOf(70));
+		defenseSkill = Dungeon.getCycleMultiplier(BigInteger.valueOf(30));
 		
-		EXP = 11;
+		EXP = Dungeon.getCycleMultiplier(BigInteger.valueOf(11));
 		maxLvl = 21;
 		
-		loot = Food.class;
+		loot = new Food();
 		lootChance = 0.083f;
 
 		properties.add(Property.UNDEAD);
 	}
 	
 	@Override
-	public int damageRoll() {
-		return Random.NormalIntRange( 12, 25 );
+	public BigInteger damageRoll() {
+		return Dungeon.NormalLongRange( Dungeon.getCycleMultiplier(BigInteger.valueOf(12)), Dungeon.getCycleMultiplier(BigInteger.valueOf(25)) );
 	}
 	
 	@Override
-	public int attackSkill( Char target ) {
-		return 30;
+	public BigInteger attackSkill(Char target ) {
+		return Dungeon.getCycleMultiplier(BigInteger.valueOf(30));
 	}
 	
 	@Override
@@ -67,13 +73,13 @@ public class Monk extends Mob {
 	}
 	
 	@Override
-	public int drRoll() {
-		return super.drRoll() + Random.NormalIntRange(0, 2);
+	public BigInteger cycledDrRoll() {
+		return Dungeon.NormalLongRange(Dungeon.getCycleMultiplier(BigInteger.ZERO), Dungeon.getCycleMultiplier(BigInteger.valueOf(2)));
 	}
 	
 	@Override
 	public void rollToDropLoot() {
-		Imp.Quest.oldProcess( this );
+		Imp.Quest.process( this );
 		
 		super.rollToDropLoot();
 	}
@@ -90,7 +96,7 @@ public class Monk extends Mob {
 	}
 	
 	@Override
-	protected void spend( float time ) {
+    public void spend(float time) {
 		focusCooldown -= time;
 		super.spend( time );
 	}
@@ -104,9 +110,9 @@ public class Monk extends Mob {
 	}
 	
 	@Override
-	public int defenseSkill( Char enemy ) {
+	public BigInteger defenseSkill(Char enemy ) {
 		if (buff(Focus.class) != null && paralysed == 0 && state != SLEEPING){
-			return INFINITE_EVASION;
+			return BigInteger.valueOf(INFINITE_EVASION);
 		}
 		return super.defenseSkill( enemy );
 	}

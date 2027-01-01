@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -21,6 +24,8 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs;
 
+
+import java.math.BigInteger;
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
@@ -41,32 +46,35 @@ public class Sheep extends NPC {
 		spriteClass = SheepSprite.class;
 	}
 
-	private float lifespan;
+	public float lifespan;
+
+	private boolean initialized = false;
 
 	@Override
 	protected boolean act() {
 		if (Dungeon.level.heroFOV[pos]){
 			Bestiary.setSeen(getClass());
 		}
-		HP = 0;
+		if (initialized) {
+			HP = BigInteger.ZERO;
 
-		destroy();
-		sprite.die();
+			destroy();
+			sprite.die();
+
+		} else {
+			initialized = true;
+			spend( lifespan + Random.Float(-2, 2) );
+		}
 		return true;
 	}
 
-	public void initialize(float lifespan){
-		this.lifespan = lifespan;
-		spend( lifespan + Random.Float(-2, 2) );
+	@Override
+	public BigInteger defenseSkill(Char enemy) {
+		return BigInteger.valueOf(INFINITE_EVASION);
 	}
 
 	@Override
-	public int defenseSkill(Char enemy) {
-		return INFINITE_EVASION;
-	}
-
-	@Override
-	public void damage( int dmg, Object src ) {
+	public void damage( BigInteger dmg, Object src ) {
 		//do nothing
 	}
 
@@ -77,7 +85,6 @@ public class Sheep extends NPC {
 
 	@Override
 	public boolean interact(Char c) {
-		Bestiary.setSeen(getClass());
 		sprite.showStatus( CharSprite.NEUTRAL, Messages.get(this, Random.element( LINE_KEYS )) );
 		if (c == Dungeon.hero) {
 			Dungeon.hero.spendAndNext(1f);

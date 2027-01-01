@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -21,6 +24,8 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.actors.mobs;
 
+
+import java.math.BigInteger;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.Statistics;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
@@ -32,17 +37,16 @@ import com.shatteredpixel.shatteredpixeldungeon.effects.FloatingText;
 import com.shatteredpixel.shatteredpixeldungeon.items.Generator;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.CharSprite;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.RotLasherSprite;
-import com.watabou.utils.Random;
 
 public class RotLasher extends Mob {
 
 	{
 		spriteClass = RotLasherSprite.class;
 
-		HP = HT = 80;
-		defenseSkill = 0;
+		HP = HT = Dungeon.getCycleMultiplier(BigInteger.valueOf(80));
+		defenseSkill = BigInteger.ZERO;
 
-		EXP = 1;
+		EXP = Dungeon.getCycleMultiplier(BigInteger.ONE);
 
 		loot = Generator.Category.SEED;
 		lootChance = 0.75f;
@@ -56,15 +60,15 @@ public class RotLasher extends Mob {
 
 	@Override
 	protected boolean act() {
-		if (HP < HT && (enemy == null || !Dungeon.level.adjacent(pos, enemy.pos))) {
-			sprite.showStatusWithIcon(CharSprite.POSITIVE, Integer.toString(Math.min(5, HT - HP)), FloatingText.HEALING);
-			HP = Math.min(HT, HP + 5);
+		if ((HP.compareTo(HT) < 0) && (enemy == null || !Dungeon.level.adjacent(pos, enemy.pos))) {
+			sprite.showStatusWithIcon(CharSprite.POSITIVE, BigInteger.valueOf(5).min(HT.subtract(HP)).toString(), FloatingText.HEALING);
+			HP = HT.min(HP.add(BigInteger.valueOf(3)).add(BigInteger.valueOf(Dungeon.cycle * 25L)));
 		}
 		return super.act();
 	}
 
 	@Override
-	public void damage(int dmg, Object src) {
+	public void damage(BigInteger dmg, Object src) {
 		if (src instanceof Burning) {
 			destroy();
 			sprite.die();
@@ -74,17 +78,12 @@ public class RotLasher extends Mob {
 	}
 
 	@Override
-	public boolean attack(Char enemy, float dmgMulti, float dmgBonus, float accMulti) {
-		if (enemy == Dungeon.hero){
-			Statistics.questScores[1] -= 100;
-		}
-		return super.attack(enemy, dmgMulti, dmgBonus, accMulti);
-	}
-
-	@Override
-	public int attackProc(Char enemy, int damage) {
+	public BigInteger attackProc(Char enemy, BigInteger damage) {
 		damage = super.attackProc( enemy, damage );
 		Buff.affect( enemy, Cripple.class, 2f );
+        if (enemy == Dungeon.hero){
+            Statistics.questScores[1] -= 100;
+        }
 		return super.attackProc(enemy, damage);
 	}
 
@@ -104,18 +103,18 @@ public class RotLasher extends Mob {
 	}
 
 	@Override
-	public int damageRoll() {
-		return Random.NormalIntRange(10, 20);
+	public BigInteger damageRoll() {
+		return Dungeon.NormalLongRange(Dungeon.getCycleMultiplier(BigInteger.TEN), Dungeon.getCycleMultiplier(BigInteger.valueOf(20)));
 	}
 
 	@Override
-	public int attackSkill( Char target ) {
-		return 25;
+	public BigInteger attackSkill(Char target ) {
+		return Dungeon.getCycleMultiplier(BigInteger.valueOf(25));
 	}
 
 	@Override
-	public int drRoll() {
-		return super.drRoll() + Random.NormalIntRange(0, 8);
+	public BigInteger cycledDrRoll() {
+		return Dungeon.NormalLongRange(Dungeon.getCycleMultiplier(BigInteger.ZERO), Dungeon.getCycleMultiplier(BigInteger.valueOf(8)));
 	}
 	
 	{

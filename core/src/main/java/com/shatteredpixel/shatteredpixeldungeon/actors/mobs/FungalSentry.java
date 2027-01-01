@@ -3,7 +3,7 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -21,23 +21,25 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.actors.mobs;
 
+
+import java.math.BigInteger;
+import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.blobs.ToxicGas;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Poison;
 import com.shatteredpixel.shatteredpixeldungeon.mechanics.Ballistica;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.FungalSentrySprite;
-import com.watabou.utils.Random;
 
 public class FungalSentry extends Mob {
 
 	{
 		spriteClass = FungalSentrySprite.class;
 
-		HP = HT = 200;
-		defenseSkill = 12;
+		HP = HT = BigInteger.valueOf(200);
+		defenseSkill = BigInteger.valueOf(12);
 
-		EXP = 10;
+		EXP = BigInteger.TEN;
 		maxLvl = -2;
 
 		state = WANDERING = new Waiting();
@@ -67,8 +69,8 @@ public class FungalSentry extends Mob {
 	}
 
 	@Override
-	public int damageRoll() {
-		return Random.NormalIntRange(5, 10);
+	public BigInteger damageRoll() {
+		return Dungeon.NormalLongRange(BigInteger.valueOf(5), BigInteger.TEN);
 	}
 
 	@Override
@@ -81,14 +83,14 @@ public class FungalSentry extends Mob {
 	//TODO if we want to allow them to be literally killed, probably should give them a heal if hero is out of FOV, or similar
 
 	@Override
-	public int attackProc(Char enemy, int damage) {
+	public BigInteger attackProc(Char enemy, BigInteger damage) {
 		Buff.affect(enemy, Poison.class).extend(6);
 		return super.attackProc(enemy, damage);
 	}
 
 	@Override
-	public int attackSkill( Char target ) {
-		return 50;
+	public BigInteger attackSkill(Char target ) {
+		return BigInteger.valueOf(50);
 	}
 
 	{

@@ -3,7 +3,7 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -21,6 +21,8 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.actors.mobs;
 
+
+import java.math.BigInteger;
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.Statistics;
@@ -28,7 +30,6 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Cripple;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Doom;
-import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.PinCushion;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.effects.FloatingText;
 import com.shatteredpixel.shatteredpixeldungeon.effects.Splash;
@@ -48,10 +49,10 @@ public class CrystalGuardian extends Mob{
 	{
 		spriteClass = CrystalGuardianSprite.class;
 
-		HP = HT = 100;
-		defenseSkill = 14;
+		HP = HT = Dungeon.getCycleMultiplier(BigInteger.valueOf(100));
+		defenseSkill = Dungeon.getCycleMultiplier(BigInteger.valueOf(14));
 
-		EXP = 10;
+		EXP = Dungeon.getCycleMultiplier(BigInteger.TEN);
 		maxLvl = -2;
 
 		SLEEPING = new Sleeping();
@@ -70,16 +71,12 @@ public class CrystalGuardian extends Mob{
 	@Override
 	protected boolean act() {
 		if (recovering){
-			if (buff(PinCushion.class) != null){
-				buff(PinCushion.class).detach();
-			}
-			processSwarmIntel(false);
 			throwItems();
-			HP = Math.min(HT, HP+5);
+			HP = HT.min(HP.add((BigInteger.ONE.max(HP.divide(BigInteger.valueOf(20))))));
 			if (Dungeon.level.heroFOV[pos]) {
 				sprite.showStatusWithIcon(CharSprite.POSITIVE, "5", FloatingText.HEALING);
 			}
-			if (HP == HT){
+			if ((HP.compareTo(HT) == 0)){
 				recovering = false;
 				if (sprite instanceof CrystalGuardianSprite) ((CrystalGuardianSprite) sprite).endCrumple();
 			}
@@ -90,18 +87,18 @@ public class CrystalGuardian extends Mob{
 	}
 
 	@Override
-	public int damageRoll() {
-		return Random.NormalIntRange( 10, 16 );
+	public BigInteger damageRoll() {
+		return Dungeon.NormalLongRange( Dungeon.getCycleMultiplier(BigInteger.TEN), Dungeon.getCycleMultiplier(BigInteger.valueOf(16)) );
 	}
 
 	@Override
-	public int attackSkill( Char target ) {
-		return 20;
+	public BigInteger attackSkill(Char target ) {
+		return Dungeon.getCycleMultiplier(BigInteger.valueOf(20));
 	}
 
 	@Override
-	public int defenseSkill(Char enemy) {
-		if (recovering) return 0;
+	public BigInteger defenseSkill(Char enemy) {
+		if (recovering) return BigInteger.ZERO;
 		else            return super.defenseSkill(enemy);
 	}
 
@@ -112,8 +109,8 @@ public class CrystalGuardian extends Mob{
 	}
 
 	@Override
-	public int drRoll() {
-		return super.drRoll() + Random.NormalIntRange(0, 10);
+	public BigInteger cycledDrRoll() {
+		return Dungeon.NormalLongRange(Dungeon.getCycleMultiplier(BigInteger.ZERO), Dungeon.getCycleMultiplier(BigInteger.TEN));
 	}
 
 	@Override
@@ -121,30 +118,30 @@ public class CrystalGuardian extends Mob{
 		return true;
 	}
 
-	@Override
-	public boolean attack(Char enemy, float dmgMulti, float dmgBonus, float accMulti) {
-		//if enemy is hero, and they aren't currently fighting the spire, -100 points
-		if (enemy == Dungeon.hero){
-			boolean spireNear = false;
-			for (Mob m : Dungeon.level.mobs.toArray(new Mob[0])){
-				if (m instanceof CrystalSpire && m.HP != m.HT && Dungeon.level.distance(pos, m.pos) <= 8){
-					spireNear = true;
-				}
-			}
-			if (!spireNear){
-				Statistics.questScores[2] -= 100;
-			}
-		}
-		return super.attack(enemy, dmgMulti, dmgBonus, accMulti);
-	}
+    @Override
+    public BigInteger attackProc(Char enemy, BigInteger damage) {
+        //if enemy is hero, and they aren't currently fighting the spire, -100 points
+        if (enemy == Dungeon.hero){
+            boolean spireNear = false;
+            for (Mob m : Dungeon.level.mobs.toArray(new Mob[0])){
+                if (m instanceof CrystalSpire && (m.HP.compareTo(m.HT) != 0) && Dungeon.level.distance(pos, m.pos) <= 8){
+                    spireNear = true;
+                }
+            }
+            if (!spireNear){
+                Statistics.questScores[2] -= 100;
+            }
+        }
+        return super.attackProc(enemy, damage);
+    }
 
 	@Override
-	public int defenseProc(Char enemy, int damage) {
+	public BigInteger defenseProc(Char enemy, BigInteger damage) {
 		if (recovering){
-			//this triggers before blocking, so the dmg as block-bypassing
-			sprite.showStatusWithIcon(CharSprite.NEGATIVE, Integer.toString(damage), FloatingText.PHYS_DMG_NO_BLOCK);
-			HP = Math.max(1, HP-damage);
-			damage = -1;
+			if (sprite != null)
+				sprite.showStatus(CharSprite.NEGATIVE, damage.toString());
+			HP = BigInteger.ONE.max(HP.subtract(damage));
+			damage = BigInteger.valueOf(-1);
 		}
 
 		return super.defenseProc(enemy, damage);
@@ -152,8 +149,8 @@ public class CrystalGuardian extends Mob{
 
 	@Override
 	public boolean isAlive() {
-		if (HP <= 0){
-			HP = 1;
+		if ((HP.compareTo(BigInteger.ZERO) <= 0)){
+			HP = BigInteger.ONE;
 
 			for (Buff b : buffs()){
 				if (!(b instanceof Doom || b instanceof Cripple)) {

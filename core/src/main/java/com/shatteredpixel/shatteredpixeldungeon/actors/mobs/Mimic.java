@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -21,6 +24,10 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.actors.mobs;
 
+
+
+import com.shatteredpixel.shatteredpixeldungeon.utils.Big;
+import java.math.BigInteger;
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Challenges;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
@@ -50,14 +57,14 @@ import java.util.Collection;
 
 public class Mimic extends Mob {
 	
-	private int level;
+	private BigInteger level = BigInteger.ZERO;
 	
 	{
 		spriteClass = MimicSprite.class;
 
 		properties.add(Property.DEMONIC);
 
-		EXP = 0;
+		EXP = BigInteger.ZERO;
 		
 		//mimics are neutral when hidden
 		alignment = Alignment.NEUTRAL;
@@ -67,16 +74,16 @@ public class Mimic extends Mob {
 	public ArrayList<Item> items;
 
 	private boolean stealthy = false;
-	
+
 	private static final String LEVEL	= "level";
 	private static final String ITEMS	= "items";
 	private static final String STEALTHY= "stealthy";
-	
+
 	@Override
 	public void storeInBundle( Bundle bundle ) {
 		super.storeInBundle( bundle );
 		if (items != null) bundle.put( ITEMS, items );
-		bundle.put( LEVEL, level );
+		Big.put(bundle, LEVEL, level);
 		bundle.put( STEALTHY, stealthy );
 	}
 	
@@ -86,7 +93,7 @@ public class Mimic extends Mob {
 		if (bundle.contains( ITEMS )) {
 			items = new ArrayList<>((Collection<Item>) ((Collection<?>) bundle.getCollection(ITEMS)));
 		}
-		level = bundle.getInt( LEVEL );
+		level = BigInteger.valueOf(bundle.getInt( LEVEL ));
 		adjustStats(level);
 		stealthy = bundle.getBoolean(STEALTHY);
 		super.restoreFromBundle(bundle);
@@ -120,7 +127,7 @@ public class Mimic extends Mob {
 	@Override
 	public String description() {
 		if (alignment == Alignment.NEUTRAL){
-			if (stealthy()){
+			if (MimicTooth.stealthyMimics()){
 				return Messages.get(Heap.class, "chest_desc");
 			} else {
 				return Messages.get(Heap.class, "chest_desc") + "\n\n" + Messages.get(this, "hidden_hint");
@@ -178,12 +185,11 @@ public class Mimic extends Mob {
 		if (alignment == Alignment.NEUTRAL){
 			alignment = Alignment.ENEMY;
 			Dungeon.hero.spendAndNext(1f);
-			enemySeen = true;
 		}
 	}
 
 	@Override
-	public int defenseProc(Char enemy, int damage) {
+	public BigInteger defenseProc(Char enemy, BigInteger damage) {
 		if (state == PASSIVE){
 			alignment = Alignment.ENEMY;
 			stopHiding();
@@ -192,7 +198,7 @@ public class Mimic extends Mob {
 	}
 
 	@Override
-	public void damage(int dmg, Object src) {
+	public void damage(BigInteger dmg, Object src) {
 		if (state == PASSIVE){
 			alignment = Alignment.ENEMY;
 			stopHiding();
@@ -227,43 +233,41 @@ public class Mimic extends Mob {
 	}
 
 	@Override
-	public int damageRoll() {
+	public BigInteger damageRoll() {
 		if (alignment == Alignment.NEUTRAL){
-			return Random.NormalIntRange( 2 + 2*level, 2 + 2*level);
+			return Dungeon.NormalLongRange( BigInteger.valueOf(2).add(BigInteger.valueOf(2).multiply(level)), BigInteger.valueOf(2).add(BigInteger.valueOf(2).multiply(level)));
 		} else {
-			return Random.NormalIntRange( 1 + level, 2 + 2*level);
+			return Dungeon.NormalLongRange( BigInteger.ONE.add(level), BigInteger.valueOf(2).add(BigInteger.valueOf(2).multiply(level)));
 		}
 	}
 
 	@Override
-	public int drRoll() {
-		return super.drRoll() + Random.NormalIntRange(0, 1 + level/2);
+	public BigInteger drRoll() {
+		return super.drRoll().add(Dungeon.NormalLongRange(BigInteger.ZERO, BigInteger.ONE.add(level.divide(BigInteger.valueOf(2)))));
 	}
 
 	@Override
 	public void beckon( int cell ) {
-		if (alignment != Alignment.NEUTRAL) {
-			super.beckon(cell);
-		}
+		// Do nothing
 	}
 
 	@Override
-	public int attackSkill( Char target ) {
+	public BigInteger attackSkill(Char target ) {
 		if (target != null && alignment == Alignment.NEUTRAL && target.invisible <= 0){
-			return INFINITE_ACCURACY;
+			return BigInteger.valueOf(INFINITE_ACCURACY);
 		} else {
-			return 6 + level;
+			return BigInteger.valueOf(6).add(level);
 		}
 	}
 
-	public void setLevel( int level ){
+	public void setLevel( BigInteger level ){
 		this.level = level;
 		adjustStats(level);
 	}
 	
-	public void adjustStats( int level ) {
-		HP = HT = (1 + level) * 6;
-		defenseSkill = 2 + level/2;
+	public void adjustStats( BigInteger level ) {
+		HP = HT = (BigInteger.ONE.add(level)).multiply(BigInteger.valueOf(5));
+		defenseSkill = BigInteger.valueOf(2).add(level.divide(BigInteger.valueOf(2)));
 		
 		enemySeen = true;
 	}
@@ -316,7 +320,7 @@ public class Mimic extends Mob {
 		}
 
 		m.items = new ArrayList<>( Arrays.asList(items) );
-		m.setLevel( Dungeon.scalingDepth() );
+		m.setLevel( Dungeon.escalatingDepth() );
 		m.pos = pos;
 
 		//generate an extra reward for killing the mimic

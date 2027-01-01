@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -21,6 +24,10 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.actors.mobs;
 
+
+
+import com.shatteredpixel.shatteredpixeldungeon.utils.Big;
+import java.math.BigInteger;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
@@ -28,7 +35,6 @@ import com.shatteredpixel.shatteredpixeldungeon.items.Generator;
 import com.shatteredpixel.shatteredpixeldungeon.items.trinkets.RatSkull;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.Weapon;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.Weapon.Enchantment;
-import com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Corrupting;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Grim;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.MeleeWeapon;
 import com.shatteredpixel.shatteredpixeldungeon.journal.Notes;
@@ -43,21 +49,21 @@ public class Statue extends Mob {
 	{
 		spriteClass = StatueSprite.class;
 
-		EXP = 0;
+		EXP = BigInteger.ZERO;
 		state = PASSIVE;
 		
 		properties.add(Property.INORGANIC);
 	}
 	
-	protected Weapon weapon;
+	public Weapon weapon;
 
 	public boolean levelGenStatue = true;
 	
 	public Statue() {
 		super();
 		
-		HP = HT = 15 + Dungeon.depth * 5;
-		defenseSkill = 4 + Dungeon.depth;
+		HP = HT = BigInteger.valueOf(15 + Dungeon.depth * 5);
+		defenseSkill = BigInteger.valueOf(4 + Dungeon.depth);
 	}
 
 	public void createWeapon( boolean useDecks ){
@@ -69,11 +75,14 @@ public class Statue extends Mob {
 		levelGenStatue = useDecks;
 		weapon.cursed = false;
 		weapon.enchant( Enchantment.random() );
+
+		HP = HT = BigInteger.valueOf(15).add(Dungeon.escalatingDepth().multiply(BigInteger.valueOf(5)));
+		defenseSkill = BigInteger.valueOf(4).add(Dungeon.escalatingDepth());
 	}
 
-	public Weapon weapon(){
-		return weapon;
-	}
+    public Weapon weapon(){
+        return weapon;
+    }
 	
 	private static final String WEAPON	= "weapon";
 	
@@ -88,20 +97,21 @@ public class Statue extends Mob {
 		super.restoreFromBundle( bundle );
 		weapon = (Weapon)bundle.get( WEAPON );
 	}
-	
+
 	@Override
-	public int damageRoll() {
-		return weapon.damageRoll(this);
+	public BigInteger damageRoll() {
+		return BigInteger.valueOf(Big.toInt(weapon.damageRoll(this)));
 	}
 	
 	@Override
-	public int attackSkill( Char target ) {
-		return (int)((9 + Dungeon.depth) * weapon.accuracyFactor( this, target ));
+	public BigInteger attackSkill(Char target ) {
+		return BigInteger.valueOf(Big.toInt(((Big.dec((BigInteger.valueOf(9).add(Dungeon.escalatingDepth()))).multiply(Big.dec(weapon.accuracyFactor( this, target ))))).toBigInteger()));
 	}
 	
 	@Override
 	public float attackDelay() {
-		return super.attackDelay()*weapon.delayFactor( this );
+		float v = weapon == null ? 1.0f : weapon.delayFactor(this);
+		return super.attackDelay()* v;
 	}
 
 	@Override
@@ -110,8 +120,8 @@ public class Statue extends Mob {
 	}
 
 	@Override
-	public int drRoll() {
-		return super.drRoll() + Random.NormalIntRange(0, Dungeon.depth + weapon.defenseFactor(this));
+	public BigInteger drRoll() {
+		return BigInteger.valueOf(Big.toInt((super.drRoll().add(Big.normalRange(BigInteger.ZERO, Dungeon.escalatingDepth().add(weapon.defenseFactor(this)))))));
 	}
 	
 	@Override
@@ -126,7 +136,7 @@ public class Statue extends Mob {
 	}
 
 	@Override
-	public void damage( int dmg, Object src ) {
+	public void damage( BigInteger dmg, Object src ) {
 
 		if (state == PASSIVE) {
 			state = HUNTING;
@@ -136,9 +146,9 @@ public class Statue extends Mob {
 	}
 	
 	@Override
-	public int attackProc( Char enemy, int damage ) {
+	public BigInteger attackProc( Char enemy, BigInteger damage ) {
 		damage = super.attackProc( enemy, damage );
-		damage = weapon.proc( this, enemy, damage );
+		damage = BigInteger.valueOf(Big.toInt(weapon.proc( this, enemy, damage )));
 		if (!enemy.isAlive() && enemy == Dungeon.hero){
 			Dungeon.fail(this);
 			GLog.n( Messages.capitalize(Messages.get(Char.class, "kill", name())) );
@@ -148,18 +158,15 @@ public class Statue extends Mob {
 	
 	@Override
 	public void beckon( int cell ) {
-		if (state != PASSIVE){
-			super.beckon(cell);
-		}
+		// Do nothing
 	}
 	
 	@Override
 	public void die( Object cause ) {
-		//silently duplicated in this case, so don't drop original weapon
-		if (buff(Corrupting.CorruptingTracker.class) == null) {
-			weapon.identify(false);
-			Dungeon.level.drop(weapon, pos).sprite.drop();
-		}
+		if (weapon != null) {
+            weapon.identify(false);
+            Dungeon.level.drop(weapon, pos).sprite.drop();
+        }
 		super.die( cause );
 	}
 
@@ -212,12 +219,7 @@ public class Statue extends Mob {
 		} else {
 			statue = new Statue();
 		}
-
-		//calls to RNG vary based on statue type, which is influenced by rat skull
-		Random.pushGenerator(Random.Long());
-			statue.createWeapon(useDecks);
-		Random.popGenerator();
-
+		statue.createWeapon(useDecks);
 		return statue;
 	}
 	

@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -21,6 +24,10 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.actors.mobs;
 
+
+
+import com.shatteredpixel.shatteredpixeldungeon.utils.Big;
+import java.math.BigInteger;
 import com.shatteredpixel.shatteredpixeldungeon.Badges;
 import com.shatteredpixel.shatteredpixeldungeon.Challenges;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
@@ -35,6 +42,7 @@ import com.shatteredpixel.shatteredpixeldungeon.effects.FloatingText;
 import com.shatteredpixel.shatteredpixeldungeon.items.artifacts.DriedRose;
 import com.shatteredpixel.shatteredpixeldungeon.items.keys.WornKey;
 import com.shatteredpixel.shatteredpixeldungeon.items.quest.GooBlob;
+import com.shatteredpixel.shatteredpixeldungeon.items.treasurebags.GooTreasureBag;
 import com.shatteredpixel.shatteredpixeldungeon.mechanics.Ballistica;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
@@ -51,9 +59,9 @@ import com.watabou.utils.Random;
 public class Goo extends Mob {
 
 	{
-		HP = HT = Dungeon.isChallenged(Challenges.STRONGER_BOSSES) ? 120 : 100;
-		EXP = 10;
-		defenseSkill = 8;
+		HP = HT = Big.trunc((Big.dec((bossMaxHPMulti + 1)).multiply(Big.dec((Dungeon.isChallenged(Challenges.STRONGER_BOSSES) ? Dungeon.getCycleMultiplier(BigInteger.valueOf(120)) : Dungeon.getCycleMultiplier(BigInteger.valueOf(100)))))));
+		EXP = Dungeon.getCycleMultiplier(BigInteger.TEN);
+		defenseSkill = Dungeon.getCycleMultiplier(BigInteger.valueOf(8));
 		spriteClass = GooSprite.class;
 
 		properties.add(Property.BOSS);
@@ -65,37 +73,38 @@ public class Goo extends Mob {
 	private int healInc = 1;
 
 	@Override
-	public int damageRoll() {
-		int min = 1;
-		int max = (HP*2 <= HT) ? 12 : 8;
+	public BigInteger damageRoll() {
+		BigInteger min = Dungeon.getCycleMultiplier(BigInteger.ONE);
+
+		BigInteger max = ((HP.multiply(BigInteger.valueOf(2)).compareTo(HT) <= 0)) ? Dungeon.getCycleMultiplier(BigInteger.valueOf(12)) : Dungeon.getCycleMultiplier(BigInteger.valueOf(18));
 		if (pumpedUp > 0) {
 			pumpedUp = 0;
 			if (enemy == Dungeon.hero) {
 				Statistics.qualifiedForBossChallengeBadge = false;
 				Statistics.bossScores[0] -= 100;
 			}
-			return Random.NormalIntRange( min*3, max*3 );
+			return Dungeon.NormalLongRange( min.multiply(BigInteger.valueOf(3)), max.multiply(BigInteger.valueOf(3)) );
 		} else {
-			return Random.NormalIntRange( min, max );
+			return Big.normalRange(min, max);
 		}
 	}
 
 	@Override
-	public int attackSkill( Char target ) {
-		int attack = 10;
-		if (HP*2 <= HT) attack = 15;
-		if (pumpedUp > 0) attack *= 2;
+	public BigInteger attackSkill(Char target ) {
+		BigInteger attack = Dungeon.getCycleMultiplier(BigInteger.TEN);
+		if ((HP.multiply(BigInteger.valueOf(2)).compareTo(HT) <= 0)) attack = Dungeon.getCycleMultiplier(BigInteger.valueOf(15));
+		if (pumpedUp > 0) attack = attack.multiply(BigInteger.valueOf(2));
 		return attack;
 	}
 
 	@Override
-	public int defenseSkill(Char enemy) {
-		return (int)(super.defenseSkill(enemy) * ((HP*2 <= HT)? 1.5 : 1));
+	public BigInteger defenseSkill(Char enemy) {
+		return BigInteger.valueOf(Big.toInt(((Big.dec(super.defenseSkill(enemy)).multiply(Big.dec((((HP.multiply(BigInteger.valueOf(2)).compareTo(HT) <= 0))? 1.5 : 1))))).toBigInteger()));
 	}
 
 	@Override
-	public int drRoll() {
-		return super.drRoll() + Random.NormalIntRange(0, 2);
+	public BigInteger cycledDrRoll() {
+		return Dungeon.NormalLongRange(Dungeon.getCycleMultiplier(BigInteger.ZERO), Dungeon.getCycleMultiplier(BigInteger.valueOf(2)));
 	}
 
 	@Override
@@ -106,8 +115,8 @@ public class Goo extends Mob {
 			sprite.idle();
 		}
 
-		if (!flying && Dungeon.level.water[pos] && HP < HT) {
-			HP += healInc;
+		if (!flying && Dungeon.level.water[pos] && (HP.compareTo(HT) < 0)) {
+			HP = HP.add(BigInteger.valueOf(healInc));
 			Statistics.qualifiedForBossChallengeBadge = false;
 
 			LockedFloor lock = Dungeon.hero.buff(LockedFloor.class);
@@ -122,10 +131,10 @@ public class Goo extends Mob {
 			if (Dungeon.isChallenged(Challenges.STRONGER_BOSSES) && healInc < 3) {
 				healInc++;
 			}
-			if (HP*2 > HT) {
+			if ((HP.multiply(BigInteger.valueOf(2)).compareTo(HT) > 0)) {
 				BossHealthBar.bleed(false);
 				((GooSprite)sprite).spray(false);
-				HP = Math.min(HP, HT);
+				HP = HP.min(HT);
 			}
 		} else {
 			healInc = 1;
@@ -152,7 +161,7 @@ public class Goo extends Mob {
 	}
 
 	@Override
-	public int attackProc( Char enemy, int damage ) {
+	public BigInteger attackProc( Char enemy, BigInteger damage ) {
 		damage = super.attackProc( enemy, damage );
 		if (Random.Int( 3 ) == 0) {
 			Buff.affect( enemy, Ooze.class ).set( Ooze.DURATION );
@@ -184,7 +193,7 @@ public class Goo extends Mob {
 			spend( attackDelay() );
 
 			return true;
-		} else if (pumpedUp >= 2 || Random.Int( (HP*2 <= HT) ? 2 : 5 ) > 0) {
+		} else if (pumpedUp >= 2 || Random.Int( ((HP.multiply(BigInteger.valueOf(2)).compareTo(HT) <= 0)) ? 2 : 5 ) > 0) {
 
 			boolean visible = Dungeon.level.heroFOV[pos];
 
@@ -259,14 +268,15 @@ public class Goo extends Mob {
 	}
 
 	@Override
-	public void damage(int dmg, Object src) {
+	public void damage(BigInteger dmg, Object src) {
+		if (!isAlive()) return;
 		if (!BossHealthBar.isAssigned()){
 			BossHealthBar.assignBoss( this );
 			Dungeon.level.seal();
 		}
-		boolean bleeding = (HP*2 <= HT);
+		boolean bleeding = ((HP.multiply(BigInteger.valueOf(2)).compareTo(HT) <= 0));
 		super.damage(dmg, src);
-		if ((HP*2 <= HT) && !bleeding){
+		if (((HP.multiply(BigInteger.valueOf(2)).compareTo(HT) <= 0)) && !bleeding){
 			BossHealthBar.bleed(true);
 			sprite.showStatus(CharSprite.WARNING, Messages.get(this, "enraged"));
 			((GooSprite)sprite).spray(true);
@@ -274,8 +284,8 @@ public class Goo extends Mob {
 		}
 		LockedFloor lock = Dungeon.hero.buff(LockedFloor.class);
 		if (lock != null && !isImmune(src.getClass()) && !isInvulnerable(src.getClass())){
-			if (Dungeon.isChallenged(Challenges.STRONGER_BOSSES))   lock.addTime(dmg);
-			else                                                    lock.addTime(dmg*1.5f);
+			if (Dungeon.isChallenged(Challenges.STRONGER_BOSSES))   lock.addTime(dmg.floatValue());
+			else                                                    lock.addTime(Big.dec(dmg).multiply(Big.dec(1.5f)).floatValue());
 		}
 	}
 
@@ -288,23 +298,26 @@ public class Goo extends Mob {
 		
 		GameScene.bossSlain();
 		Dungeon.level.drop( new WornKey( Dungeon.depth ), pos ).sprite.drop();
-		
-		//60% chance of 2 blobs, 30% chance of 3, 10% chance for 4. Average of 2.5
-		int blobs = Random.chances(new float[]{0, 0, 6, 3, 1});
-		for (int i = 0; i < blobs; i++){
-			int ofs;
-			do {
-				ofs = PathFinder.NEIGHBOURS8[Random.Int(8)];
-			} while (!Dungeon.level.passable[pos + ofs]);
-			Dungeon.level.drop( new GooBlob(), pos + ofs ).sprite.drop( pos );
-		}
+
+		if (!Badges.isObtainedLocally(Badges.Badge.BOSS_SLAIN_1)) {
+            //60% chance of 2 blobs, 30% chance of 3, 10% chance for 4. Average of 2.5
+            int blobs = Dungeon.chances(new float[]{0, 0, 6, 3, 1});
+            for (int i = 0; i < blobs; i++) {
+                int ofs;
+                do {
+                    ofs = PathFinder.NEIGHBOURS8[Random.Int(8)];
+                } while (!Dungeon.level.passable[pos + ofs]);
+                Dungeon.level.drop(new GooBlob(), pos + ofs).sprite.drop(pos);
+            }
+        } else {
+            Dungeon.level.drop(new GooTreasureBag(), pos).sprite.drop(pos);
+        }
 		
 		Badges.validateBossSlain();
 		if (Statistics.qualifiedForBossChallengeBadge){
 			Badges.validateBossChallengeCompleted();
 		}
 		Statistics.bossScores[0] += 1000;
-		
 		yell( Messages.get(this, "defeated") );
 	}
 	
@@ -342,7 +355,7 @@ public class Goo extends Mob {
 
 		pumpedUp = bundle.getInt( PUMPEDUP );
 		if (state != SLEEPING) BossHealthBar.assignBoss(this);
-		if ((HP*2 <= HT)) BossHealthBar.bleed(true);
+		if (((HP.multiply(BigInteger.valueOf(2)).compareTo(HT) <= 0))) BossHealthBar.bleed(true);
 
 		healInc = bundle.getInt(HEALINC);
 	}

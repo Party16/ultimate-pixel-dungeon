@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -21,6 +24,10 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.actors.mobs;
 
+
+
+import com.shatteredpixel.shatteredpixeldungeon.utils.Big;
+import java.math.BigInteger;
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Badges;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
@@ -38,19 +45,20 @@ import com.shatteredpixel.shatteredpixeldungeon.sprites.CharSprite;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.WarlockSprite;
 import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
 import com.watabou.noosa.audio.Sample;
+import com.watabou.utils.Callback;
 import com.watabou.utils.Random;
 
-public class Warlock extends Mob {
+public class Warlock extends Mob implements Callback {
 	
 	private static final float TIME_TO_ZAP	= 1f;
 	
 	{
 		spriteClass = WarlockSprite.class;
 		
-		HP = HT = 70;
-		defenseSkill = 18;
+		HP = HT = Dungeon.getCycleMultiplier(BigInteger.valueOf(70));
+		defenseSkill = Dungeon.getCycleMultiplier(BigInteger.valueOf(18));
 		
-		EXP = 11;
+		EXP = Dungeon.getCycleMultiplier(BigInteger.valueOf(11));
 		maxLvl = 21;
 		
 		loot = Generator.Category.POTION;
@@ -60,18 +68,18 @@ public class Warlock extends Mob {
 	}
 	
 	@Override
-	public int damageRoll() {
-		return Random.NormalIntRange( 12, 18 );
+	public BigInteger damageRoll() {
+		return Big.normalRange(Dungeon.getCycleMultiplier(BigInteger.valueOf(12)), Dungeon.getCycleMultiplier(BigInteger.valueOf(18)));
 	}
 	
 	@Override
-	public int attackSkill( Char target ) {
-		return 25;
+	public BigInteger attackSkill(Char target ) {
+		return Dungeon.getCycleMultiplier(BigInteger.valueOf(25));
 	}
 	
 	@Override
-	public int drRoll() {
-		return super.drRoll() + Random.NormalIntRange(0, 8);
+	public BigInteger cycledDrRoll() {
+		return Dungeon.NormalLongRange(Dungeon.getCycleMultiplier(BigInteger.ZERO), Dungeon.getCycleMultiplier(BigInteger.valueOf(8)));
 	}
 	
 	@Override
@@ -114,9 +122,9 @@ public class Warlock extends Mob {
 				Sample.INSTANCE.play( Assets.Sounds.DEGRADE );
 			}
 			
-			int dmg = Random.NormalIntRange( 12, 18 );
-			dmg = Math.round(dmg * AscensionChallenge.statModifier(this));
-
+			BigInteger dmg = BigInteger.valueOf(Random.NormalIntRange( 12, 18 ));
+			dmg = Dungeon.getCycleMultiplier(dmg);
+			dmg = Big.round(Big.dec(dmg).multiply(Big.dec(AscensionChallenge.statModifier(this))));
 			enemy.damage( dmg, new DarkBolt() );
 			
 			if (enemy == Dungeon.hero && !enemy.isAlive()) {
@@ -131,6 +139,11 @@ public class Warlock extends Mob {
 	
 	public void onZapComplete() {
 		zap();
+		next();
+	}
+	
+	@Override
+	public void call() {
 		next();
 	}
 

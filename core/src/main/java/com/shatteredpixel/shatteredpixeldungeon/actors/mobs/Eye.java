@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -21,6 +24,10 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.actors.mobs;
 
+
+
+import com.shatteredpixel.shatteredpixeldungeon.utils.Big;
+import java.math.BigInteger;
 import com.shatteredpixel.shatteredpixeldungeon.Badges;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
@@ -46,15 +53,19 @@ import com.watabou.utils.PathFinder;
 import com.watabou.utils.Random;
 
 public class Eye extends Mob {
-	
+
+	public static BigInteger experience(){
+		return Dungeon.getCycleMultiplier(BigInteger.valueOf(13));
+	}
+
 	{
 		spriteClass = EyeSprite.class;
 		
-		HP = HT = 100;
-		defenseSkill = 20;
+		HP = HT = Dungeon.getCycleMultiplier(BigInteger.valueOf(100));
+		defenseSkill = Dungeon.getCycleMultiplier(BigInteger.valueOf(20));
 		viewDistance = Light.DISTANCE;
 		
-		EXP = 13;
+		EXP = experience();
 		maxLvl = 26;
 		
 		flying = true;
@@ -68,18 +79,18 @@ public class Eye extends Mob {
 	}
 
 	@Override
-	public int damageRoll() {
-		return Random.NormalIntRange(20, 30);
+	public BigInteger damageRoll() {
+		return Dungeon.NormalLongRange(Dungeon.getCycleMultiplier(BigInteger.valueOf(20)), Dungeon.getCycleMultiplier(BigInteger.valueOf(30)));
 	}
 
 	@Override
-	public int attackSkill( Char target ) {
-		return 30;
+	public BigInteger attackSkill(Char target ) {
+		return Dungeon.getCycleMultiplier(BigInteger.valueOf(30));
 	}
 	
 	@Override
-	public int drRoll() {
-		return super.drRoll() + Random.NormalIntRange(0, 10);
+	public BigInteger cycledDrRoll() {
+		return Dungeon.NormalLongRange(Dungeon.getCycleMultiplier(BigInteger.ZERO), Dungeon.getCycleMultiplier(BigInteger.TEN));
 	}
 	
 	private Ballistica beam;
@@ -150,8 +161,8 @@ public class Eye extends Mob {
 	}
 
 	@Override
-	public void damage(int dmg, Object src) {
-		if (beamCharged) dmg /= 4;
+	public void damage(BigInteger dmg, Object src) {
+		if (beamCharged) dmg = dmg.divide(BigInteger.valueOf(4));
 		super.damage(dmg, src);
 	}
 
@@ -160,7 +171,7 @@ public class Eye extends Mob {
 		flying = false;
 		super.die(cause);
 	}
-	
+
 	//used so resistances can differentiate between melee and magical attacks
 	public static class DeathGaze{}
 
@@ -190,10 +201,10 @@ public class Eye extends Mob {
 			}
 
 			if (hit( this, ch, true )) {
-				int dmg = Random.NormalIntRange( 30, 50 );
-				dmg = Math.round(dmg * AscensionChallenge.statModifier(this));
-
-				ch.damage( dmg, new DeathGaze() );
+                BigInteger dmg = Dungeon.NormalLongRange(BigInteger.valueOf(30), BigInteger.valueOf(50));
+				dmg = Dungeon.getCycleMultiplier(dmg);
+				dmg = Big.round(Big.dec(dmg).multiply(Big.dec(AscensionChallenge.statModifier(this))));
+                ch.damage(dmg, new DeathGaze() );
 
 				if (Dungeon.level.heroFOV[pos]) {
 					ch.sprite.flash();

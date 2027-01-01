@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -21,6 +24,10 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.actors.mobs;
 
+
+
+import com.shatteredpixel.shatteredpixeldungeon.utils.Big;
+import java.math.BigInteger;
 import com.shatteredpixel.shatteredpixeldungeon.Badges;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
@@ -37,17 +44,17 @@ import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
 import com.watabou.utils.Callback;
 import com.watabou.utils.Random;
 
-public class DM100 extends Mob {
+public class DM100 extends Mob implements Callback {
 
 	private static final float TIME_TO_ZAP	= 1f;
 	
 	{
 		spriteClass = DM100Sprite.class;
 		
-		HP = HT = 20;
-		defenseSkill = 8;
+		HP = HT = Dungeon.getCycleMultiplier(BigInteger.valueOf(20));
+		defenseSkill = Dungeon.getCycleMultiplier(BigInteger.valueOf(8));
 		
-		EXP = 6;
+		EXP = Dungeon.getCycleMultiplier(BigInteger.valueOf(6));
 		maxLvl = 13;
 		
 		loot = Generator.Category.SCROLL;
@@ -58,18 +65,18 @@ public class DM100 extends Mob {
 	}
 	
 	@Override
-	public int damageRoll() {
-		return Random.NormalIntRange( 2, 8 );
+	public BigInteger damageRoll() {
+		return Big.normalRange(Dungeon.getCycleMultiplier(BigInteger.valueOf(2)), Dungeon.getCycleMultiplier(BigInteger.valueOf(8)));
 	}
 	
 	@Override
-	public int attackSkill( Char target ) {
-		return 11;
+	public BigInteger attackSkill(Char target ) {
+		return Dungeon.getCycleMultiplier(BigInteger.valueOf(11));
 	}
 	
 	@Override
-	public int drRoll() {
-		return super.drRoll() + Random.NormalIntRange(0, 4);
+	public BigInteger cycledDrRoll() {
+		return Dungeon.NormalLongRange(Dungeon.getCycleMultiplier(BigInteger.ZERO), Dungeon.getCycleMultiplier(BigInteger.valueOf(4)));
 	}
 
 	@Override
@@ -90,13 +97,13 @@ public class DM100 extends Mob {
 			return super.doAttack( enemy );
 			
 		} else {
-			
+
 			spend( TIME_TO_ZAP );
 
 			Invisibility.dispel(this);
 			if (hit( this, enemy, true )) {
-				int dmg = Random.NormalIntRange(3, 10);
-				dmg = Math.round(dmg * AscensionChallenge.statModifier(this));
+				BigInteger dmg = BigInteger.valueOf(Random.NormalIntRange(3, 10));
+				dmg = Big.round(Big.dec(Dungeon.getCycleMultiplier(dmg)).multiply(Big.dec(AscensionChallenge.statModifier(this))));
 				enemy.damage( dmg, new LightningBolt() );
 
 				if (enemy.sprite.visible) {
@@ -125,6 +132,11 @@ public class DM100 extends Mob {
 				return true;
 			}
 		}
+	}
+	
+	@Override
+	public void call() {
+		next();
 	}
 	
 }

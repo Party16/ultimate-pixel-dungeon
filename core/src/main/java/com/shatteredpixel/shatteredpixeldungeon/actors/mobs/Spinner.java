@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -21,6 +24,10 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.actors.mobs;
 
+
+
+import com.shatteredpixel.shatteredpixeldungeon.utils.Big;
+import java.math.BigInteger;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.blobs.Blob;
@@ -43,13 +50,13 @@ public class Spinner extends Mob {
 	{
 		spriteClass = SpinnerSprite.class;
 
-		HP = HT = 50;
-		defenseSkill = 17;
+		HP = HT = Dungeon.getCycleMultiplier(BigInteger.valueOf(50));
+		defenseSkill = Dungeon.getCycleMultiplier(BigInteger.valueOf(17));
 
-		EXP = 9;
+		EXP = Dungeon.getCycleMultiplier(BigInteger.valueOf(9));
 		maxLvl = 17;
 
-		loot = MysteryMeat.class;
+		loot = new MysteryMeat();
 		lootChance = 0.125f;
 
 		HUNTING = new Hunting();
@@ -57,18 +64,18 @@ public class Spinner extends Mob {
 	}
 
 	@Override
-	public int damageRoll() {
-		return Random.NormalIntRange(10, 20);
+	public BigInteger damageRoll() {
+		return Dungeon.NormalLongRange(Dungeon.getCycleMultiplier(BigInteger.TEN), Dungeon.getCycleMultiplier(BigInteger.valueOf(20)));
 	}
 
 	@Override
-	public int attackSkill(Char target) {
-		return 22;
+	public BigInteger attackSkill(Char target) {
+		return Dungeon.getCycleMultiplier(BigInteger.valueOf(22));
 	}
 
 	@Override
-	public int drRoll() {
-		return super.drRoll() + Random.NormalIntRange(0, 6);
+	public BigInteger cycledDrRoll() {
+		return Dungeon.NormalLongRange(Dungeon.getCycleMultiplier(BigInteger.ZERO), Dungeon.getCycleMultiplier(BigInteger.valueOf(6)));
 	}
 
 	private int webCoolDown = 0;
@@ -112,19 +119,18 @@ public class Spinner extends Mob {
 			}
 			shotWebVisually = false;
 		}
-		
+
 		return result;
 	}
 
 	@Override
-	public int attackProc(Char enemy, int damage) {
+	public BigInteger attackProc(Char enemy, BigInteger damage) {
 		damage = super.attackProc( enemy, damage );
 		if (Random.Int(2) == 0) {
-			//15 or 18 total dmg
-			int duration = Random.IntRange(8, 9);
+			BigInteger duration = BigInteger.valueOf(Random.IntRange(7, 8));
 			//we only use half the ascension modifier here as total poison dmg doesn't scale linearly
-			duration = Math.round(duration * (AscensionChallenge.statModifier(this)/2f + 0.5f));
-			Buff.affect(enemy, Poison.class).set(duration);
+			duration = Big.round(Big.dec(duration).multiply(Big.dec((AscensionChallenge.statModifier(this)/2f + 0.5f))));
+			Buff.affect(enemy, Poison.class).set(duration.doubleValue());
 			webCoolDown = 0;
 			state = FLEEING;
 		}
@@ -143,7 +149,7 @@ public class Spinner extends Mob {
 		if (state != FLEEING && enemy.pos == lastEnemyPos && canAttack(enemy)){
 			return -1;
 		}
-		
+
 		Ballistica b;
 		//aims web in direction enemy is moving, or between self and enemy if they aren't moving
 		if (lastEnemyPos == enemy.pos){
@@ -169,7 +175,7 @@ public class Spinner extends Mob {
 
 		//ensure we aren't shooting the web through walls
 		int projectilePos = new Ballistica( pos, webPos, Ballistica.STOP_TARGET | Ballistica.STOP_SOLID).collisionPos;
-		
+
 		if (webPos != enemy.pos && projectilePos == webPos && Dungeon.level.passable[webPos]){
 			return webPos;
 		} else {
@@ -206,7 +212,7 @@ public class Spinner extends Mob {
 	}
 
 	protected void applyWebToCell(int cell){
-		GameScene.add(Blob.seed(cell, 20, Web.class));
+		GameScene.add(Blob.seed(cell, BigInteger.valueOf(20), Web.class));
 	}
 	
 	private int left(int direction){

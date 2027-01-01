@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -21,6 +24,8 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.actors.mobs;
 
+
+import java.math.BigInteger;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.Statistics;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
@@ -32,17 +37,16 @@ import com.shatteredpixel.shatteredpixeldungeon.plants.Rotberry;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.RotHeartSprite;
 import com.watabou.utils.PathFinder;
-import com.watabou.utils.Random;
 
 public class RotHeart extends Mob {
 
 	{
 		spriteClass = RotHeartSprite.class;
 
-		HP = HT = 80;
-		defenseSkill = 0;
+		HP = HT = Dungeon.getCycleMultiplier(BigInteger.valueOf(80));
+		defenseSkill = BigInteger.ZERO;
 
-		EXP = 4;
+		EXP = Dungeon.getCycleMultiplier(BigInteger.valueOf(4));
 
 		state = PASSIVE;
 
@@ -58,7 +62,7 @@ public class RotHeart extends Mob {
 	}
 
 	@Override
-	public void damage(int dmg, Object src) {
+	public void damage(BigInteger dmg, Object src) {
 		//TODO: when effect properties are done, change this to FIRE
 		if (src instanceof Burning) {
 			destroy();
@@ -69,7 +73,7 @@ public class RotHeart extends Mob {
 	}
 
 	@Override
-	public int defenseProc(Char enemy, int damage) {
+	public BigInteger defenseProc(Char enemy, BigInteger damage) {
 		//rot heart spreads less gas in enclosed spaces
 		int openNearby = 0;
 		for (int i : PathFinder.NEIGHBOURS8){
@@ -78,7 +82,7 @@ public class RotHeart extends Mob {
 			}
 		}
 
-		GameScene.add(Blob.seed(pos, 5 + 3*openNearby, ToxicGas.class));
+		GameScene.add(Blob.seed(pos, BigInteger.valueOf(5 + 3*openNearby), ToxicGas.class));
 
 		return super.defenseProc(enemy, damage);
 	}
@@ -109,8 +113,8 @@ public class RotHeart extends Mob {
 	public void die(Object cause) {
 		super.die(cause);
 		Dungeon.level.drop( new Rotberry.Seed(), pos ).sprite.drop();
-		//assign score here as player may choose to keep the rotberry seed
-		Statistics.questScores[1] += 2000;
+        //assign score here as player may choose to keep the rotberry seed
+        Statistics.questScores[1] += 2000;
 	}
 
 	@Override
@@ -119,18 +123,18 @@ public class RotHeart extends Mob {
 	}
 
 	@Override
-	public int damageRoll() {
-		return 0;
+	public BigInteger damageRoll() {
+		return BigInteger.ZERO;
 	}
 
 	@Override
-	public int attackSkill( Char target ) {
-		return 0;
+	public BigInteger attackSkill(Char target ) {
+		return BigInteger.ZERO;
 	}
 
 	@Override
-	public int drRoll() {
-		return super.drRoll() + Random.NormalIntRange(0, 5);
+	public BigInteger cycledDrRoll() {
+		return Dungeon.NormalLongRange(Dungeon.getCycleMultiplier(BigInteger.ZERO), Dungeon.getCycleMultiplier(BigInteger.valueOf(5)));
 	}
 	
 	{

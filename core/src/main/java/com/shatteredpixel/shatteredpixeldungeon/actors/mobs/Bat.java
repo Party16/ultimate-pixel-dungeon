@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -21,6 +24,8 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.actors.mobs;
 
+
+import java.math.BigInteger;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.effects.FloatingText;
@@ -28,55 +33,54 @@ import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfHealing;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.BatSprite;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.CharSprite;
-import com.watabou.utils.Random;
 
 public class Bat extends Mob {
 
 	{
 		spriteClass = BatSprite.class;
 		
-		HP = HT = 30;
-		defenseSkill = 15;
+		HP = HT = Dungeon.getCycleMultiplier(BigInteger.valueOf(30));
+		defenseSkill = Dungeon.getCycleMultiplier(BigInteger.valueOf(15));
 		baseSpeed = 2f;
 		
-		EXP = 7;
+		EXP = Dungeon.getCycleMultiplier(BigInteger.valueOf(7));
 		maxLvl = 15;
 		
 		flying = true;
 		
-		loot = PotionOfHealing.class;
+		loot = new PotionOfHealing();
 		lootChance = 0.1667f; //by default, see lootChance()
 	}
 	
 	@Override
-	public int damageRoll() {
-		return Random.NormalIntRange( 5, 18 );
+	public BigInteger damageRoll() {
+		return Dungeon.getCycleMultiplier(Dungeon.NormalLongRange( BigInteger.valueOf(5), BigInteger.valueOf(18) ));
 	}
 	
 	@Override
-	public int attackSkill( Char target ) {
-		return 16;
+	public BigInteger attackSkill(Char target ) {
+        return Dungeon.getCycleMultiplier(BigInteger.valueOf(16));
 	}
 	
 	@Override
-	public int drRoll() {
-		return super.drRoll() + Random.NormalIntRange(0, 4);
+	public BigInteger cycledDrRoll() {
+        return Dungeon.getCycleMultiplier(Dungeon.NormalLongRange(BigInteger.ZERO,BigInteger.valueOf(4)));
 	}
 
-	@Override
-	public void die(Object cause) {
-		flying = false;
-		super.die(cause);
-	}
+    @Override
+    public void die(Object cause) {
+        flying = false;
+        super.die(cause);
+    }
 
 	@Override
-	public int attackProc( Char enemy, int damage ) {
+	public BigInteger attackProc( Char enemy, BigInteger damage ) {
 		damage = super.attackProc( enemy, damage );
-		int reg = Math.min( damage - 4, HT - HP );
+		BigInteger reg = damage.subtract(BigInteger.valueOf(4)).subtract(BigInteger.valueOf(Dungeon.cycle * 60L)).min(HT.subtract(HP));
 		
-		if (reg > 0) {
-			HP += reg;
-			sprite.showStatusWithIcon(CharSprite.POSITIVE, Integer.toString(reg), FloatingText.HEALING);
+		if ((reg.compareTo(BigInteger.ZERO) > 0)) {
+			HP = HP.add(reg);
+			sprite.showStatusWithIcon(CharSprite.POSITIVE, reg.toString(), FloatingText.HEALING);
 		}
 		
 		return damage;

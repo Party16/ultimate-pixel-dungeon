@@ -3,7 +3,7 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -22,6 +22,10 @@
 package com.shatteredpixel.shatteredpixeldungeon.actors.mobs;
 
 
+
+
+import com.shatteredpixel.shatteredpixeldungeon.utils.Big;
+import java.math.BigInteger;
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Badges;
 import com.shatteredpixel.shatteredpixeldungeon.Challenges;
@@ -31,11 +35,9 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Barrier;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
-import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Degrade;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Doom;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.LifeLink;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.LockedFloor;
-import com.shatteredpixel.shatteredpixeldungeon.actors.hero.spells.ClericSpell;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.Sheep;
 import com.shatteredpixel.shatteredpixeldungeon.effects.Beam;
 import com.shatteredpixel.shatteredpixeldungeon.effects.CellEmitter;
@@ -52,6 +54,7 @@ import com.shatteredpixel.shatteredpixeldungeon.items.artifacts.DriedRose;
 import com.shatteredpixel.shatteredpixeldungeon.items.artifacts.LloydsBeacon;
 import com.shatteredpixel.shatteredpixeldungeon.items.rings.RingOfForce;
 import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfTeleportation;
+import com.shatteredpixel.shatteredpixeldungeon.items.treasurebags.DKTreasureBag;
 import com.shatteredpixel.shatteredpixeldungeon.items.wands.Wand;
 import com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfLightning;
 import com.shatteredpixel.shatteredpixeldungeon.journal.Bestiary;
@@ -82,27 +85,31 @@ public class DwarfKing extends Mob {
 	{
 		spriteClass = KingSprite.class;
 
-		HP = HT = Dungeon.isChallenged(Challenges.STRONGER_BOSSES) ? 450 : 300;
-		EXP = 40;
-		defenseSkill = 22;
+		HP = HT = Dungeon.getCycleMultiplier(BigInteger.valueOf(75)).multiply(BigInteger.valueOf(theSubjectConstant()));
+		EXP = Dungeon.getCycleMultiplier(BigInteger.valueOf(40));
+		defenseSkill = Dungeon.getCycleMultiplier(BigInteger.valueOf(22));
 
 		properties.add(Property.BOSS);
 		properties.add(Property.UNDEAD);
 	}
 
-	@Override
-	public int damageRoll() {
-		return Random.NormalIntRange( 15, 25 );
+	private int theSubjectConstant(){
+		return (int) ((bossMaxHPMulti + 1) * (Dungeon.isChallenged(Challenges.STRONGER_BOSSES) ? 18 : 12));
 	}
 
 	@Override
-	public int attackSkill( Char target ) {
-		return 26;
+	public BigInteger damageRoll() {
+		return Dungeon.NormalLongRange( Dungeon.getCycleMultiplier(BigInteger.valueOf(15)), Dungeon.getCycleMultiplier(BigInteger.valueOf(25)) );
 	}
 
 	@Override
-	public int drRoll() {
-		return super.drRoll() + Random.NormalIntRange(0, 10);
+	public BigInteger attackSkill(Char target ) {
+		return Dungeon.getCycleMultiplier(BigInteger.valueOf(26));
+	}
+
+	@Override
+	public BigInteger cycledDrRoll() {
+		return Dungeon.NormalLongRange(Dungeon.getCycleMultiplier(BigInteger.ZERO), Dungeon.getCycleMultiplier(BigInteger.TEN));
 	}
 
 	private int phase = 1;
@@ -110,11 +117,8 @@ public class DwarfKing extends Mob {
 
 	private float summonCooldown = 0;
 	private float abilityCooldown = 0;
-	private static final int MIN_COOLDOWN = Dungeon.isChallenged(Challenges.STRONGER_BOSSES) ? 8 : 10;
-	private static final int MAX_COOLDOWN = Dungeon.isChallenged(Challenges.STRONGER_BOSSES) ? 10 : 14;
-
-	public static final int SECOND_PHASE_SUMMONS = 12;
-	public static final int SECOND_SUMMONS_CHAL  = 18;
+	private final int MIN_COOLDOWN = Dungeon.isChallenged(Challenges.STRONGER_BOSSES) ? 8 : 10;
+	private final int MAX_COOLDOWN = Dungeon.isChallenged(Challenges.STRONGER_BOSSES) ? 10 : 14;
 
 	private int lastAbility = 0;
 	private static final int NONE = 0;
@@ -159,7 +163,6 @@ public class DwarfKing extends Mob {
 			throwItems();
 		}
 
-		//first phase, summons + abilities with minions
 		if (phase == 1) {
 
 			if (summonCooldown <= 0 && summonSubject(Dungeon.isChallenged(Challenges.STRONGER_BOSSES) ? 2 : 3)){
@@ -202,124 +205,101 @@ public class DwarfKing extends Mob {
 				abilityCooldown--;
 			}
 
-		//fight is between heroes and summons in 2nd phase, so we return at the end of this block
-		} else if (phase == 2) {
+		} else if (phase == 2){
 
-			boolean isChallenged = Dungeon.isChallenged(Challenges.STRONGER_BOSSES);
-			int totalSummons = isChallenged ? SECOND_SUMMONS_CHAL : SECOND_PHASE_SUMMONS;
-
-			//first round of summons, just ghouls
-			if (summonsMade < totalSummons/3){
-				if (summonsMade == 0) {
-					sprite.centerEmitter().start(Speck.factory(Speck.SCREAM), 0.4f, 2);
-					Sample.INSTANCE.play(Assets.Sounds.CHALLENGE);
-					yell(Messages.get(this, "wave_1"));
-				}
-				summonSubject(3, DKGhoul.class);
-				summonsMade++;
-				//chal version spawns 3x2 ghouls instead of 4x1
-				if (isChallenged){
-					summonSubject(3, DKGhoul.class);
-					summonsMade++;
-				}
-				spend(3 * TICK);
-
-			//second round, faster summons, but still mostly ghouls
-			} else if (shielding() <= 2*HT/3 && summonsMade < 2*totalSummons/3){
-				if (summonsMade == totalSummons/3) {
-					sprite.centerEmitter().start(Speck.factory(Speck.SCREAM), 0.4f, 2);
-					Sample.INSTANCE.play(Assets.Sounds.CHALLENGE);
-					yell(Messages.get(this, "wave_2"));
-				}
-
-				//non-chal summons 3 ghouls then a warlock or monk over 4 quick sets
-				if (!isChallenged){
-					if (summonsMade == (2*totalSummons/3) - 1) {
-						summonSubject(3, Random.Int(2) == 0 ? DKMonk.class : DKWarlock.class);
-					} else {
-						summonSubject(3, DKGhoul.class);
+			if (Dungeon.isChallenged(Challenges.STRONGER_BOSSES)){
+				//challenge logic
+				if (summonsMade < 6){
+					if (summonsMade == 0) {
+						sprite.centerEmitter().start(Speck.factory(Speck.SCREAM), 0.4f, 2);
+						Sample.INSTANCE.play(Assets.Sounds.CHALLENGE);
+						yell(Messages.get(this, "wave_1"));
 					}
-					summonsMade++;
-					spend(TICK);
-
-				//chal version is much more aggressive, two sets of 2x ghouls and a monk then warlock
-				//longer delay though
-				} else {
 					summonSubject(3, DKGhoul.class);
 					summonSubject(3, DKGhoul.class);
-					//first monk, then warlock
-					if (summonsMade == totalSummons/3) {
+					spend(3 * TICK);
+					summonsMade += 2;
+					return true;
+				} else if ((shielding().compareTo((HT.subtract((HT.divide(BigInteger.valueOf(theSubjectConstant()))).multiply(BigInteger.valueOf(6))))) <= 0) && summonsMade < 12){
+					if (summonsMade == 6) {
+						sprite.centerEmitter().start(Speck.factory(Speck.SCREAM), 0.4f, 2);
+						Sample.INSTANCE.play(Assets.Sounds.CHALLENGE);
+						yell(Messages.get(this, "wave_2"));
+					}
+					summonSubject(3, DKGhoul.class);
+					summonSubject(3, DKGhoul.class);
+					if (summonsMade == 6) {
 						summonSubject(3, DKMonk.class);
 					} else {
 						summonSubject(3, DKWarlock.class);
 					}
 					summonsMade += 3;
 					spend(3*TICK);
+					return true;
+				} else if ((shielding().compareTo((HT.subtract((HT.divide(BigInteger.valueOf(theSubjectConstant()))).multiply(BigInteger.valueOf(12))))) <= 0) && summonsMade < 18) {
+					if (summonsMade == 12) {
+						sprite.centerEmitter().start(Speck.factory(Speck.SCREAM), 0.4f, 2);
+						Sample.INSTANCE.play(Assets.Sounds.CHALLENGE);
+						yell(Messages.get(this, "wave_3"));
+						summonSubject(3, DKWarlock.class);
+						summonSubject(3, DKMonk.class);
+						summonSubject(3, DKGhoul.class);
+						summonSubject(3, DKGhoul.class);
+						summonsMade += 4;
+						spend(3*TICK);
+					} else {
+						summonSubject(3, DKGolem.class);
+						summonSubject(3, DKGolem.class);
+						summonsMade += 2;
+						spend(TICK);
+					}
+					return true;
+				} else {
+					spend(TICK);
+					return true;
 				}
-
-			//third and final round, strongest and fastest
-			} else if (shielding() <= HT/3 && summonsMade < totalSummons){
-				if (summonsMade == 2*totalSummons/3) {
+			} else {
+				//non-challenge logic
+				if (summonsMade < 4) {
+					if (summonsMade == 0) {
+						sprite.centerEmitter().start(Speck.factory(Speck.SCREAM), 0.4f, 2);
+						Sample.INSTANCE.play(Assets.Sounds.CHALLENGE);
+						yell(Messages.get(this, "wave_1"));
+					}
+					summonSubject(3, DKGhoul.class);
+					spend(3 * TICK);
+					summonsMade++;
+					return true;
+				} else if ((shielding().compareTo((HT.subtract((HT.divide(BigInteger.valueOf(theSubjectConstant()))).multiply(BigInteger.valueOf(4))))) <= 0) && summonsMade < 8) {
+					if (summonsMade == 4) {
+						sprite.centerEmitter().start(Speck.factory(Speck.SCREAM), 0.4f, 2);
+						Sample.INSTANCE.play(Assets.Sounds.CHALLENGE);
+						yell(Messages.get(this, "wave_2"));
+					}
+					if (summonsMade == 7) {
+						summonSubject(3, Random.Int(2) == 0 ? DKMonk.class : DKWarlock.class);
+					} else {
+						summonSubject(3, DKGhoul.class);
+					}
+					summonsMade++;
+					spend(TICK);
+					return true;
+				} else if ((shielding().compareTo((HT.subtract((HT.divide(BigInteger.valueOf(theSubjectConstant()))).multiply(BigInteger.valueOf(8))))) <= 0) && summonsMade < 12) {
 					sprite.centerEmitter().start(Speck.factory(Speck.SCREAM), 0.4f, 2);
 					Sample.INSTANCE.play(Assets.Sounds.CHALLENGE);
 					yell(Messages.get(this, "wave_3"));
-				}
-
-				//initial summoning is same between versions, a little faster with chals
-				if (summonsMade == 2*totalSummons/3) {
-					int delay = isChallenged ? 3 : 4;
-					summonSubject(delay, DKWarlock.class);
-					summonSubject(delay, DKMonk.class);
-					summonSubject(delay, DKGhoul.class);
-					summonSubject(delay, DKGhoul.class);
-					summonsMade += 4;
-					spend(delay * TICK);
-
-				//challenge version also has a second set, summoning two golems!
-				} else if (isChallenged){
-					summonSubject(3, DKGolem.class);
-					summonSubject(3, DKGolem.class);
-					summonsMade += 2;
+					summonSubject(4, DKWarlock.class);
+					summonSubject(4, DKMonk.class);
+					summonSubject(4, DKGhoul.class);
+					summonSubject(4, DKGhoul.class);
+					summonsMade = 12;
 					spend(TICK);
-				}
-
-			} else {
-
-				boolean minionAlive = buff(Summoning.class) != null;
-				if (!minionAlive) {
-					for (Char ch : getSubjects()) {
-						if (ch.buff(KingDamager.class) != null) {
-							minionAlive = true;
-							break;
-						}
-					}
-				}
-
-				//if no minions are alive and we aren't launching into another summon set
-				// then something went wrong and we need to adjust variables accordingly
-				if (!minionAlive){
-					int toDmg = 0;
-					if (summonsMade <= totalSummons/3){
-						toDmg = shielding() - 2*HT/3;
-						summonsMade = totalSummons/3;
-					} else if (summonsMade <= 2*totalSummons/3){
-						toDmg = shielding() - HT/3;
-						summonsMade = 2*totalSummons/3;
-					} else {
-						toDmg = shielding();
-						summonsMade = totalSummons;
-					}
-					damage(toDmg, new KingDamager());
-					//we'll act again right away
-
+					return true;
 				} else {
 					spend(TICK);
+					return true;
 				}
 			}
-
-			//never do normal actions during phase 2
-			return true;
-		//third phase, rapid summons
 		} else if (phase == 3 && buffs(Summoning.class).size() < 4){
 			if (summonSubject(Dungeon.isChallenged(Challenges.STRONGER_BOSSES) ? 2 : 3)) summonsMade++;
 		}
@@ -391,7 +371,6 @@ public class DwarfKing extends Mob {
 			Buff.append(this, LifeLink.class, 100f).object = furthest.id();
 			yell(Messages.get(this, "lifelink_" + Random.IntRange(1, 2)));
 			sprite.parent.add(new Beam.HealthRay(sprite.destinationCenter(), furthest.sprite.destinationCenter()));
-			Sample.INSTANCE.play( Assets.Sounds.RAY );
 			return true;
 
 		}
@@ -480,7 +459,8 @@ public class DwarfKing extends Mob {
 	}
 
 	@Override
-	public void damage(int dmg, Object src) {
+	public void damage(BigInteger dmg, Object src) {
+		if (!isAlive()) return;
 		//hero counts as unarmed if they aren't attacking with a weapon and aren't benefiting from force
 		if (src == Dungeon.hero && (!RingOfForce.fightingUnarmed(Dungeon.hero) || Dungeon.hero.buff(RingOfForce.Force.class) != null)){
 			Statistics.qualifiedForBossChallengeBadge = false;
@@ -489,60 +469,54 @@ public class DwarfKing extends Mob {
 		//Lightning has custom logic so that chaining it doesn't DQ for the badge
 		} else if (src instanceof Wand && !(src instanceof WandOfLightning)){
 			Statistics.qualifiedForBossChallengeBadge = false;
-		//Only damage-dealing spells from the Cleric
-		} else if (src instanceof ClericSpell){
-			Statistics.qualifiedForBossChallengeBadge = false;
 		}
 
 		if (isInvulnerable(src.getClass())){
 			super.damage(dmg, src);
 			return;
 		} else if (phase == 3 && !(src instanceof Viscosity.DeferedDamage)){
-			if (dmg >= 0) {
+			if ((dmg.compareTo(BigInteger.ZERO) >= 0)) {
 				Viscosity.DeferedDamage deferred = Buff.affect( this, Viscosity.DeferedDamage.class );
-				deferred.extend( dmg );
+				deferred.prolong( dmg );
 
 				sprite.showStatus( CharSprite.WARNING, Messages.get(Viscosity.class, "deferred", dmg) );
 			}
 			return;
 		}
-		int preHP = HP;
+		BigInteger preHP = HP;
 		super.damage(dmg, src);
 
 		LockedFloor lock = Dungeon.hero.buff(LockedFloor.class);
 		if (lock != null && !isImmune(src.getClass()) && !isInvulnerable(src.getClass())){
-			if (Dungeon.isChallenged(Challenges.STRONGER_BOSSES))   lock.addTime(dmg/5f);
-			else                                                    lock.addTime(dmg/3f);
+			if (Dungeon.isChallenged(Challenges.STRONGER_BOSSES))   lock.addTime(Big.div(Big.dec(dmg), Big.dec(5f)).floatValue());
+			else                                                    lock.addTime(Big.div(Big.dec(dmg), Big.dec(3f)).floatValue());
 		}
 
 		if (phase == 1) {
-			int dmgTaken = preHP - HP;
-			abilityCooldown -= dmgTaken/8f;
-			summonCooldown -= dmgTaken/8f;
-			if (HP <= (Dungeon.isChallenged(Challenges.STRONGER_BOSSES) ? 100 : 50)) {
-				HP = (Dungeon.isChallenged(Challenges.STRONGER_BOSSES) ? 100 : 50);
+			BigInteger dmgTaken = preHP.subtract(HP);
+			if (Dungeon.cycle == 0) {
+				abilityCooldown -= Big.div(Big.dec(dmgTaken), Big.dec(8f)).floatValue();
+				summonCooldown -= Big.div(Big.dec(dmgTaken), Big.dec(8f)).floatValue();
+			}
+			if ((HP.compareTo(HT.divide(BigInteger.valueOf(6))) <= 0)) {
+				HP = HT.divide(BigInteger.valueOf(6));
 				sprite.showStatus(CharSprite.POSITIVE, Messages.get(this, "invulnerable"));
 				ScrollOfTeleportation.appear(this, CityBossLevel.throne);
 				properties.add(Property.IMMOVABLE);
-				phase = 2;
+				phase = 3;
 				summonsMade = 0;
 				sprite.idle();
-				Buff.affect(this, DKBarrior.class).setShield(HT);
-				for (Summoning s : buffs(Summoning.class)) {
-					s.detach();
-				}
-				Bestiary.skipCountingEncounters = true;
-				for (Mob m : getSubjects()) {
-					m.die(null);
-				}
-				Bestiary.skipCountingEncounters = false;
-				for (Buff b: buffs()){
-					if (b instanceof LifeLink){
-						b.detach();
-					}
-				}
+//				Buff.affect(this, DKBarrior.class).setShield(HT);
+//				for (Summoning s : buffs(Summoning.class)) {
+//					s.detach();
+//				}
+//				for (Mob m : Dungeon.level.mobs.toArray(new Mob[0])) {
+//					if (m instanceof Ghoul || m instanceof Monk || m instanceof Warlock || m instanceof Golem) {
+//						m.die(null);
+//					}
+//				}
 			}
-		} else if (phase == 2 && shielding() == 0) {
+		} else if (phase == 2 && (shielding().compareTo(BigInteger.ZERO) == 0)) {
 			properties.remove(Property.IMMOVABLE);
 			phase = 3;
 			summonsMade = 1; //monk/warlock on 3rd summon
@@ -561,7 +535,7 @@ public class DwarfKing extends Mob {
 					});
 				}
 			});
-		} else if (phase == 3 && preHP > 20 && HP < 20 && isAlive()){
+		} else if (phase == 3 && (preHP.compareTo(HT.divide(BigInteger.valueOf(15))) > 0) && (HP.compareTo(HT.divide(BigInteger.valueOf(15))) < 0)){
 			yell( Messages.get(this, "losing") );
 		}
 	}
@@ -586,11 +560,25 @@ public class DwarfKing extends Mob {
 			h.destroy();
 		}
 
-		if (pos == CityBossLevel.throne){
-			Dungeon.level.drop(new KingsCrown(), pos + Dungeon.level.width()).sprite.drop(pos);
+		if (Dungeon.level.solid[pos]){
+			if (!Badges.isObtainedLocally(Badges.Badge.BOSS_SLAIN_4)) {
+                if (Dungeon.LimitedDrops.ARMOR_KIT.count == 0) {
+                    Dungeon.level.drop(new KingsCrown(), pos + Dungeon.level.width()).sprite.drop(pos);
+                    Dungeon.LimitedDrops.ARMOR_KIT.count++;
+                }
+            } else {
+                Dungeon.level.drop(new DKTreasureBag(), pos + Dungeon.level.width()).sprite.drop(pos);
+            }
 		} else {
-			Dungeon.level.drop(new KingsCrown(), pos).sprite.drop();
-		}
+            if (!Badges.isObtainedLocally(Badges.Badge.BOSS_SLAIN_4)) {
+                if (Dungeon.LimitedDrops.ARMOR_KIT.count == 0) {
+                    Dungeon.level.drop(new KingsCrown(), pos).sprite.drop();
+                    Dungeon.LimitedDrops.ARMOR_KIT.count++;
+                }
+            } else {
+                Dungeon.level.drop(new DKTreasureBag(), pos).sprite.drop();
+            }
+        }
 
 		Badges.validateBossSlain();
 		if (Statistics.qualifiedForBossChallengeBadge){
@@ -609,11 +597,6 @@ public class DwarfKing extends Mob {
 		LloydsBeacon beacon = Dungeon.hero.belongings.getItem(LloydsBeacon.class);
 		if (beacon != null) {
 			beacon.upgrade();
-		}
-
-		//cleanses degrade that may have been applied by a DK warlock, mainly for convenience
-		if (Dungeon.hero.buff(Degrade.class) != null){
-			Dungeon.hero.buff(Degrade.class).detach();
 		}
 
 		yell( Messages.get(this, "defeated") );
@@ -732,12 +715,12 @@ public class DwarfKing extends Mob {
 					}
 				} else {
 					Char ch = Actor.findChar(pos);
-					ch.damage(Random.NormalIntRange(20, 40), this);
+					ch.damage(Dungeon.NormalLongRange(BigInteger.valueOf(20), BigInteger.valueOf(40)).add(Dungeon.escalatingDepth()), this);
 					if (((DwarfKing)target).phase == 2){
 						if (Dungeon.isChallenged(Challenges.STRONGER_BOSSES)){
-							target.damage(target.HT/18, new KingDamager());
+							target.damage(target.HT.divide(BigInteger.valueOf(18)), new KingDamager());
 						} else {
-							target.damage(target.HT/12, new KingDamager());
+							target.damage(target.HT.divide(BigInteger.valueOf(12)), new KingDamager());
 						}
 					}
 					if (!ch.isAlive() && ch == Dungeon.hero) {
@@ -796,10 +779,6 @@ public class DwarfKing extends Mob {
 
 	public static class KingDamager extends Buff {
 
-		{
-			revivePersists = true;
-		}
-
 		@Override
 		public boolean act() {
 			if (target.alignment != Alignment.ENEMY){
@@ -814,8 +793,7 @@ public class DwarfKing extends Mob {
 			super.detach();
 			for (Mob m : Dungeon.level.mobs){
 				if (m instanceof DwarfKing){
-					int totalSummons = Dungeon.isChallenged(Challenges.STRONGER_BOSSES) ? SECOND_SUMMONS_CHAL : SECOND_PHASE_SUMMONS;
-					int damage = m.HT / totalSummons;
+					BigInteger damage = m.HT.divide(BigInteger.valueOf((Dungeon.isChallenged(Challenges.STRONGER_BOSSES) ? 18 : 12)));
 					m.damage(damage, this);
 				}
 			}

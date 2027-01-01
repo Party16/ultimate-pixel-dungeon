@@ -3,7 +3,7 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -21,6 +21,10 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.actors.mobs;
 
+
+
+import com.shatteredpixel.shatteredpixeldungeon.utils.Big;
+import java.math.BigInteger;
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Badges;
 import com.shatteredpixel.shatteredpixeldungeon.Challenges;
@@ -35,10 +39,13 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.Sheep;
 import com.shatteredpixel.shatteredpixeldungeon.effects.Beam;
 import com.shatteredpixel.shatteredpixeldungeon.effects.CellEmitter;
 import com.shatteredpixel.shatteredpixeldungeon.effects.Pushing;
+import com.shatteredpixel.shatteredpixeldungeon.effects.Speck;
 import com.shatteredpixel.shatteredpixeldungeon.effects.TargetedCell;
 import com.shatteredpixel.shatteredpixeldungeon.effects.particles.PurpleParticle;
 import com.shatteredpixel.shatteredpixeldungeon.effects.particles.ShadowParticle;
 import com.shatteredpixel.shatteredpixeldungeon.items.artifacts.DriedRose;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.CreativeGloves;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.Clayball;
 import com.shatteredpixel.shatteredpixeldungeon.journal.Bestiary;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Level;
 import com.shatteredpixel.shatteredpixeldungeon.mechanics.Ballistica;
@@ -52,7 +59,6 @@ import com.shatteredpixel.shatteredpixeldungeon.ui.BossHealthBar;
 import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
 import com.watabou.noosa.Game;
 import com.watabou.noosa.audio.Music;
-import com.watabou.noosa.audio.Sample;
 import com.watabou.utils.Bundle;
 import com.watabou.utils.Callback;
 import com.watabou.utils.GameMath;
@@ -69,9 +75,10 @@ public class YogDzewa extends Mob {
 	{
 		spriteClass = YogSprite.class;
 
-		HP = HT = 1000;
+		HP = HT = Big.trunc((Big.dec((bossMaxHPMulti + 1)).multiply(Big.dec((Dungeon.getCycleMultiplier(BigInteger.valueOf(1000)))))));
+		defenseSkill = BigInteger.ZERO;
 
-		EXP = 50;
+		EXP = Dungeon.getCycleMultiplier(BigInteger.valueOf(50));
 
 		//so that allies can attack it. States are never actually used.
 		state = HUNTING;
@@ -93,6 +100,8 @@ public class YogDzewa extends Mob {
 	private float summonCooldown;
 	private static final int MIN_SUMMON_CD = 10;
 	private static final int MAX_SUMMON_CD = 15;
+
+	public BigInteger takenDamage = BigInteger.ZERO;
 
 	private static Class getPairedFist(Class fist){
 		if (fist == YogFist.BurningFist.class) return YogFist.SoiledFist.class;
@@ -153,8 +162,15 @@ public class YogDzewa extends Mob {
 	private ArrayList<Integer> targetedCells = new ArrayList<>();
 
 	@Override
-	public int attackSkill(Char target) {
-		return INFINITE_ACCURACY;
+	public BigInteger attackSkill(Char target) {
+		return BigInteger.valueOf(INFINITE_ACCURACY);
+	}
+
+	public BigInteger phaseLife(int phase){
+		if (phase == 4)
+			return HT.divide(BigInteger.TEN);
+		else
+			return HT.subtract(HT.divide(BigInteger.TEN).multiply(BigInteger.valueOf(3)).multiply(BigInteger.valueOf(phase)));
 	}
 
 	@Override
@@ -185,15 +201,25 @@ public class YogDzewa extends Mob {
 			}
 		}
 
+		BigInteger healingTarget = Dungeon.hero.HT.divide(BigInteger.valueOf(15));
+		if (YogFist.isNearYog(Dungeon.hero.pos))
+			healingTarget = healingTarget.multiply(BigInteger.valueOf(2));
+
+		if ((takenDamage.compareTo(healingTarget) >= 0) && Dungeon.level.heroFOV[pos]){
+			takenDamage = takenDamage.subtract(healingTarget);
+			Dungeon.hero.damage(healingTarget, new Eye.DeathGaze());
+			stealLife(Dungeon.hero, healingTarget);
+		}
+
 		if (phase == 0){
 			spend(TICK);
 			return true;
 		} else {
 
+			boolean terrainAffected = false;
+			HashSet<Char> affected = new HashSet<>();
 			//delay fire on a rooted hero
-			if (!targetedCells.isEmpty() && !Dungeon.hero.rooted) {
-				boolean terrainAffected = false;
-				HashSet<Char> affected = new HashSet<>();
+			if (!Dungeon.hero.rooted) {
 				for (int i : targetedCells) {
 					Ballistica b = new Ballistica(pos, i, Ballistica.WONT_STOP);
 					//shoot beams
@@ -210,7 +236,6 @@ public class YogDzewa extends Mob {
 						}
 					}
 				}
-				Sample.INSTANCE.play( Assets.Sounds.RAY );
 				if (terrainAffected) {
 					Dungeon.observe();
 				}
@@ -222,10 +247,12 @@ public class YogDzewa extends Mob {
 					}
 
 					if (hit( this, ch, true )) {
+						BigInteger dmg = Dungeon.NormalLongRange(BigInteger.valueOf(20), BigInteger.valueOf(30));
+						dmg = Dungeon.getCycleMultiplier(dmg);
 						if (Dungeon.isChallenged(Challenges.STRONGER_BOSSES)) {
-							ch.damage(Random.NormalIntRange(30, 50), new Eye.DeathGaze());
+							ch.damage(dmg.multiply(BigInteger.valueOf(25000L)), new Eye.DeathGaze());
 						} else {
-							ch.damage(Random.NormalIntRange(20, 30), new Eye.DeathGaze());
+							ch.damage(dmg, new Eye.DeathGaze());
 						}
 						if (Dungeon.level.heroFOV[pos]) {
 							ch.sprite.flash();
@@ -245,9 +272,9 @@ public class YogDzewa extends Mob {
 
 			if (abilityCooldown <= 0){
 
-				int beams = 1 + (HT - HP)/400;
+				BigInteger beams = BigInteger.ONE.add((HT.subtract(HP)).divide((HT.divide(BigInteger.valueOf(5)).multiply(BigInteger.valueOf(2)))));
 				HashSet<Integer> affectedCells = new HashSet<>();
-				for (int i = 0; i < beams; i++){
+				for (int i = 0; (BigInteger.valueOf(i).compareTo(beams) < 0); i++){
 
 					int targetPos = Dungeon.hero.pos;
 					if (i != 0){
@@ -272,19 +299,16 @@ public class YogDzewa extends Mob {
 				if (allAdjTargeted){
 					targetedCells.remove(targetedCells.size()-1);
 				}
-
-				//don't want to overly punish players with slow move or attack speed
-				float delay = GameMath.gate(TICK, (int)Math.ceil(Dungeon.hero.cooldown()), 3*TICK);
-
 				for (int i : targetedCells){
 					Ballistica b = new Ballistica(pos, i, Ballistica.WONT_STOP);
 					for (int p : b.path){
-						GameScene.targetedCell(p, delay);
+						sprite.parent.add(new TargetedCell(p, 0xFF0000));
 						affectedCells.add(p);
 					}
 				}
 
-				spend( delay );
+				//don't want to overly punish players with slow move or attack speed
+				spend(GameMath.gate(TICK, (int)Math.ceil(Dungeon.hero.cooldown()), 3*TICK));
 				Dungeon.hero.interrupt();
 
 				abilityCooldown += Random.NormalFloat(MIN_ABILITY_CD, MAX_ABILITY_CD);
@@ -388,27 +412,8 @@ public class YogDzewa extends Mob {
 		return phase == 0 || findFist() != null || super.isInvulnerable(effect);
 	}
 
-	@Override
-	public void damage( int dmg, Object src ) {
-
-		int preHP = HP;
-		super.damage( dmg, src );
-
-		if (phase == 0 || findFist() != null) return;
-
-		if (phase < 4) {
-			HP = Math.max(HP, HT - 300 * phase);
-		} else if (phase == 4) {
-			HP = Math.max(HP, 100);
-		}
-		int dmgTaken = preHP - HP;
-
-		if (dmgTaken > 0) {
-			abilityCooldown -= dmgTaken / 10f;
-			summonCooldown -= dmgTaken / 10f;
-		}
-
-		if (phase < 4 && HP <= HT - 300*phase){
+	private void phaseTransition(){
+		if (phase < 4 && (HP.compareTo(phaseLife(phase)) <= 0)){
 
 			phase++;
 
@@ -430,11 +435,31 @@ public class YogDzewa extends Mob {
 			if (summonCooldown < 5) summonCooldown = 5;
 
 		}
+	}
+
+	@Override
+	public void damage( BigInteger dmg, Object src ) {
+		if (!isAlive()) return;
+		BigInteger preHP = HP;
+		super.damage( dmg, src );
+
+		if (phase == 0 || findFist() != null) return;
+
+		HP = HP.max(phaseLife(phase));
+		BigInteger dmgTaken = preHP.subtract(HP);
+		takenDamage = Big.trunc(Big.dec(takenDamage).add(Big.div(Big.dec(dmgTaken), Big.dec(1.5f))));
+
+		if ((dmgTaken.compareTo(BigInteger.ZERO) > 0)) {
+			abilityCooldown -= Dungeon.cycle + 1;
+			summonCooldown -= Dungeon.cycle + 1;
+		}
+
+		phaseTransition();
 
 		LockedFloor lock = Dungeon.hero.buff(LockedFloor.class);
 		if (lock != null && !isImmune(src.getClass()) && !isInvulnerable(src.getClass())){
-			if (Dungeon.isChallenged(Challenges.STRONGER_BOSSES))   lock.addTime(dmgTaken/3f);
-			else                                                    lock.addTime(dmgTaken/2f);
+			if (Dungeon.isChallenged(Challenges.STRONGER_BOSSES))   lock.addTime(Big.div(Big.dec(dmgTaken), Big.dec(3f)).floatValue());
+			else                                                    lock.addTime(Big.div(Big.dec(dmgTaken), Big.dec(2f)).floatValue());
 		}
 
 	}
@@ -508,13 +533,30 @@ public class YogDzewa extends Mob {
 
 	@Override
 	public void aggro(Char ch) {
-		if (ch != null && ch.alignment != alignment || !(ch instanceof Larva || ch instanceof YogRipper || ch instanceof YogEye || ch instanceof YogScorpio)) {
-			for (Mob mob : (Iterable<Mob>) Dungeon.level.mobs.clone()) {
-				if (mob != ch && Dungeon.level.distance(pos, mob.pos) <= 4 && mob.alignment == alignment &&
-						(mob instanceof Larva || mob instanceof YogRipper || mob instanceof YogEye || mob instanceof YogScorpio)) {
-					mob.aggro(ch);
-				}
+		for (Mob mob : (Iterable<Mob>)Dungeon.level.mobs.clone()) {
+			if (mob != ch && Dungeon.level.distance(pos, mob.pos) <= 4 &&
+					(mob instanceof Larva || mob instanceof YogRipper || mob instanceof YogEye || mob instanceof YogScorpio)) {
+				mob.aggro(ch);
 			}
+		}
+	}
+
+	public void stealLife(Char target, BigInteger amount){
+		phaseTransition();
+
+		BigInteger healCap = phaseLife(phase-1);
+		if ((HP.add(amount).compareTo(healCap) > 0))
+			amount = amount.subtract(HP.add(amount).subtract(healCap));
+		if ((amount.compareTo(BigInteger.ZERO) <= 0))
+			return;
+
+		sprite.parent.add(new Beam.HealthRay(sprite.center(), DungeonTilemap.raisedTileCenterToWorld(target.pos)));
+
+		HP = HP.add(amount);
+
+		if (sprite.visible){
+			sprite.showStatus(CharSprite.POSITIVE, "+%dHP", amount);
+			sprite.emitter().burst(Speck.factory(Speck.HEALING), 50);
 		}
 	}
 
@@ -532,6 +574,12 @@ public class YogDzewa extends Mob {
 
 		updateVisibility(Dungeon.level);
 
+		if (Dungeon.hero.belongings.weapon instanceof CreativeGloves){
+			Dungeon.hero.belongings.weapon = null;
+			Dungeon.level.drop(new Clayball(), pos).sprite.drop();
+			Badges.validateClay();
+		}
+
 		GameScene.bossSlain();
 
 		if (Dungeon.isChallenged(Challenges.STRONGER_BOSSES) && Statistics.spawnersAlive == 4){
@@ -541,8 +589,7 @@ public class YogDzewa extends Mob {
 		}
 		Statistics.bossScores[4] += 5000 + 1250*Statistics.spawnersAlive;
 
-		Badges.validateTakingTheMick(cause);
-
+        Badges.validateTakingTheMick(cause);
 		Dungeon.level.unseal();
 		super.die( cause );
 
@@ -588,6 +635,7 @@ public class YogDzewa extends Mob {
 
 	private static final String ABILITY_CD = "ability_cd";
 	private static final String SUMMON_CD = "summon_cd";
+	private static final String TAKEN_DMG = "takenDamage";
 
 	private static final String FIST_SUMMONS = "fist_summons";
 	private static final String REGULAR_SUMMONS = "regular_summons";
@@ -602,6 +650,7 @@ public class YogDzewa extends Mob {
 
 		bundle.put(ABILITY_CD, abilityCooldown);
 		bundle.put(SUMMON_CD, summonCooldown);
+		Big.put(bundle, TAKEN_DMG, takenDamage);
 
 		bundle.put(FIST_SUMMONS, fistSummons.toArray(new Class[0]));
 		bundle.put(CHALLENGE_SUMMONS, challengeSummons.toArray(new Class[0]));
@@ -636,6 +685,9 @@ public class YogDzewa extends Mob {
 		for (int i : bundle.getIntArray(TARGETED_CELLS)){
 			targetedCells.add(i);
 		}
+
+		if (bundle.contains(TAKEN_DMG))
+			takenDamage = Big.getBig(bundle, TAKEN_DMG);
 	}
 
 	public static class Larva extends Mob {
@@ -643,11 +695,11 @@ public class YogDzewa extends Mob {
 		{
 			spriteClass = LarvaSprite.class;
 
-			HP = HT = 20;
-			defenseSkill = 12;
+			HP = HT = Dungeon.getCycleMultiplier(BigInteger.valueOf(20));
+			defenseSkill = Dungeon.getCycleMultiplier(BigInteger.valueOf(12));
 			viewDistance = Light.DISTANCE;
 
-			EXP = 5;
+			EXP = Dungeon.getCycleMultiplier(BigInteger.valueOf(5));
 			maxLvl = -2;
 
 			properties.add(Property.DEMONIC);
@@ -655,20 +707,29 @@ public class YogDzewa extends Mob {
 		}
 
 		@Override
-		public int attackSkill( Char target ) {
-			return 30;
+		public BigInteger attackSkill(Char target ) {
+			return Dungeon.getCycleMultiplier(BigInteger.valueOf(30));
 		}
 
 		@Override
-		public int damageRoll() {
-			return Random.NormalIntRange( 15, 25 );
+		public BigInteger damageRoll() {
+			return Dungeon.NormalLongRange( Dungeon.getCycleMultiplier(BigInteger.valueOf(15)), Dungeon.getCycleMultiplier(BigInteger.valueOf(25)) );
 		}
 
 		@Override
-		public int drRoll() {
-			return super.drRoll() + Random.NormalIntRange(0, 4);
+		public BigInteger cycledDrRoll() {
+			return Dungeon.NormalLongRange(Dungeon.getCycleMultiplier(BigInteger.ZERO), Dungeon.getCycleMultiplier(BigInteger.valueOf(4)));
 		}
 
+		@Override
+		public BigInteger attackProc(Char enemy, BigInteger damage) {
+			for (Mob mob : (Iterable<Mob>)Dungeon.level.mobs.clone()){
+				if (mob instanceof YogDzewa && mob.isAlive()){
+					((YogDzewa) mob).stealLife(enemy, damage.divide(BigInteger.valueOf(2)));
+				}
+			}
+			return super.attackProc(enemy, damage);
+		}
 	}
 
 	//used so death to yog's ripper demons have their own rankings description
@@ -677,17 +738,47 @@ public class YogDzewa extends Mob {
 			maxLvl = -2;
 			properties.add(Property.BOSS_MINION);
 		}
+
+		@Override
+		public BigInteger attackProc(Char enemy, BigInteger damage) {
+			for (Mob mob : (Iterable<Mob>)Dungeon.level.mobs.clone()){
+				if (mob instanceof YogDzewa && mob.isAlive()){
+					((YogDzewa) mob).stealLife(enemy, damage.divide(BigInteger.valueOf(2)));
+				}
+			}
+			return super.attackProc(enemy, damage);
+		}
 	}
 	public static class YogEye extends Eye {
 		{
 			maxLvl = -2;
 			properties.add(Property.BOSS_MINION);
 		}
+
+		@Override
+		public BigInteger attackProc(Char enemy, BigInteger damage) {
+			for (Mob mob : (Iterable<Mob>)Dungeon.level.mobs.clone()){
+				if (mob instanceof YogDzewa && mob.isAlive()){
+					((YogDzewa) mob).stealLife(enemy, damage.divide(BigInteger.valueOf(2)));
+				}
+			}
+			return super.attackProc(enemy, damage);
+		}
 	}
 	public static class YogScorpio extends Scorpio {
 		{
 			maxLvl = -2;
 			properties.add(Property.BOSS_MINION);
+		}
+
+		@Override
+		public BigInteger attackProc(Char enemy, BigInteger damage) {
+			for (Mob mob : (Iterable<Mob>)Dungeon.level.mobs.clone()){
+				if (mob instanceof YogDzewa && mob.isAlive()){
+					((YogDzewa) mob).stealLife(enemy, damage.divide(BigInteger.valueOf(2)));
+				}
+			}
+			return super.attackProc(enemy, damage);
 		}
 	}
 }

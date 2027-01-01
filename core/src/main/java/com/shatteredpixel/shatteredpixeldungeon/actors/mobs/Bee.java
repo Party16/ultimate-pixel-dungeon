@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -21,17 +24,22 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.actors.mobs;
 
+
+
+import com.shatteredpixel.shatteredpixeldungeon.utils.Big;
+import java.math.BigInteger;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.AllyBuff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Amok;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
-import com.shatteredpixel.shatteredpixeldungeon.items.stones.StoneOfAggression;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.BeeSprite;
 import com.watabou.utils.Bundle;
 import com.watabou.utils.Random;
+
+import java.util.HashSet;
 
 //FIXME the AI for these things is becoming a complete mess, should refactor
 public class Bee extends Mob {
@@ -41,7 +49,7 @@ public class Bee extends Mob {
 		
 		viewDistance = 4;
 
-		EXP = 0;
+		EXP = BigInteger.ZERO;
 		
 		flying = true;
 		state = WANDERING;
@@ -50,7 +58,7 @@ public class Bee extends Mob {
 		intelligentAlly = true;
 	}
 
-	private int level;
+	private BigInteger level = BigInteger.ZERO;
 
 	//-1 refers to a pot that has gone missing.
 	private int potPos;
@@ -65,7 +73,7 @@ public class Bee extends Mob {
 	@Override
 	public void storeInBundle( Bundle bundle ) {
 		super.storeInBundle( bundle );
-		bundle.put( LEVEL, level );
+		Big.put(bundle, LEVEL, level);
 		bundle.put( POTPOS, potPos );
 		bundle.put( POTHOLDER, potHolder );
 		bundle.put( ALIGMNENT, alignment);
@@ -74,7 +82,7 @@ public class Bee extends Mob {
 	@Override
 	public void restoreFromBundle( Bundle bundle ) {
 		super.restoreFromBundle( bundle );
-		spawn( bundle.getInt( LEVEL ) );
+		spawn( BigInteger.valueOf(bundle.getInt( LEVEL )) );
 		potPos = bundle.getInt( POTPOS );
 		potHolder = bundle.getInt( POTHOLDER );
 		if (bundle.contains(ALIGMNENT)) alignment = bundle.getEnum( ALIGMNENT, Alignment.class);
@@ -85,12 +93,12 @@ public class Bee extends Mob {
 		flying = false;
 		super.die(cause);
 	}
-	
-	public void spawn( int level ) {
+
+	public void spawn( BigInteger level ) {
 		this.level = level;
 		
-		HT = (2 + level) * 4;
-		defenseSkill = 9 + level;
+		HT = (BigInteger.valueOf(2).add(level)).multiply(BigInteger.valueOf(4));
+		defenseSkill = BigInteger.valueOf(9).add(level);
 	}
 
 	public void setPotInfo(int potPos, Char potHolder){
@@ -110,22 +118,27 @@ public class Bee extends Mob {
 	}
 	
 	@Override
-	public int attackSkill( Char target ) {
+	public BigInteger attackSkill(Char target ) {
 		return defenseSkill;
 	}
 	
 	@Override
-	public int damageRoll() {
-		return Random.NormalIntRange( HT / 10, HT / 4 );
+	public BigInteger damageRoll() {
+		return Big.normalRange(HT.divide(BigInteger.TEN), HT.divide(BigInteger.valueOf(4)));
 	}
 	
 	@Override
-	public int attackProc( Char enemy, int damage ) {
+	public BigInteger attackProc( Char enemy, BigInteger damage ) {
 		damage = super.attackProc( enemy, damage );
 		if (enemy instanceof Mob) {
 			((Mob)enemy).aggro( this );
 		}
 		return damage;
+	}
+
+	@Override
+	public float attackDelay() {
+		return super.attackDelay() / (Dungeon.cycle+1);
 	}
 
 	@Override
@@ -152,24 +165,7 @@ public class Bee extends Mob {
 			return (Char) Actor.findById(potHolder);
 			
 		//if the pot is on the ground
-		} else {
-
-			//copypasta from regular mob logic for aggression with added limit for pot distance
-			if ((alignment == Alignment.ENEMY || buff(Amok.class) != null ) && state != PASSIVE && state != SLEEPING) {
-				if (enemy != null
-						&& enemy.buff(StoneOfAggression.Aggression.class) != null
-						&& Dungeon.level.distance(enemy.pos, potPos) <= 3){
-					state = HUNTING;
-					return enemy;
-				}
-				for (Char ch : Actor.chars()) {
-					if (ch != this && fieldOfView[ch.pos] && Dungeon.level.distance(ch.pos, potPos) <= 3
-							&& ch.buff(StoneOfAggression.Aggression.class) != null) {
-						state = HUNTING;
-						return ch;
-					}
-				}
-			}
+		}else {
 			
 			//try to find a new enemy in these circumstances
 			if (enemy == null || !enemy.isAlive() || !Actor.chars().contains(enemy) || state == WANDERING
@@ -177,22 +173,20 @@ public class Bee extends Mob {
 					|| (alignment == Alignment.ALLY && enemy.alignment == Alignment.ALLY)
 					|| (buff( Amok.class ) == null && enemy.isInvulnerable(getClass()))){
 				
-				//target closest potential enemy near the pot
-				Char closest = null;
+				//find all mobs near the pot
+				HashSet<Char> enemies = new HashSet<>();
 				for (Mob mob : Dungeon.level.mobs) {
 					if (!(mob == this)
 							&& Dungeon.level.distance(mob.pos, potPos) <= 3
 							&& mob.alignment != Alignment.NEUTRAL
 							&& !mob.isInvulnerable(getClass())
 							&& !(alignment == Alignment.ALLY && mob.alignment == Alignment.ALLY)) {
-						if (closest == null || Dungeon.level.distance(closest.pos, pos) > Dungeon.level.distance(mob.pos, pos)){
-							closest = mob;
-						}
+						enemies.add(mob);
 					}
 				}
 				
-				if (closest != null){
-					return closest;
+				if (!enemies.isEmpty()){
+					return Random.element(enemies);
 				} else {
 					if (alignment != Alignment.ALLY && Dungeon.level.distance(Dungeon.hero.pos, potPos) <= 3){
 						return Dungeon.hero;

@@ -3,7 +3,7 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -21,6 +21,10 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.actors.mobs;
 
+
+
+import com.shatteredpixel.shatteredpixeldungeon.utils.Big;
+import java.math.BigInteger;
 import com.shatteredpixel.shatteredpixeldungeon.Badges;
 import com.shatteredpixel.shatteredpixeldungeon.Challenges;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
@@ -65,13 +69,13 @@ import com.watabou.utils.Random;
 public abstract class YogFist extends Mob {
 
 	{
-		HP = HT = 300;
-		defenseSkill = 20;
+		HP = HT = Big.trunc((Big.dec((bossMaxHPMulti + 1)).multiply(Big.dec((Dungeon.getCycleMultiplier(BigInteger.valueOf(300)))))));
+		defenseSkill = Dungeon.getCycleMultiplier(BigInteger.valueOf(20));
 
 		viewDistance = Light.DISTANCE;
 
 		//for doomed resistance
-		EXP = 25;
+		EXP = Dungeon.getCycleMultiplier(BigInteger.valueOf(25));
 		maxLvl = -2;
 
 		state = HUNTING;
@@ -111,18 +115,18 @@ public abstract class YogFist extends Mob {
 
 	private boolean invulnWarned = false;
 
-	protected boolean isNearYog(){
+	public static boolean isNearYog(int pos){
 		int yogPos = Dungeon.level.exit() + 3*Dungeon.level.width();
 		return Dungeon.level.distance(pos, yogPos) <= 4;
 	}
 
 	@Override
 	public boolean isInvulnerable(Class effect) {
-		if (isNearYog() && !invulnWarned){
+		if (isNearYog(pos) && !invulnWarned){
 			invulnWarned = true;
 			GLog.w(Messages.get(this, "invuln_warn"));
 		}
-		return isNearYog() || super.isInvulnerable(effect);
+		return isNearYog(pos) || super.isInvulnerable(effect);
 	}
 
 	@Override
@@ -146,15 +150,16 @@ public abstract class YogFist extends Mob {
 	}
 
 	@Override
-	public void damage(int dmg, Object src) {
-		int preHP = HP;
+	public void damage(BigInteger dmg, Object src) {
+		if (!isAlive()) return;
+		BigInteger preHP = HP;
 		super.damage(dmg, src);
-		int dmgTaken = preHP - HP;
+		BigInteger dmgTaken = preHP.subtract(HP);
 
 		LockedFloor lock = Dungeon.hero.buff(LockedFloor.class);
-		if (dmgTaken > 0 && lock != null && !isImmune(src.getClass()) && !isInvulnerable(src.getClass())){
-			if (Dungeon.isChallenged(Challenges.STRONGER_BOSSES))   lock.addTime(dmgTaken/4f);
-			else                                                    lock.addTime(dmgTaken/2f);
+		if ((dmgTaken.compareTo(BigInteger.ZERO) > 0) && lock != null && !isImmune(src.getClass()) && !isInvulnerable(src.getClass())){
+			if (Dungeon.isChallenged(Challenges.STRONGER_BOSSES))   lock.addTime(Big.div(Big.dec(dmgTaken), Big.dec(4f)).floatValue());
+			else                                                    lock.addTime(Big.div(Big.dec(dmgTaken), Big.dec(2f)).floatValue());
 		}
 	}
 
@@ -176,18 +181,18 @@ public abstract class YogFist extends Mob {
 	}
 
 	@Override
-	public int attackSkill( Char target ) {
-		return 36;
+	public BigInteger attackSkill(Char target ) {
+		return Dungeon.getCycleMultiplier(BigInteger.valueOf(36));
 	}
 
 	@Override
-	public int damageRoll() {
-		return Random.NormalIntRange( 18, 36 );
+	public BigInteger damageRoll() {
+		return Dungeon.NormalLongRange( Dungeon.getCycleMultiplier(BigInteger.valueOf(18)), Dungeon.getCycleMultiplier(BigInteger.valueOf(36)) );
 	}
 
 	@Override
-	public int drRoll() {
-		return super.drRoll() + Random.NormalIntRange(0, 15);
+	public BigInteger cycledDrRoll() {
+		return Dungeon.NormalLongRange(Dungeon.getCycleMultiplier(BigInteger.ZERO), Dungeon.getCycleMultiplier(BigInteger.valueOf(15)));
 	}
 
 	{
@@ -245,9 +250,9 @@ public abstract class YogFist extends Mob {
 			}
 
 			for (int i : PathFinder.NEIGHBOURS9) {
-				int vol = Fire.volumeAt(pos+i, Fire.class);
-				if (vol < 4 && !Dungeon.level.water[pos + i] && !Dungeon.level.solid[pos + i]){
-					GameScene.add( Blob.seed( pos + i, 4 - vol, Fire.class ) );
+				BigInteger vol = Fire.volumeAt(pos+i, Fire.class);
+				if ((vol.compareTo(BigInteger.valueOf(4)) < 0) && !Dungeon.level.water[pos + i] && !Dungeon.level.solid[pos + i]){
+					GameScene.add( Blob.seed( pos + i, BigInteger.valueOf(4).subtract(vol), Fire.class ) );
 				}
 			}
 
@@ -268,9 +273,9 @@ public abstract class YogFist extends Mob {
 
 			for (int i : PathFinder.NEIGHBOURS9){
 				if (!Dungeon.level.water[enemy.pos+i] && !Dungeon.level.solid[enemy.pos+i]){
-					int vol = Fire.volumeAt(enemy.pos+i, Fire.class);
-					if (vol < 4){
-						GameScene.add( Blob.seed( enemy.pos + i, 4 - vol, Fire.class ) );
+					BigInteger vol = Fire.volumeAt(enemy.pos+i, Fire.class);
+					if ((vol.compareTo(BigInteger.valueOf(4)) < 0)){
+						GameScene.add( Blob.seed( enemy.pos + i, BigInteger.valueOf(4).subtract(vol), Fire.class ) );
 					}
 				}
 			}
@@ -323,7 +328,7 @@ public abstract class YogFist extends Mob {
 		}
 
 		@Override
-		public void damage(int dmg, Object src) {
+		public void damage(BigInteger dmg, Object src) {
 			int grassCells = 0;
 			for (int i : PathFinder.NEIGHBOURS9) {
 				if (Dungeon.level.map[pos+i] == Terrain.FURROWED_GRASS
@@ -331,7 +336,7 @@ public abstract class YogFist extends Mob {
 					grassCells++;
 				}
 			}
-			if (grassCells > 0) dmg = Math.round(dmg * (6-grassCells)/6f);
+			if (grassCells > 0) dmg = Big.round(Big.div(Big.dec(dmg.multiply(BigInteger.valueOf((6-grassCells)))), Big.dec(6f)));
 
 			//can be ignited, but takes no damage from burning
 			if (src.getClass() == Burning.class){
@@ -339,21 +344,6 @@ public abstract class YogFist extends Mob {
 			}
 
 			super.damage(dmg, src);
-		}
-
-		@Override
-		public int incomingDOT() {
-			if (!needsIncomingDOTUpdate){
-				return cachedIncomingDOT;
-			}
-			int total = super.incomingDOT();
-			//we have special immunity rules to burning, so account for that here
-			Burning b = buff(Burning.class);
-			if (b != null){
-				total -= b.totalIncomingDMG();
-			}
-			cachedIncomingDOT = total;
-			return total;
 		}
 
 		@Override
@@ -407,23 +397,23 @@ public abstract class YogFist extends Mob {
 		@Override
 		protected boolean act() {
 			//ensures toxic gas acts at the appropriate time when added
-			GameScene.add(Blob.seed(pos, 0, ToxicGas.class));
+			GameScene.add(Blob.seed(pos, BigInteger.ZERO, ToxicGas.class));
 
-			if (Dungeon.level.water[pos] && HP < HT) {
-				sprite.showStatusWithIcon(CharSprite.POSITIVE, Integer.toString(HT/50), FloatingText.HEALING);
-				HP = Math.min(HT, HP + HT/50);
+			if (Dungeon.level.water[pos] && (HP.compareTo(HT) < 0)) {
+				sprite.showStatusWithIcon(CharSprite.POSITIVE, HT.divide(BigInteger.valueOf(50)).toString(), FloatingText.HEALING);
+				HP = HT.min(HP.add(HT.divide(BigInteger.valueOf(50))));
 			}
 
 			return super.act();
 		}
 
 		@Override
-		public void damage(int dmg, Object src) {
+		public void damage(BigInteger dmg, Object src) {
 			if (!isInvulnerable(src.getClass())
 					&& !(src instanceof Bleeding)
 					&& buff(Sickle.HarvestBleedTracker.class) == null){
-				dmg = Math.round( dmg * resist( src.getClass() ));
-				if (dmg < 0){
+				dmg = Big.round(Big.dec(dmg).multiply(Big.dec(resist( src.getClass() ))));
+				if ((dmg.compareTo(BigInteger.ZERO) < 0)){
 					return;
 				}
 				Bleeding b = buff(Bleeding.class);
@@ -431,8 +421,8 @@ public abstract class YogFist extends Mob {
 					b = new Bleeding();
 				}
 				b.announced = false;
+				b.set(Big.dec(dmg).multiply(Big.dec(1.2f)).doubleValue());
 				b.attachTo(this);
-				b.set(dmg*.6f);
 				sprite.showStatus(CharSprite.WARNING, Messages.titleCase(b.name()) + " " + (int)b.level());
 			} else{
 				super.damage(dmg, src);
@@ -442,11 +432,11 @@ public abstract class YogFist extends Mob {
 		@Override
 		protected void zap() {
 			spend( 1f );
-			GameScene.add(Blob.seed(enemy.pos, 100, ToxicGas.class));
+			GameScene.add(Blob.seed(enemy.pos, BigInteger.valueOf(100), ToxicGas.class));
 		}
 
 		@Override
-		public int attackProc( Char enemy, int damage ) {
+		public BigInteger attackProc( Char enemy, BigInteger damage ) {
 			damage = super.attackProc( enemy, damage );
 
 			if (Random.Int( 2 ) == 0) {
@@ -473,16 +463,16 @@ public abstract class YogFist extends Mob {
 		}
 
 		@Override
-		public int damageRoll() {
-			return Random.NormalIntRange( 22, 44 );
+		public BigInteger damageRoll() {
+			return Dungeon.NormalLongRange( Dungeon.getCycleMultiplier(BigInteger.valueOf(22)), Dungeon.getCycleMultiplier(BigInteger.valueOf(44)) );
 		}
 
 		@Override
-		public void damage(int dmg, Object src) {
+		public void damage(BigInteger dmg, Object src) {
 			if (!isInvulnerable(src.getClass()) && !(src instanceof Viscosity.DeferedDamage)){
-				dmg = Math.round( dmg * resist( src.getClass() ));
-				if (dmg >= 0) {
-					Buff.affect(this, Viscosity.DeferedDamage.class).extend(dmg);
+				dmg = Big.round(Big.dec(dmg).multiply(Big.dec(resist( src.getClass() ))));
+				if ((dmg.compareTo(BigInteger.ZERO) >= 0)) {
+					Buff.affect(this, Viscosity.DeferedDamage.class).prolong(dmg);
 					sprite.showStatus(CharSprite.WARNING, Messages.get(Viscosity.class, "deferred", dmg));
 				}
 			} else{
@@ -524,7 +514,9 @@ public abstract class YogFist extends Mob {
 			Char enemy = this.enemy;
 			if (hit( this, enemy, true )) {
 
-				enemy.damage( Random.NormalIntRange(10, 20), new LightBeam() );
+                BigInteger dmg = Dungeon.NormalLongRange(BigInteger.TEN, BigInteger.valueOf(20));
+				dmg = Dungeon.getCycleMultiplier(dmg);
+                enemy.damage(dmg, new LightBeam() );
 				Buff.prolong( enemy, Blindness.class, Blindness.DURATION/2f );
 
 				if (!enemy.isAlive() && enemy == Dungeon.hero) {
@@ -541,11 +533,11 @@ public abstract class YogFist extends Mob {
 		}
 
 		@Override
-		public void damage(int dmg, Object src) {
-			int beforeHP = HP;
+		public void damage(BigInteger dmg, Object src) {
+			BigInteger beforeHP = HP;
 			super.damage(dmg, src);
-			if (isAlive() && beforeHP > HT/2 && HP <= HT/2){
-				HP = HT/2;
+			if (isAlive() && (beforeHP.compareTo(HT.divide(BigInteger.valueOf(2))) > 0) && (HP.compareTo(HT.divide(BigInteger.valueOf(2))) < 0)){
+				HP = HT.divide(BigInteger.valueOf(2));
 				Buff.prolong( Dungeon.hero, Blindness.class, Blindness.DURATION*1.5f );
 				int i;
 				do {
@@ -590,7 +582,9 @@ public abstract class YogFist extends Mob {
 			Char enemy = this.enemy;
 			if (hit( this, enemy, true )) {
 
-				enemy.damage( Random.NormalIntRange(10, 20), new DarkBolt() );
+                BigInteger dmg = Dungeon.NormalLongRange(BigInteger.TEN, BigInteger.valueOf(20));
+				dmg = Dungeon.getCycleMultiplier(dmg);
+                enemy.damage(dmg, new DarkBolt() );
 
 				Light l = enemy.buff(Light.class);
 				if (l != null){
@@ -611,11 +605,11 @@ public abstract class YogFist extends Mob {
 		}
 
 		@Override
-		public void damage(int dmg, Object src) {
-			int beforeHP = HP;
+		public void damage(BigInteger dmg, Object src) {
+			BigInteger beforeHP = HP;
 			super.damage(dmg, src);
-			if (isAlive() && beforeHP > HT/2 && HP <= HT/2){
-				HP = HT/2;
+			if (isAlive() && (beforeHP.compareTo(HT.divide(BigInteger.valueOf(2))) > 0) && (HP.compareTo(HT.divide(BigInteger.valueOf(2))) < 0)){
+				HP = HT.divide(BigInteger.valueOf(2));
 				Light l = Dungeon.hero.buff(Light.class);
 				if (l != null){
 					l.detach();
