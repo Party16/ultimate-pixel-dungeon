@@ -3,7 +3,7 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -79,9 +79,9 @@ public class InventorySlot extends ItemSlot {
 			boolean equipped = item.isEquipped(Dungeon.hero) ||
 					item == Dungeon.hero.belongings.weapon ||
 					item == Dungeon.hero.belongings.armor ||
-					item == Dungeon.hero.belongings.artifact ||
-					item == Dungeon.hero.belongings.misc ||
-					item == Dungeon.hero.belongings.ring ||
+					Dungeon.hero.belongings.artifacts.contains(item) ||
+					Dungeon.hero.belongings.miscs.contains(item) ||
+					Dungeon.hero.belongings.rings.contains(item) ||
 					item == Dungeon.hero.belongings.secondWep;
 
 			bg.texture( TextureCache.createSolid( equipped ? EQUIPPED : NORMAL ) );
@@ -89,14 +89,12 @@ public class InventorySlot extends ItemSlot {
 			if (item.cursed && item.cursedKnown) {
 				bg.ra = +0.3f;
 				bg.ga = -0.15f;
-				bg.ba = -0.15f;
 			} else if (!item.isIdentified()) {
 				if ((item instanceof EquipableItem || item instanceof Wand) && item.cursedKnown){
-					bg.ba = +0.3f;
-					bg.ra = -0.1f;
+					bg.ba = 0.3f;
 				} else {
-					bg.ra = +0.35f;
-					bg.ba = +0.35f;
+					bg.ra = 0.3f;
+					bg.ba = 0.3f;
 				}
 			}
 
@@ -106,6 +104,12 @@ public class InventorySlot extends ItemSlot {
 					&& !item.keptThroughLostInventory()){
 				enable(false);
 			}
+
+            if (item.emblemUse > 0) {
+                bg.ra = 0.99f;
+                bg.ga = 0.85f;
+                bg.ba = 0.20f;
+            }
 		} else {
 			bg.texture( TextureCache.createSolid( NORMAL ) );
 			bg.resetColor();

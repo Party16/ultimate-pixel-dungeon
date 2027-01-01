@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -28,14 +31,8 @@ import com.shatteredpixel.shatteredpixeldungeon.scenes.PixelScene;
 import com.watabou.input.KeyBindings;
 import com.watabou.input.KeyEvent;
 import com.watabou.input.PointerEvent;
-import com.watabou.noosa.Camera;
-import com.watabou.noosa.Game;
-import com.watabou.noosa.Group;
-import com.watabou.noosa.NinePatch;
-import com.watabou.noosa.PointerArea;
-import com.watabou.utils.PlatformSupport;
+import com.watabou.noosa.*;
 import com.watabou.utils.Point;
-import com.watabou.utils.RectF;
 import com.watabou.utils.Signal;
 
 public class Window extends Group implements Signal.Listener<KeyEvent> {
@@ -53,6 +50,7 @@ public class Window extends Group implements Signal.Listener<KeyEvent> {
 	public static final int WHITE = 0xFFFFFF;
 	public static final int TITLE_COLOR = 0xFFFF44;
 	public static final int SHPX_COLOR = 0x33BB33;
+	public static final int BLUE = 0x3d85c6;
 	
 	public Window() {
 		this( 0, 0, Chrome.get( Chrome.Type.WINDOW ) );
@@ -96,17 +94,13 @@ public class Window extends Group implements Signal.Listener<KeyEvent> {
 			width - chrome.x + chrome.marginRight(),
 			height - chrome.y + chrome.marginBottom() );
 		add( chrome );
-
-		RectF insets = Game.platform.getSafeInsets(PlatformSupport.INSET_BLK);
-		int screenW = (int)(Game.width - insets.left - insets.right);
-		int screenH = (int)(Game.height - insets.top - insets.bottom);
 		
 		camera = new Camera( 0, 0,
 			(int)chrome.width,
 			(int)chrome.height,
 			PixelScene.defaultZoom );
-		camera.x = (int)(insets.left + (screenW - camera.width * camera.zoom) / 2);
-		camera.y = (int)(insets.top + (screenH - camera.height * camera.zoom) / 2);
+		camera.x = (int)(Game.width - camera.width * camera.zoom) / 2;
+		camera.y = (int)(Game.height - camera.height * camera.zoom) / 2;
 		camera.y -= yOffset * camera.zoom;
 		camera.scroll.set( chrome.x, chrome.y );
 		Camera.add( camera );
@@ -129,16 +123,10 @@ public class Window extends Group implements Signal.Listener<KeyEvent> {
 		
 		camera.resize( (int)chrome.width, (int)chrome.height );
 
-		RectF insets = Game.platform.getSafeInsets(PlatformSupport.INSET_BLK);
-		int screenW = (int)(Game.width - insets.left - insets.right);
-		int screenH = (int)(Game.height - insets.top - insets.bottom);
-
-		camera.x = (int)(screenW - camera.screenWidth()) / 2;
-		camera.x += insets.left;
+		camera.x = (int)(Game.width - camera.screenWidth()) / 2;
 		camera.x += xOffset * camera.zoom;
 
-		camera.y = (int)(screenH - camera.screenHeight()) / 2;
-		camera.y += insets.top;
+		camera.y = (int)(Game.height - camera.screenHeight()) / 2;
 		camera.y += yOffset * camera.zoom;
 
 		shadow.boxRect( camera.x / camera.zoom, camera.y / camera.zoom, chrome.width(), chrome.height );
@@ -173,27 +161,34 @@ public class Window extends Group implements Signal.Listener<KeyEvent> {
 		Camera sceneCam = PixelScene.uiCamera.visible ? PixelScene.uiCamera : Camera.main;
 
 		int newXOfs = xOffset;
-		if (newXOfs != 0) {
-			if (x < margin) {
-				newXOfs += margin - x;
-			} else if (x + camera.width > sceneCam.width - margin) {
-				newXOfs += (sceneCam.width - margin) - (x + camera.width);
-			}
+		if (x < margin){
+			newXOfs += margin - x;
+		} else if (x + camera.width > sceneCam.width - margin){
+			newXOfs += (sceneCam.width - margin) - (x + camera.width);
 		}
 
 		int newYOfs = yOffset;
-		if (newYOfs != 0) {
-			if (y < margin) {
-				newYOfs += margin - y;
-			} else if (y + camera.height > sceneCam.height - margin) {
-				newYOfs += (sceneCam.height - margin) - (y + camera.height);
-			}
+		if (y < margin){
+			newYOfs += margin - y;
+		} else if (y + camera.height > sceneCam.height - margin){
+			newYOfs += (sceneCam.height - margin) - (y + camera.height);
 		}
 
 		offset(newXOfs, newYOfs);
 	}
-	
+
+	private boolean destroyed = false;
+
+	public boolean isDestroyed() {
+		return destroyed;
+	}
+
+	public boolean blocksInput() {
+		return true;
+	}
+
 	public void hide() {
+		if (destroyed) return;
 		if (parent != null) {
 			parent.erase(this);
 		}
@@ -202,6 +197,8 @@ public class Window extends Group implements Signal.Listener<KeyEvent> {
 	
 	@Override
 	public void destroy() {
+		if (destroyed) return;
+		destroyed = true;
 		super.destroy();
 		
 		Camera.remove( camera );

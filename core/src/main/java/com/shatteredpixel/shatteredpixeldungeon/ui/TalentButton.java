@@ -3,7 +3,7 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -22,9 +22,9 @@
 package com.shatteredpixel.shatteredpixeldungeon.ui;
 
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
+import com.shatteredpixel.shatteredpixeldungeon.ChromeColors;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.ShatteredPixelDungeon;
-import com.shatteredpixel.shatteredpixeldungeon.Statistics;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent;
 import com.shatteredpixel.shatteredpixeldungeon.effects.Speck;
 import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.exotic.ScrollOfMetamorphosis;
@@ -85,6 +85,7 @@ public class TalentButton extends Button {
 		add(fill);
 
 		bg = new Image(Assets.Interfaces.TALENT_BUTTON);
+		ChromeColors.tint(bg);
 		add(bg);
 	}
 
@@ -108,7 +109,7 @@ public class TalentButton extends Button {
 	}
 
 	@Override
-	protected void onClick() {
+    public void onClick() {
 		super.onClick();
 
 		Window toAdd;
@@ -127,7 +128,6 @@ public class TalentButton extends Button {
 				@Override
 				public void call() {
 					upgradeTalent();
-					Statistics.qualifiedForRandomVictoryBadge = false;
 				}
 			});
 		} else if (mode == Mode.METAMORPH_CHOOSE && Dungeon.hero != null && Dungeon.hero.isAlive()) {
@@ -225,14 +225,14 @@ public class TalentButton extends Button {
 	@Override
 	protected void onPointerDown() {
 		icon.brightness( 1.5f );
-		bg.brightness( 1.5f );
+		ChromeColors.shade(bg, 1.5f );
 		Sample.INSTANCE.play( Assets.Sounds.CLICK );
 	}
 
 	@Override
 	protected void onPointerUp() {
 		icon.resetColor();
-		bg.resetColor();
+		ChromeColors.tint(bg);
 	}
 
 	@Override

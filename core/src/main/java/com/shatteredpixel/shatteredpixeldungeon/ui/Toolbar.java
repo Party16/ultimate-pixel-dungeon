@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -21,11 +24,8 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.ui;
 
-import com.shatteredpixel.shatteredpixeldungeon.Assets;
-import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
-import com.shatteredpixel.shatteredpixeldungeon.QuickSlot;
-import com.shatteredpixel.shatteredpixeldungeon.SPDAction;
-import com.shatteredpixel.shatteredpixeldungeon.SPDSettings;
+import com.badlogic.gdx.utils.SharedLibraryLoader;
+import com.shatteredpixel.shatteredpixeldungeon.*;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.HoldFast;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Belongings;
@@ -39,23 +39,17 @@ import com.shatteredpixel.shatteredpixeldungeon.scenes.PixelScene;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSprite;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSpriteSheet;
 import com.shatteredpixel.shatteredpixeldungeon.tiles.DungeonTerrainTilemap;
-import com.shatteredpixel.shatteredpixeldungeon.windows.WndBag;
-import com.shatteredpixel.shatteredpixeldungeon.windows.WndKeyBindings;
-import com.shatteredpixel.shatteredpixeldungeon.windows.WndMessage;
-import com.shatteredpixel.shatteredpixeldungeon.windows.WndQuickBag;
-import com.shatteredpixel.shatteredpixeldungeon.windows.WndUseItem;
+import com.shatteredpixel.shatteredpixeldungeon.windows.*;
 import com.watabou.input.ControllerHandler;
 import com.watabou.input.GameAction;
 import com.watabou.input.KeyBindings;
-import com.watabou.noosa.Camera;
-import com.watabou.noosa.Game;
-import com.watabou.noosa.Gizmo;
+import com.watabou.noosa.*;
 import com.watabou.noosa.Image;
-import com.watabou.noosa.PointerArea;
 import com.watabou.noosa.ui.Component;
 import com.watabou.utils.Point;
 import com.watabou.utils.PointF;
 
+import java.awt.*;
 import java.util.ArrayList;
 
 public class Toolbar extends Component {
@@ -65,7 +59,7 @@ public class Toolbar extends Component {
 	private Tool btnInventory;
 	private QuickslotTool[] btnQuick;
 	private SlotSwapTool btnSwap;
-	
+
 	private PickedUpItem pickedUp;
 	
 	private boolean lastEnabled = true;
@@ -87,6 +81,8 @@ public class Toolbar extends Component {
 		height = btnInventory.height();
 	}
 
+	private final int quickslotsPerRow = 6;
+
 	@Override
 	public synchronized void destroy() {
 		super.destroy();
@@ -98,7 +94,7 @@ public class Toolbar extends Component {
 
 		add(btnSwap = new SlotSwapTool(128, 0, 21, 23));
 
-		btnQuick = new QuickslotTool[QuickSlot.SIZE];
+		btnQuick = new QuickslotTool[QuickSlot.TOOLBAR_SIZE];
 		for (int i = 0; i < btnQuick.length; i++){
 			add( btnQuick[i] = new QuickslotTool(64, 0, 22, 24, i) );
 		}
@@ -106,13 +102,14 @@ public class Toolbar extends Component {
 		//hidden button for quickslot selector keybind
 		add(new Button(){
 			@Override
-			protected void onClick() {
+            public void onClick() {
 				if (QuickSlotButton.targetingSlot != -1){
-					int cell = QuickSlotButton.autoAim(QuickSlotButton.lastTarget, Dungeon.quickslot.getItem(QuickSlotButton.targetingSlot));
+					Item aimItem = Dungeon.quickslot.getItem(QuickSlotButton.targetingSlot);
+					int cell = (QuickSlotButton.lastTarget == null || aimItem == null) ? -1 : QuickSlotButton.autoAim(QuickSlotButton.lastTarget, aimItem);
 
 					if (cell != -1){
 						GameScene.handleCell(cell);
-					} else {
+					} else if (QuickSlotButton.lastTarget != null) {
 						//couldn't auto-aim, just target the position and hope for the best.
 						GameScene.handleCell( QuickSlotButton.lastTarget.pos );
 					}
@@ -197,7 +194,7 @@ public class Toolbar extends Component {
 		
 		add(btnWait = new Tool(24, 0, 20, 26) {
 			@Override
-			protected void onClick() {
+            public void onClick() {
 				if (Dungeon.hero != null &&  Dungeon.hero.ready && !GameScene.cancel()) {
 					examining = false;
 					Dungeon.hero.rest(false);
@@ -232,7 +229,7 @@ public class Toolbar extends Component {
 		//hidden button for rest keybind
 		add(new Button(){
 			@Override
-			protected void onClick() {
+            public void onClick() {
 				if (Dungeon.hero != null && Dungeon.hero.ready && !GameScene.cancel()) {
 					examining = false;
 					Dungeon.hero.rest(true);
@@ -249,7 +246,7 @@ public class Toolbar extends Component {
 		//hidden button for wait / pickup keybind
 		add(new Button(){
 			@Override
-			protected void onClick() {
+            public void onClick() {
 				if (Dungeon.hero != null && Dungeon.hero.ready && !GameScene.cancel()) {
 					Dungeon.hero.waitOrPickup = true;
 					if ((Dungeon.level.heaps.get(Dungeon.hero.pos) != null || Dungeon.hero.canSelfTrample())
@@ -286,7 +283,7 @@ public class Toolbar extends Component {
 		
 		add(btnSearch = new Tool(44, 0, 20, 26) {
 			@Override
-			protected void onClick() {
+            public void onClick() {
 				if (Dungeon.hero != null && Dungeon.hero.ready) {
 					if (!examining && !GameScene.cancel()) {
 						GameScene.selectCell(informer);
@@ -322,7 +319,7 @@ public class Toolbar extends Component {
 			private Image arrow;
 
 			@Override
-			protected void onClick() {
+            public void onClick() {
 				if (Dungeon.hero != null && (Dungeon.hero.ready || !Dungeon.hero.isAlive())) {
 					if (SPDSettings.interfaceSize() == 2) {
 						GameScene.toggleInvPane();
@@ -348,7 +345,7 @@ public class Toolbar extends Component {
 			protected String hoverText() {
 				return Messages.titleCase(Messages.get(WndKeyBindings.class, "inventory"));
 			}
-			
+
 			@Override
 			protected boolean onLongClick() {
 				GameScene.show(new WndQuickBag(null));
@@ -377,7 +374,6 @@ public class Toolbar extends Component {
 				arrow.x = left() + (width - arrow.width())/2;
 				arrow.y = bottom()-arrow.height-1;
 				arrow.angle = bottom() == camera().height ? 0 : 180;
-				PixelScene.align(arrow);
 			}
 
 			@Override
@@ -393,7 +389,7 @@ public class Toolbar extends Component {
 		//hidden button for inventory selector keybind
 		add(new Button(){
 			@Override
-			protected void onClick() {
+            public void onClick() {
 				if (Dungeon.hero != null && Dungeon.hero.ready && !GameScene.cancel()) {
 					ArrayList<Bag> bags = Dungeon.hero.belongings.getBags();
 					String[] names = new String[bags.size()];
@@ -425,11 +421,10 @@ public class Toolbar extends Component {
 
 							if (idx == 0){
 								Belongings b = Dungeon.hero.belongings;
-								if (b.ring() != null) items.add(0, b.ring());
-								if (b.misc() != null) items.add(0, b.misc());
-								if (b.artifact() != null) items.add(0, b.artifact());
+								b.rings().forEach(item -> items.add(0, item));
+								b.miscs().forEach(item -> items.add(0, item));
+								b.artifacts().forEach(item -> items.add(0, item));
 								if (b.armor() != null) items.add(0, b.armor());
-								if (b.secondWep() != null) items.add(0, b.secondWep());
 								if (b.weapon() != null) items.add(0, b.weapon());
 							}
 
@@ -481,44 +476,11 @@ public class Toolbar extends Component {
 			}
 		});
 
-		//hidden button for showing the inventory pane on non-full UI if bag button is pressed
-		if (SPDSettings.interfaceSize() != 2){
-			for (int i = 1; i <= 5; i++){
-				final int index = i;
-				add(new Button(){
-					@Override
-					protected void onClick() {
-						if (Dungeon.hero != null && Dungeon.hero.ready && !GameScene.cancel()) {
-							ArrayList<Bag> bags = Dungeon.hero.belongings.getBags();
-							if (index <= bags.size()){
-								GameScene.show(new WndBag(bags.get(index-1)));
-							} else {
-								GameScene.show(new WndBag(Dungeon.hero.belongings.backpack));
-							}
-
-						}
-					}
-
-					@Override
-					public GameAction keyAction() {
-						switch (index){
-							case 1: default:
-								return SPDAction.BAG_1;
-							case 2:
-								return SPDAction.BAG_2;
-							case 3:
-								return SPDAction.BAG_3;
-							case 4:
-								return SPDAction.BAG_4;
-							case 5:
-								return SPDAction.BAG_5;
-						}
-					}
-				});
-			}
-		}
-
 		add(pickedUp = new PickedUpItem());
+	}
+
+	public boolean hasExtraQuickslotRow() {
+		return (SPDSettings.extraQuickslotRow());
 	}
 	
 	@Override
@@ -526,7 +488,7 @@ public class Toolbar extends Component {
 
 		float right = width;
 
-		int quickslotsToShow = 4;
+		int quickslotsToShow = hasExtraQuickslotRow() ? 9 : 4;
 		if (PixelScene.uiCamera.width > 152) quickslotsToShow ++;
 		if (PixelScene.uiCamera.width > 170) quickslotsToShow ++;
 
@@ -545,76 +507,104 @@ public class Toolbar extends Component {
 		}
 		int endingSlot = startingSlot+quickslotsToShow-1;
 
-		for (int i = 0; i < btnQuick.length; i++){
-			btnQuick[i].visible = i >= startingSlot && i <= endingSlot;
-			btnQuick[i].enable(btnQuick[i].visible && lastEnabled);
-			if (i < startingSlot || i > endingSlot){
-				btnQuick[i].setPos(btnQuick[i].left(), PixelScene.uiCamera.height);
+		if(SharedLibraryLoader.isLinux || SharedLibraryLoader.isMac || SharedLibraryLoader.isWindows) {
+			for (int i = 0; i < btnQuick.length; i++){
+				btnQuick[i].visible = i >= startingSlot && i <= endingSlot;
+				btnQuick[i].enable(btnQuick[i].visible && lastEnabled);
+				if (i < startingSlot || i > endingSlot){
+					btnQuick[i].setPos(btnQuick[i].left(), PixelScene.uiCamera.height);
+				}
 			}
-		}
 
-		if (SPDSettings.interfaceSize() > 0){
-			btnInventory.setPos(right - btnInventory.width(), y);
-			btnWait.setPos(btnInventory.left() - btnWait.width(), y);
-			btnSearch.setPos(btnWait.left() - btnSearch.width(), y);
+			if (SPDSettings.interfaceSize() > 0){
+				btnInventory.setPos(right - btnInventory.width(), y);
+				btnWait.setPos(btnInventory.left() - btnWait.width(), y);
+				btnSearch.setPos(btnWait.left() - btnSearch.width(), y);
 
-			right = btnSearch.left();
-			for(int i = endingSlot; i >= startingSlot; i--) {
-				if (i == endingSlot){
+				right = btnSearch.left();
+				for(int i = endingSlot; i >= startingSlot; i--) {
+					if (i == endingSlot){
+						btnQuick[i].border(0, 2);
+						btnQuick[i].frame(106, 0, 19, 24);
+					} else if (i == 0){
+						btnQuick[i].border(2, 1);
+						btnQuick[i].frame(86, 0, 20, 24);
+					} else {
+						btnQuick[i].border(0, 1);
+						btnQuick[i].frame(88, 0, 18, 24);
+					}
+					btnQuick[i].setPos(right-btnQuick[i].width(), y+2);
+					right = btnQuick[i].left();
+				}
+
+				//swap button never appears on larger interface sizes
+
+				return;
+			}
+
+			for(int i = startingSlot; i <= endingSlot; i++) {
+				if (i == startingSlot && !SPDSettings.flipToolbar() ||
+						i == endingSlot && SPDSettings.flipToolbar()){
 					btnQuick[i].border(0, 2);
 					btnQuick[i].frame(106, 0, 19, 24);
-				} else if (i == 0){
+				} else if (i == startingSlot && SPDSettings.flipToolbar() ||
+						i == endingSlot && !SPDSettings.flipToolbar()){
 					btnQuick[i].border(2, 1);
 					btnQuick[i].frame(86, 0, 20, 24);
 				} else {
 					btnQuick[i].border(0, 1);
 					btnQuick[i].frame(88, 0, 18, 24);
 				}
-				btnQuick[i].setPos(right-btnQuick[i].width(), y+2);
-				right = btnQuick[i].left();
-			}
-
-			//swap button never appears on larger interface sizes
-
-			return;
-		}
-
-		for(int i = startingSlot; i <= endingSlot; i++) {
-			if (i == startingSlot && !SPDSettings.flipToolbar() ||
-				i == endingSlot && SPDSettings.flipToolbar()){
-				btnQuick[i].border(0, 2);
-				btnQuick[i].frame(106, 0, 19, 24);
-			} else if (i == startingSlot && SPDSettings.flipToolbar() ||
-					i == endingSlot && !SPDSettings.flipToolbar()){
-				btnQuick[i].border(2, 1);
-				btnQuick[i].frame(86, 0, 20, 24);
-			} else {
-				btnQuick[i].border(0, 1);
-				btnQuick[i].frame(88, 0, 18, 24);
 			}
 		}
 
 		float shift = 0;
-		Toolbar.Mode mode;
-		try {
-			mode = Mode.valueOf(SPDSettings.toolbarMode());
-		} catch (Exception e){
-			Game.reportException(e);
-			mode = PixelScene.landscape() ? Mode.GROUP : Mode.SPLIT;
-		}
-		switch(mode){
+		switch(Mode.valueOf(SPDSettings.toolbarMode())){
 			case SPLIT:
 				btnWait.setPos(x, y);
 				btnSearch.setPos(btnWait.right(), y);
 
 				btnInventory.setPos(right - btnInventory.width(), y);
 
-				float left = 0;
+				int numRows = (int) Math.ceil((endingSlot - startingSlot) / (float) quickslotsPerRow);
 
-				btnQuick[startingSlot].setPos(btnInventory.left() - btnQuick[startingSlot].width(), y + 2);
-				for (int i = startingSlot+1; i <= endingSlot; i++) {
-					btnQuick[i].setPos(btnQuick[i-1].left() - btnQuick[i].width(), y + 2);
-					shift = btnSearch.right() - btnQuick[i].left();
+				for (int i = 0; i < btnQuick.length; i++){
+					btnQuick[i].visible = i >= startingSlot && i <= endingSlot;
+					btnQuick[i].enable(btnQuick[i].visible && lastEnabled);
+					if (i < startingSlot || i > endingSlot){
+						btnQuick[i].setPos(btnQuick[i].left(), PixelScene.uiCamera.height);
+					}
+				}
+
+				// Small interface size
+				for (int row = 0; row < numRows; row++) {
+					int rowStart = startingSlot + row * quickslotsPerRow;
+					int rowEnd = Math.min(rowStart + quickslotsPerRow - 1, endingSlot);
+					float rowY = y + 2 - row * (btnQuick[startingSlot].height());
+
+					for (int i = rowStart; i <= rowEnd; i++) {
+
+						// First button in the row
+						if (i == rowStart){
+							btnQuick[i].border(0, 2);
+							btnQuick[i].frame(106, 0, 19, 24);
+						}
+						// Last button in the row
+						else if (i == rowEnd){
+							btnQuick[i].border(2, 1);
+							btnQuick[i].frame(86, 0, 20, 24);
+						}
+						// Middle buttons
+						else {
+							btnQuick[i].border(0, 1);
+							btnQuick[i].frame(88, 0, 18, 24);
+						}
+					}
+
+					btnQuick[rowStart].setPos(x+width()-btnQuick[rowStart].width()- btnInventory.width()+1, rowY);
+					for (int i = rowStart+1; i <= rowEnd; i++) {
+						btnQuick[i].setPos(btnQuick[i-1].left() - btnQuick[i].width(), rowY);
+					}
 				}
 
 				if (btnSwap.visible){
@@ -626,8 +616,10 @@ public class Toolbar extends Component {
 
 			//center = group but.. well.. centered, so all we need to do is pre-emptively set the right side further in.
 			case CENTER:
+                int firstRowEnd = Math.min(startingSlot + quickslotsPerRow - 1, endingSlot);
 				float toolbarWidth = btnWait.width() + btnSearch.width() + btnInventory.width();
-				for(Button slot : btnQuick){
+				for(int i = startingSlot; i <= firstRowEnd; i++) {
+					Button slot = btnQuick[i];
 					if (slot.visible) toolbarWidth += slot.width();
 				}
 				if (btnSwap.visible) toolbarWidth += btnSwap.width()-2;
@@ -638,10 +630,45 @@ public class Toolbar extends Component {
 				btnSearch.setPos(btnWait.left() - btnSearch.width(), y);
 				btnInventory.setPos(btnSearch.left() - btnInventory.width(), y);
 
-				btnQuick[startingSlot].setPos(btnInventory.left() - btnQuick[startingSlot].width(), y + 2);
-				for (int i = startingSlot+1; i <= endingSlot; i++) {
-					btnQuick[i].setPos(btnQuick[i-1].left() - btnQuick[i].width(), y + 2);
-					shift = -btnQuick[i].left();
+				int numRows3 = (int) Math.ceil((endingSlot - startingSlot) / (float) quickslotsPerRow);
+
+				for (int i = 0; i < btnQuick.length; i++){
+					btnQuick[i].visible = i >= startingSlot && i <= endingSlot;
+					btnQuick[i].enable(btnQuick[i].visible && lastEnabled);
+					if (i < startingSlot || i > endingSlot){
+						btnQuick[i].setPos(btnQuick[i].left(), PixelScene.uiCamera.height);
+					}
+				}
+
+				// Small interface size
+				for (int row = 0; row < numRows3; row++) {
+					int rowStart = startingSlot + row * quickslotsPerRow;
+					int rowEnd = Math.min(rowStart + quickslotsPerRow - 1, endingSlot);
+					float rowY = y + 2 - row * (btnQuick[startingSlot].height());
+
+					for (int i = rowStart; i <= rowEnd; i++) {
+
+						// First button in the row
+						if (i == rowStart){
+							btnQuick[i].border(0, 2);
+							btnQuick[i].frame(106, 0, 19, 24);
+						}
+						// Last button in the row
+						else if (i == rowEnd){
+							btnQuick[i].border(2, 1);
+							btnQuick[i].frame(86, 0, 20, 24);
+						}
+						// Middle buttons
+						else {
+							btnQuick[i].border(0, 1);
+							btnQuick[i].frame(88, 0, 18, 24);
+						}
+					}
+
+					btnQuick[rowStart].setPos(x+width()-btnQuick[rowStart].width()- btnInventory.left()+ btnInventory.width()+4, rowY);
+					for (int i = rowStart+1; i <= rowEnd; i++) {
+						btnQuick[i].setPos(btnQuick[i-1].left() - btnQuick[i].width(), rowY);
+					}
 				}
 
 				if (btnSwap.visible){
@@ -670,8 +697,15 @@ public class Toolbar extends Component {
 			btnSearch.setPos( (right - btnSearch.right()), y);
 			btnInventory.setPos( (right - btnInventory.right()), y);
 
-			for(int i = startingSlot; i <= endingSlot; i++) {
-				btnQuick[i].setPos( right - btnQuick[i].right(), y+2);
+			int numRows2 = (int) Math.ceil((endingSlot - startingSlot) / (float) quickslotsPerRow);
+			for(int row = 0; row < numRows2; row++) {
+				int rowStart = startingSlot + row * quickslotsPerRow;
+				int rowEnd = Math.min(rowStart + quickslotsPerRow - 1, endingSlot);
+				float toSubtract = btnQuick[rowStart].left()-(right-btnQuick[rowEnd].left())+btnQuick[rowStart].width();
+
+				for (int i = rowStart; i <= rowEnd; i++) {
+					btnQuick[i].setPos(btnQuick[i].left()-toSubtract,btnQuick[i].top());
+				}
 			}
 
 			if (btnSwap.visible){
@@ -736,7 +770,7 @@ public class Toolbar extends Component {
 		}
 	};
 	
-	private static class Tool extends Button {
+	static class Tool extends Button {
 		
 		private static final int BGCOLOR = 0x7B8073;
 		
@@ -769,6 +803,7 @@ public class Toolbar extends Component {
 			super.createChildren();
 			
 			base = new Image( Assets.Interfaces.TOOLBAR );
+			ChromeColors.tint( base );
 			add( base );
 		}
 		
@@ -792,13 +827,13 @@ public class Toolbar extends Component {
 
 		@Override
 		protected void onPointerDown() {
-			base.brightness( 1.4f );
+			ChromeColors.shade( base, 1.4f );
 		}
 		
 		@Override
 		protected void onPointerUp() {
 			if (active) {
-				base.resetColor();
+				ChromeColors.tint( base );
 			} else {
 				base.tint( BGCOLOR, 0.7f );
 			}
@@ -812,7 +847,7 @@ public class Toolbar extends Component {
 		}
 	}
 	
-	private static class QuickslotTool extends Tool {
+	static class QuickslotTool extends Tool {
 		
 		private QuickSlotButton slot;
 		private int borderLeft = 2;
@@ -837,13 +872,11 @@ public class Toolbar extends Component {
 			slot.setRect( x, y, width, height );
 			slot.slotMargins(borderLeft, 2, borderRight, 2);
 		}
-
-		@Override
+@Override
 		public void alpha(float value) {
 			super.alpha(value);
 			slot.alpha(value);
 		}
-
 		@Override
 		public void enable( boolean value ) {
 			super.enable( value && visible );
@@ -872,7 +905,7 @@ public class Toolbar extends Component {
 		}
 
 		@Override
-		protected void onClick() {
+        public void onClick() {
 			super.onClick();
 			swappedQuickslots = !swappedQuickslots;
 			updateLayout();

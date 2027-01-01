@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -21,6 +24,12 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.ui;
 
+
+
+import com.shatteredpixel.shatteredpixeldungeon.utils.Big;
+import java.math.BigInteger;
+import com.badlogic.gdx.graphics.g2d.Sprite;
+import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.items.Heap;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
@@ -36,6 +45,8 @@ import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSpriteSheet;
 import com.watabou.noosa.BitmapText;
 import com.watabou.noosa.Image;
 import com.watabou.utils.Rect;
+
+import java.util.Objects;
 
 public class ItemSlot extends Button {
 
@@ -58,11 +69,12 @@ public class ItemSlot extends Button {
 	protected BitmapText extra;
 	protected Image      itemIcon;
 	protected BitmapText level;
+	protected BitmapText rarityIcon;
 	
 	private static final String TXT_STRENGTH	= ":%d";
 	private static final String TXT_TYPICAL_STR	= "%d?";
 
-	private static final String TXT_LEVEL	= "%+d";
+	public static final String TXT_LEVEL	= "%+d";
 
 	// Special "virtual items"
 	public static final Item CHEST = new Item() {
@@ -117,6 +129,9 @@ public class ItemSlot extends Button {
 		
 		level = new BitmapText( PixelScene.pixelFont);
 		add(level);
+
+		rarityIcon = new BitmapText( PixelScene.pixelFont);
+		add(rarityIcon);
 	}
 	
 	@Override
@@ -169,6 +184,16 @@ public class ItemSlot extends Button {
 			PixelScene.align(level);
 		}
 
+		if (rarityIcon != null) {
+			rarityIcon.x = x + margin.left;
+			if (!((extra.text() == null || Objects.equals(extra.text(), "")) && (status.text() == null || Objects.equals(status.text(), "")))) {
+				rarityIcon.y = extra.y + extra.baseLine();
+			} else {
+				rarityIcon.y = y + margin.top;
+			}
+			PixelScene.align(rarityIcon);
+		}
+
 	}
 
 	public void alpha( float value ){
@@ -178,6 +203,7 @@ public class ItemSlot extends Button {
 		if (status != null)     status.alpha(value);
 		if (itemIcon != null)   itemIcon.alpha(value);
 		if (level != null)      level.alpha(value);
+		if (rarityIcon != null) rarityIcon.alpha(value);
 	}
 
 	public void clear(){
@@ -244,16 +270,16 @@ public class ItemSlot extends Button {
 		if (item.icon != -1 && (item.isIdentified() || (item instanceof Ring && ((Ring) item).isKnown()))){
 			extra.text( null );
 
-			itemIcon = new Image(ItemSpriteSheet.Icons.getTex(item.icon));
-			itemIcon.frame(ItemSpriteSheet.Icons.getFrame(item.icon));
+			itemIcon = new Image(Assets.Sprites.ITEM_ICONS);
+			itemIcon.frame(ItemSpriteSheet.Icons.film.get(item.icon));
 			add(itemIcon);
 
 		} else if (item instanceof Weapon || item instanceof Armor) {
 
 			if (item.levelKnown){
-				int str = item instanceof Weapon ? ((Weapon)item).STRReq() : ((Armor)item).STRReq();
+				BigInteger str = item instanceof Weapon ? BigInteger.valueOf(((Weapon)item).STRReq()) : ((Armor)item).STRReq();
 				extra.text( Messages.format( TXT_STRENGTH, str ) );
-				if (Dungeon.hero != null && str > Dungeon.hero.STR()) {
+				if (Dungeon.hero != null && (str.compareTo(BigInteger.valueOf(Dungeon.hero.STR())) > 0)) {
 					extra.hardlight( DEGRADED );
 				} else if (item instanceof Weapon && ((Weapon) item).masteryPotionBonus){
 					extra.hardlight( MASTERED );
@@ -263,7 +289,7 @@ public class ItemSlot extends Button {
 					extra.resetColor();
 				}
 			} else {
-				int str = item instanceof Weapon ? ((Weapon)item).STRReq(0) : ((Armor)item).STRReq(0);
+				BigInteger str = item instanceof Weapon ? BigInteger.valueOf(((Weapon)item).STRReq(BigInteger.ZERO)) : ((Armor)item).STRReq(BigInteger.ZERO);
 				extra.text( Messages.format( TXT_TYPICAL_STR, str ) );
 				extra.hardlight( WARNING );
 			}
@@ -275,14 +301,19 @@ public class ItemSlot extends Button {
 
 		}
 
-		int trueLvl = item.visiblyUpgraded();
-		int buffedLvl = item.buffedVisiblyUpgraded();
+		BigInteger trueLvl = item.visiblyUpgraded();
+		BigInteger buffedLvl = item.buffedVisiblyUpgraded();
 
-		if (trueLvl != 0 || buffedLvl != 0) {
+		if ((trueLvl.compareTo(BigInteger.ZERO) != 0) || (buffedLvl.compareTo(BigInteger.ZERO) != 0)) {
 			level.text( Messages.format( TXT_LEVEL, buffedLvl ) );
 			level.measure();
-			if (trueLvl == buffedLvl || buffedLvl <= 0) {
-				if (buffedLvl > 0){
+			if (level.width > width - (margin.left + margin.right) * 1.25f && trueLvl.compareTo(BigInteger.valueOf(999999999L)) < 0 ){
+				level.scale.set(PixelScene.align(1f - 0.015f*(63 - Long.numberOfLeadingZeros(Big.toLong(buffedLvl)))));
+			} else {
+				level.scale.set(1f);
+			}
+			if ((trueLvl.compareTo(buffedLvl) == 0) || (buffedLvl.compareTo(BigInteger.ZERO) <= 0)) {
+				if ((buffedLvl.compareTo(BigInteger.ZERO) > 0)){
 					if ((item instanceof Weapon && ((Weapon) item).curseInfusionBonus)
 						|| (item instanceof Armor && ((Armor) item).curseInfusionBonus)
 							|| (item instanceof Wand && ((Wand) item).curseInfusionBonus)){
@@ -294,11 +325,21 @@ public class ItemSlot extends Button {
 					level.hardlight( DEGRADED );
 				}
 			} else {
-				level.hardlight(buffedLvl > trueLvl ? ENHANCED : WARNING);
+				level.hardlight((buffedLvl.compareTo(trueLvl) > 0) ? ENHANCED : WARNING);
 			}
 		} else {
 			level.text( null );
 		}
+
+		if (item.rarity != Item.Rarity.NONE && item.isIdentified()){
+			rarityIcon.text(item.pinned ? ("*" + item.rarity.name) : item.rarity.name );
+			rarityIcon.hardlight(item.rarity.color);
+			rarityIcon.scale.set(0.75f);
+		} else {
+			rarityIcon.text(item.pinned ? "*" : null);
+			rarityIcon.scale.set(0.75f);
+		}
+
 
 		layout();
 	}
@@ -306,19 +347,13 @@ public class ItemSlot extends Button {
 	public void enable( boolean value ) {
 		
 		active = value;
-		//reset properties if was pressed
-		if (!active && pressedButton == this){
-			hotArea.reset();
-			pressedButton = null;
-			clickReady = false;
-			onPointerUp();
-		}
 		
 		float alpha = value ? ENABLED : DISABLED;
 		sprite.alpha( alpha );
 		status.alpha( alpha );
 		extra.alpha( alpha );
 		level.alpha( alpha );
+		rarityIcon.alpha( alpha );
 		if (itemIcon != null) itemIcon.alpha( alpha );
 	}
 
@@ -330,18 +365,6 @@ public class ItemSlot extends Button {
 			remove(extra);
 		}
 
-	}
-
-	public void textVisible( boolean visible ){
-		if (visible){
-			add(status);
-			add(extra);
-			add(level);
-		} else {
-			remove(status);
-			remove(extra);
-			remove(level);
-		}
 	}
 
 	public void setMargins( int left, int top, int right, int bottom){

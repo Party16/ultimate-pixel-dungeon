@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -22,14 +25,9 @@
 package com.shatteredpixel.shatteredpixeldungeon.ui;
 
 import com.shatteredpixel.shatteredpixeldungeon.SPDSettings;
-import com.watabou.input.ControllerHandler;
-import com.watabou.input.GameAction;
-import com.watabou.input.KeyBindings;
-import com.watabou.input.KeyEvent;
-import com.watabou.input.PointerEvent;
+import com.watabou.input.*;
 import com.watabou.noosa.Camera;
 import com.watabou.noosa.Game;
-import com.watabou.noosa.Group;
 import com.watabou.noosa.PointerArea;
 import com.watabou.noosa.ui.Component;
 import com.watabou.utils.Signal;
@@ -46,6 +44,7 @@ public class Button extends Component {
 	protected float pressTime;
 	protected boolean clickReady;
 
+	private boolean destroyed = false;
 	@Override
 	protected void createChildren() {
 		hotArea = new PointerArea( 0, 0, 0, 0 ) {
@@ -68,6 +67,7 @@ public class Button extends Component {
 			}
 			@Override
 			protected void onClick( PointerEvent event ) {
+				if (destroyed) return;
 				if (clickReady) {
 					killTooltip();
 					switch (event.button){
@@ -102,11 +102,7 @@ public class Button extends Component {
 						text += " _(" + KeyBindings.getKeyName(key) + ")_";
 					}
 					hoverTip = new Tooltip(Button.this, text, 80);
-					Group parent = Button.this.parent;
-					while (parent.parent != null){
-						parent = parent.parent;
-					}
-					parent.addToFront(hoverTip);
+					Button.this.parent.addToFront(hoverTip);
 					hoverTip.camera = camera();
 					alignTooltip(hoverTip);
 				}
@@ -176,7 +172,7 @@ public class Button extends Component {
 	
 	protected void onPointerDown() {}
 	protected void onPointerUp() {}
-	protected void onClick() {} //left click, default key type
+	public void onClick() {} //left click, default key type
 	protected void onRightClick() {}
 	protected void onMiddleClick() {}
 	protected boolean onLongClick() {
@@ -218,6 +214,7 @@ public class Button extends Component {
 	
 	@Override
 	public synchronized void destroy () {
+		destroyed = true;
 		super.destroy();
 		KeyEvent.removeKeyListener( keyListener );
 		killTooltip();

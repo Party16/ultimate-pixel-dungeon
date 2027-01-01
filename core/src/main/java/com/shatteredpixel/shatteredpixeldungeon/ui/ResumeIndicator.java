@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -66,17 +69,7 @@ public class ResumeIndicator extends Tag {
 	}
 
 	@Override
-	protected void onPointerDown() {
-		if (Dungeon.hero.ready) brightnessWithColor(1.5f);
-	}
-
-	@Override
-	protected void onPointerUp() {
-		if (Dungeon.hero.ready) brightnessWithColor(1f);
-	}
-
-	@Override
-	protected void onClick() {
+    public void onClick() {
 		super.onClick();
 		if (Dungeon.hero.ready) {
 			Dungeon.hero.resume();

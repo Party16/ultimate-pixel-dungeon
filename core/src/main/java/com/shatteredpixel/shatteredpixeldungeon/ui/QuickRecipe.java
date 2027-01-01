@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -21,16 +24,38 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.ui;
 
-import com.shatteredpixel.shatteredpixeldungeon.Assets;
+
+import com.shatteredpixel.shatteredpixeldungeon.items.CardDeck;
+import com.shatteredpixel.shatteredpixeldungeon.items.GiftBox;
+import com.shatteredpixel.shatteredpixeldungeon.items.GlyphRune;
+import com.shatteredpixel.shatteredpixeldungeon.items.Notebook;
+import com.shatteredpixel.shatteredpixeldungeon.items.specialitems.BowOfHunter;
+import com.shatteredpixel.shatteredpixeldungeon.items.specialitems.CloakCloth;
+import com.shatteredpixel.shatteredpixeldungeon.items.specialitems.DuelistsRapier;
+import com.shatteredpixel.shatteredpixeldungeon.items.specialitems.MageStaff;
+import com.shatteredpixel.shatteredpixeldungeon.items.specialitems.SealShard;
+import com.shatteredpixel.shatteredpixeldungeon.items.spells.ConstellationInfusion;
+import com.shatteredpixel.shatteredpixeldungeon.items.spells.RarityAscension;
+import com.shatteredpixel.shatteredpixeldungeon.items.spells.SmokedBuffs;
+import com.shatteredpixel.shatteredpixeldungeon.utils.Big;
+import java.math.BigInteger;
+import com.shatteredpixel.shatteredpixeldungeon.Badges;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.ShatteredPixelDungeon;
 import com.shatteredpixel.shatteredpixeldungeon.items.ArcaneResin;
+import com.shatteredpixel.shatteredpixeldungeon.items.Blueprint;
+import com.shatteredpixel.shatteredpixeldungeon.items.EnchantmentRune;
 import com.shatteredpixel.shatteredpixeldungeon.items.Generator;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.items.LiquidMetal;
 import com.shatteredpixel.shatteredpixeldungeon.items.Recipe;
+import com.shatteredpixel.shatteredpixeldungeon.items.ShulkerBox;
+import com.shatteredpixel.shatteredpixeldungeon.items.TicketToPortableShop;
+import com.shatteredpixel.shatteredpixeldungeon.items.artifacts.VaultLink;
 import com.shatteredpixel.shatteredpixeldungeon.items.bombs.Bomb;
 import com.shatteredpixel.shatteredpixeldungeon.items.food.Blandfruit;
+import com.shatteredpixel.shatteredpixeldungeon.items.food.Cheese;
+import com.shatteredpixel.shatteredpixeldungeon.items.food.CheeseChunk;
 import com.shatteredpixel.shatteredpixeldungeon.items.food.Food;
 import com.shatteredpixel.shatteredpixeldungeon.items.food.MeatPie;
 import com.shatteredpixel.shatteredpixeldungeon.items.food.MysteryMeat;
@@ -45,6 +70,7 @@ import com.shatteredpixel.shatteredpixeldungeon.items.potions.brews.ShockingBrew
 import com.shatteredpixel.shatteredpixeldungeon.items.potions.brews.UnstableBrew;
 import com.shatteredpixel.shatteredpixeldungeon.items.potions.elixirs.ElixirOfAquaticRejuvenation;
 import com.shatteredpixel.shatteredpixeldungeon.items.potions.elixirs.ElixirOfArcaneArmor;
+import com.shatteredpixel.shatteredpixeldungeon.items.potions.elixirs.ElixirOfDivineInspiration;
 import com.shatteredpixel.shatteredpixeldungeon.items.potions.elixirs.ElixirOfDragonsBlood;
 import com.shatteredpixel.shatteredpixeldungeon.items.potions.elixirs.ElixirOfFeatherFall;
 import com.shatteredpixel.shatteredpixeldungeon.items.potions.elixirs.ElixirOfHoneyedHealing;
@@ -53,20 +79,44 @@ import com.shatteredpixel.shatteredpixeldungeon.items.potions.elixirs.ElixirOfMi
 import com.shatteredpixel.shatteredpixeldungeon.items.potions.elixirs.ElixirOfToxicEssence;
 import com.shatteredpixel.shatteredpixeldungeon.items.potions.exotic.ExoticPotion;
 import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.Scroll;
+import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfUpgrade;
 import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.exotic.ExoticScroll;
 import com.shatteredpixel.shatteredpixeldungeon.items.spells.Alchemize;
+import com.shatteredpixel.shatteredpixeldungeon.items.spells.ArmorTierUpgrade;
+import com.shatteredpixel.shatteredpixeldungeon.items.spells.Barricade;
 import com.shatteredpixel.shatteredpixeldungeon.items.spells.BeaconOfReturning;
 import com.shatteredpixel.shatteredpixeldungeon.items.spells.CurseInfusion;
-import com.shatteredpixel.shatteredpixeldungeon.items.spells.MagicalInfusion;
+import com.shatteredpixel.shatteredpixeldungeon.items.spells.DanceImmune;
+import com.shatteredpixel.shatteredpixeldungeon.items.spells.DeterminantInfusion;
+import com.shatteredpixel.shatteredpixeldungeon.items.spells.Extractor;
+import com.shatteredpixel.shatteredpixeldungeon.items.spells.FireBooster;
+import com.shatteredpixel.shatteredpixeldungeon.items.spells.GalacticInfusion;
+import com.shatteredpixel.shatteredpixeldungeon.items.spells.Gambler;
+import com.shatteredpixel.shatteredpixeldungeon.items.spells.IdentificationBomb;
+import com.shatteredpixel.shatteredpixeldungeon.items.spells.ItemGetter;
+import com.shatteredpixel.shatteredpixeldungeon.items.spells.ItemQuantifier;
 import com.shatteredpixel.shatteredpixeldungeon.items.spells.PhaseShift;
+import com.shatteredpixel.shatteredpixeldungeon.items.spells.PocketAlchemy;
+import com.shatteredpixel.shatteredpixeldungeon.items.spells.Powerless;
+import com.shatteredpixel.shatteredpixeldungeon.items.spells.Raritize;
 import com.shatteredpixel.shatteredpixeldungeon.items.spells.ReclaimTrap;
 import com.shatteredpixel.shatteredpixeldungeon.items.spells.Recycle;
+import com.shatteredpixel.shatteredpixeldungeon.items.spells.RespawnBooster;
 import com.shatteredpixel.shatteredpixeldungeon.items.spells.SummonElemental;
 import com.shatteredpixel.shatteredpixeldungeon.items.spells.TelekineticGrab;
+import com.shatteredpixel.shatteredpixeldungeon.items.spells.TierUpgrade;
 import com.shatteredpixel.shatteredpixeldungeon.items.spells.UnstableSpell;
+import com.shatteredpixel.shatteredpixeldungeon.items.spells.Vampirism;
 import com.shatteredpixel.shatteredpixeldungeon.items.spells.WildEnergy;
 import com.shatteredpixel.shatteredpixeldungeon.items.stones.Runestone;
 import com.shatteredpixel.shatteredpixeldungeon.items.wands.Wand;
+import com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfEarthblast;
+import com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfFireblast;
+import com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfLifesteal;
+import com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfLivingEarth;
+import com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfTeleportation;
+import com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfTerraforming;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.SearingSlasher;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.MissileWeapon;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.plants.Plant;
@@ -79,7 +129,6 @@ import com.watabou.noosa.BitmapText;
 import com.watabou.noosa.Group;
 import com.watabou.noosa.Image;
 import com.watabou.noosa.PointerArea;
-import com.watabou.noosa.audio.Sample;
 import com.watabou.noosa.ui.Component;
 import com.watabou.utils.Reflection;
 
@@ -91,7 +140,7 @@ public class QuickRecipe extends Component {
 	private ArrayList<Item> ingredients;
 	
 	private ArrayList<ItemSlot> inputs;
-	private QuickRecipe.arrow arrow;
+	private arrow arrow;
 	private ItemSlot output;
 	
 	public QuickRecipe(Recipe.SimpleRecipe r){
@@ -101,7 +150,7 @@ public class QuickRecipe extends Component {
 	public QuickRecipe(Recipe r, ArrayList<Item> inputs, final Item output) {
 		
 		ingredients = inputs;
-		int cost = r.cost(inputs);
+		BigInteger cost = r.cost(inputs);
 		boolean hasInputs = true;
 		this.inputs = new ArrayList<>();
 		for (final Item in : inputs) {
@@ -113,44 +162,31 @@ public class QuickRecipe extends Component {
 				}
 
 				@Override
-				protected void onPointerDown() {
-					sprite.brightness(1.5f);
-					Sample.INSTANCE.play( Assets.Sounds.CLICK );
-				}
-
-				@Override
-				protected void onPointerUp() {
-					sprite.brightness(1f);
-				}
-
-				@Override
-				protected void onClick() {
+                public void onClick() {
 					ShatteredPixelDungeon.scene().addToFront(new WndInfoItem(in));
 				}
 			};
 
-			int quantity = 0;
+			BigInteger quantity = BigInteger.ZERO;
 			if (Dungeon.hero != null) {
 				ArrayList<Item> similar = Dungeon.hero.belongings.getAllSimilar(in);
 				for (Item sim : similar) {
 					//if we are looking for a specific item, it must be IDed
 					if (sim.getClass() != in.getClass() || sim.isIdentified())
-						quantity += sim.quantity();
+						quantity = quantity.add(sim.quantity());
 				}
-				if (quantity < in.quantity()) {
-					curr.sprite.alpha(0.3f);
-					hasInputs = false;
-				}
-			} else {
+			}
+			
+			if ((quantity.compareTo(in.quantity()) < 0)) {
+				curr.sprite.alpha(0.3f);
 				hasInputs = false;
 			}
-
 			curr.showExtraInfo(false);
 			add(curr);
 			this.inputs.add(curr);
 		}
 		
-		if (cost > 0) {
+		if ((cost.compareTo(BigInteger.ZERO) > 0)) {
 			arrow = new arrow(Icons.get(Icons.ARROW), cost);
 			arrow.hardlightText(0x44CCFF);
 		} else {
@@ -169,24 +205,12 @@ public class QuickRecipe extends Component {
 		
 		anonymize(output);
 		this.output = new ItemSlot(output){
-
 			@Override
-			protected void onPointerDown() {
-				sprite.brightness(1.5f);
-				Sample.INSTANCE.play( Assets.Sounds.CLICK );
-			}
-
-			@Override
-			protected void onPointerUp() {
-				sprite.brightness(1f);
-			}
-
-			@Override
-			protected void onClick() {
+            public void onClick() {
 				ShatteredPixelDungeon.scene().addToFront(new WndInfoItem(output));
 			}
 		};
-		if (Dungeon.hero != null && !hasInputs){
+		if (!hasInputs){
 			this.output.sprite.alpha(0.3f);
 		}
 		this.output.showExtraInfo(false);
@@ -238,11 +262,11 @@ public class QuickRecipe extends Component {
 			super( icon );
 		}
 		
-		public arrow( Image icon, int count ){
+		public arrow(Image icon, BigInteger count ){
 			super( icon );
 			hotArea.blockLevel = PointerArea.NEVER_BLOCK;
 
-			text = new BitmapText( Integer.toString(count), PixelScene.pixelFont);
+			text = new BitmapText( Big.fmt(count), PixelScene.pixelFont);
 			text.measure();
 			add(text);
 		}
@@ -264,7 +288,7 @@ public class QuickRecipe extends Component {
 		}
 
 		@Override
-		protected void onClick() {
+        public void onClick() {
 			super.onClick();
 			
 			//find the window this is inside of and close it
@@ -292,7 +316,7 @@ public class QuickRecipe extends Component {
 		ArrayList<QuickRecipe> result = new ArrayList<>();
 		switch (pageIdx){
 			case 0: default:
-				result.add(new QuickRecipe( new Potion.SeedToPotion(), new ArrayList<>(Arrays.asList(new Plant.Seed.PlaceHolder().quantity(3))), new WndBag.Placeholder(ItemSpriteSheet.POTION_HOLDER){
+				result.add(new QuickRecipe( new Potion.SeedToPotion(), new ArrayList<>(Arrays.asList(new Plant.Seed.PlaceHolder().quantity(BigInteger.valueOf(3)))), new WndBag.Placeholder(ItemSpriteSheet.POTION_HOLDER){
 					@Override
 					public String name() {
 						return Messages.get(Potion.SeedToPotion.class, "name");
@@ -335,6 +359,7 @@ public class QuickRecipe extends Component {
 								return "";
 							}
 						}));
+                result.add(new QuickRecipe( new CheeseChunk.oneMeat() ));
 				return result;
 			case 3:
 				r = new ExoticPotion.PotionToExotic();
@@ -365,6 +390,7 @@ public class QuickRecipe extends Component {
 					result.add(new QuickRecipe( r, in, r.sampleOutput(in)));
 					i++;
 				}
+				result.add(new QuickRecipe(new IdentificationBomb.Recipe()));
 				return result;
 			case 6:
 				result.add(new QuickRecipe( new LiquidMetal.Recipe(),
@@ -381,6 +407,8 @@ public class QuickRecipe extends Component {
 				result.add(new QuickRecipe(new ShockingBrew.Recipe()));
 				result.add(new QuickRecipe(new InfernalBrew.Recipe()));
 				result.add(new QuickRecipe(new AquaBrew.Recipe()));
+                result.add(new QuickRecipe(new ElixirOfMight.Recipe()));
+                result.add(new QuickRecipe(new ElixirOfDivineInspiration.Recipe()));
 				result.add(null);
 				result.add(null);
 				result.add(new QuickRecipe(new ElixirOfHoneyedHealing.Recipe()));
@@ -390,25 +418,66 @@ public class QuickRecipe extends Component {
 				result.add(new QuickRecipe(new ElixirOfToxicEssence.Recipe()));
 				result.add(new QuickRecipe(new ElixirOfDragonsBlood.Recipe()));
 				result.add(new QuickRecipe(new ElixirOfFeatherFall.Recipe()));
-				result.add(new QuickRecipe(new ElixirOfMight.Recipe()));
-				return result;
+                return result;
 			case 8:
 				result.add(new QuickRecipe(new UnstableSpell.Recipe(), new ArrayList<>(Arrays.asList(new Scroll.PlaceHolder(), new  Runestone.PlaceHolder())), new UnstableSpell()));
 				result.add(new QuickRecipe(new WildEnergy.Recipe()));
 				result.add(new QuickRecipe(new TelekineticGrab.Recipe()));
 				result.add(new QuickRecipe(new PhaseShift.Recipe()));
+				result.add(new QuickRecipe(new RespawnBooster.Recipe()));
 				if (!PixelScene.landscape()) result.add(null);
 				result.add(null);
-				result.add(new QuickRecipe(new Alchemize.Recipe(), new ArrayList<>(Arrays.asList(new Plant.Seed.PlaceHolder(), new Runestone.PlaceHolder())), new Alchemize().quantity(8)));
+				result.add(new QuickRecipe(new Alchemize.Recipe(), new ArrayList<>(Arrays.asList(new Plant.Seed.PlaceHolder(), new Runestone.PlaceHolder())), new Alchemize().quantity(BigInteger.valueOf(8))));
 				result.add(new QuickRecipe(new CurseInfusion.Recipe()));
-				result.add(new QuickRecipe(new MagicalInfusion.Recipe()));
+				result.add(new QuickRecipe(new Extractor.Recipe()));
 				result.add(new QuickRecipe(new Recycle.Recipe()));
+				result.add(new QuickRecipe(new FireBooster.Recipe()));
+                result.add(new QuickRecipe(new GalacticInfusion.Recipe()));
+				result.add(new QuickRecipe(new ConstellationInfusion.Recipe()));
+                result.add(new QuickRecipe(new DeterminantInfusion.Recipe()));
 				if (!PixelScene.landscape()) result.add(null);
 				result.add(null);
 				result.add(new QuickRecipe(new ReclaimTrap.Recipe()));
 				result.add(new QuickRecipe(new SummonElemental.Recipe()));
 				result.add(new QuickRecipe(new BeaconOfReturning.Recipe()));
+				result.add(new QuickRecipe(new Vampirism.Recipe()));
+				result.add(new QuickRecipe(new Raritize.Recipe()));
+				result.add(new QuickRecipe(new RarityAscension.Recipe()));
+				result.add(new QuickRecipe(new Gambler.Recipe()));
+                result.add(new QuickRecipe(new ItemQuantifier.Recipe()));
+                result.add(new QuickRecipe(new Barricade.Recipe()));
+                if (!PixelScene.landscape()) result.add(null);
+                result.add(null);
+                result.add(new QuickRecipe(new TicketToPortableShop.Recipe()));
+                result.add(new QuickRecipe(new PocketAlchemy.Recipe()));
+                result.add(new QuickRecipe(new TierUpgrade.Recipe()));
+                result.add(new QuickRecipe(new ArmorTierUpgrade.Recipe()));
+				result.add(new QuickRecipe(new DanceImmune.Recipe()));
+				result.add(new QuickRecipe(new ItemGetter.Recipe()));
+				result.add(new QuickRecipe(new Powerless.Recipe()));
+				result.add(new QuickRecipe(new SmokedBuffs.Recipe()));
 				return result;
+            case 9:
+                if (Badges.isUnlocked(Badges.Badge.WAND_QUEST_6)) result.add(new QuickRecipe(new WandOfEarthblast.Recipe(), new ArrayList<>(Arrays.asList(new WandOfFireblast(), new WandOfLivingEarth(), new Cheese())), new WandOfEarthblast()));
+				if (Badges.isUnlocked(Badges.Badge.KIT_UNLOCKED)) result.add(new QuickRecipe(new VaultLink.Recipe(), new ArrayList<>(Arrays.asList(new ShulkerBox(), new ScrollOfUpgrade(), new ElixirOfMight())), new VaultLink()));
+				if (Badges.isUnlocked(Badges.Badge.KIT_UNLOCKED)) result.add(new QuickRecipe(new GiftBox.Recipe()));
+				result.add(new QuickRecipe(new CardDeck.Recipe()));
+				result.add(new QuickRecipe(new EnchantmentRune.Recipe()));
+				result.add(new QuickRecipe(new GlyphRune.Recipe()));
+				result.add(new QuickRecipe(new WandOfTeleportation.Recipe()));
+                result.add(new QuickRecipe(new WandOfLifesteal.Recipe()));
+				result.add(new QuickRecipe(new WandOfTerraforming.Recipe()));
+				result.add(new QuickRecipe(new Blueprint.Recipe()));
+				result.add(new QuickRecipe(new SearingSlasher.Recipe()));
+				result.add(new QuickRecipe(new Raritize.MergeRecipe(), new ArrayList<>(Arrays.asList(new Raritize(), new Raritize())), new Raritize()));
+				result.add(null);
+				result.add(new QuickRecipe(new Notebook.Recipe()));
+				result.add(new QuickRecipe(new CloakCloth.Recipe()));
+				result.add(new QuickRecipe(new MageStaff.Recipe()));
+				result.add(new QuickRecipe(new SealShard.Recipe()));
+				result.add(new QuickRecipe(new DuelistsRapier.Recipe()));
+				result.add(new QuickRecipe(new BowOfHunter.Recipe()));
+                return result;
 		}
 	}
 	

@@ -3,7 +3,7 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -21,6 +21,9 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.ui;
 
+
+import com.shatteredpixel.shatteredpixeldungeon.utils.Big;
+import java.math.BigInteger;
 import com.shatteredpixel.shatteredpixeldungeon.Chrome;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.SPDAction;
@@ -28,11 +31,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Belongings;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
-import com.shatteredpixel.shatteredpixeldungeon.items.bags.Bag;
-import com.shatteredpixel.shatteredpixeldungeon.items.bags.MagicalHolster;
-import com.shatteredpixel.shatteredpixeldungeon.items.bags.PotionBandolier;
-import com.shatteredpixel.shatteredpixeldungeon.items.bags.ScrollHolder;
-import com.shatteredpixel.shatteredpixeldungeon.items.bags.VelvetPouch;
+import com.shatteredpixel.shatteredpixeldungeon.items.bags.*;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.PixelScene;
@@ -46,13 +45,8 @@ import com.watabou.input.GameAction;
 import com.watabou.input.KeyBindings;
 import com.watabou.input.KeyEvent;
 import com.watabou.input.PointerEvent;
-import com.watabou.noosa.BitmapText;
-import com.watabou.noosa.ColorBlock;
-import com.watabou.noosa.Image;
-import com.watabou.noosa.NinePatch;
-import com.watabou.noosa.PointerArea;
+import com.watabou.noosa.*;
 import com.watabou.noosa.ui.Component;
-import com.watabou.utils.Point;
 import com.watabou.utils.PointF;
 import com.watabou.utils.Signal;
 
@@ -61,6 +55,7 @@ import java.util.ArrayList;
 public class InventoryPane extends Component {
 
 	private NinePatch bg;
+	private NinePatch bg2; //2 backgrounds to reduce transparency
 
 	//used to prevent clicks through the BG normally, or to cancel selectors if they're enabled
 	private PointerArea blocker;
@@ -80,11 +75,11 @@ public class InventoryPane extends Component {
 
 	private ArrayList<BagButton> bags;
 
-	public static final int WIDTH = 187;
-	public static final int HEIGHT = 82;
+	public static final int WIDTH = 210;
+	public static final int HEIGHT = 108;
 
-	private static final int SLOT_WIDTH = 17;
-	private static final int SLOT_HEIGHT = 24;
+	private static final int SLOT_WIDTH = 16;
+	private static final int SLOT_HEIGHT = 16;
 
 	private WndBag.ItemSelector selector;
 
@@ -114,8 +109,11 @@ public class InventoryPane extends Component {
 	@Override
 	protected void createChildren() {
 
-		bg = Chrome.get(Chrome.Type.TOAST_TR_HEAVY);
+		bg = Chrome.get(Chrome.Type.TOAST_TR);
 		add(bg);
+
+		bg2 = Chrome.get(Chrome.Type.TOAST_TR);
+		add(bg2);
 
 		blocker = new PointerArea(0, 0, PixelScene.uiCamera.width, PixelScene.uiCamera.height){
 			@Override
@@ -176,21 +174,20 @@ public class InventoryPane extends Component {
 		add(promptTxt);
 
 		bagItems = new ArrayList<>();
-		for (int i = 0; i < 20; i++){
+		for (int i = 0; i < 55; i++){
 			InventorySlot btn = new InventoryPaneSlot(null);
 			bagItems.add(btn);
 			add(btn);
 		}
 
 		bags = new ArrayList<>();
-		for (int i = 0; i < 5; i++){
+		for (int i = 0; i < 6; i++){
 			BagButton btn = new BagButton(null, i+1);
 			bags.add(btn);
 			add(btn);
 		}
 
 		crossB = Icons.TARGET.get();
-		crossB.hardlight(0xFFD400); //slightly golden yellow
 		crossB.visible = false;
 		add( crossB );
 
@@ -209,9 +206,10 @@ public class InventoryPane extends Component {
 		width = WIDTH;
 		height = HEIGHT;
 
-		bg.x = x;
-		bg.y = y;
+		bg.x = bg2.x = x;
+		bg.y = bg2.y = y;
 		bg.size(width, height);
+		bg2.size(width, height);
 
 		float left = x+4;
 		for (InventorySlot i : equipped){
@@ -226,23 +224,9 @@ public class InventoryPane extends Component {
 			promptTxt.setPos(left, y + 4 + (10 - promptTxt.height()) / 2);
 		}
 
-		goldTxt.x = left;
-		goldTxt.y = y+5.5f;
-		PixelScene.align(goldTxt);
-
-		gold.x = goldTxt.x + goldTxt.width() + 1;
-		gold.y = goldTxt.y;
-
-		energyTxt.x = gold.x + gold.width() + 2;
-		energyTxt.y = y+5.5f;
-		PixelScene.align(energyTxt);
-
-		energy.x = energyTxt.x + energyTxt.width() + 1;
-		energy.y = energyTxt.y;
-
 		for (BagButton b : bags){
-			b.setRect(left, y + 14, SLOT_WIDTH, 14);
-			left = b.right()+1;
+			b.setRect(left+15, y + 6, SLOT_WIDTH, 14);
+			left = b.right()-14;
 		}
 
 		left = x+4;
@@ -256,11 +240,26 @@ public class InventoryPane extends Component {
 			}
 		}
 
+		goldTxt.x = left;
+		goldTxt.y = top+1.5f;
+		PixelScene.align(goldTxt);
+
+		gold.x = goldTxt.x + goldTxt.width() + 1;
+		gold.y = goldTxt.y;
+
+		energyTxt.x = left;
+		energyTxt.y = goldTxt.height()-0.5f+goldTxt.y;
+		PixelScene.align(energyTxt);
+
+		energy.x = energyTxt.x + energyTxt.width();
+		energy.y = energyTxt.y;
+
 		super.layout();
 	}
 	
 	public void alpha( float value ){
 		bg.alpha( value );
+		bg2.alpha( value );
 		
 		for (InventorySlot slot : equipped){
 			slot.alpha( value );
@@ -300,9 +299,21 @@ public class InventoryPane extends Component {
 
 		equipped.get(0).item(stuff.weapon == null ? new WndBag.Placeholder( ItemSpriteSheet.WEAPON_HOLDER ) : stuff.weapon);
 		equipped.get(1).item(stuff.armor == null ? new WndBag.Placeholder( ItemSpriteSheet.ARMOR_HOLDER ) : stuff.armor);
-		equipped.get(2).item(stuff.artifact == null ? new WndBag.Placeholder( ItemSpriteSheet.ARTIFACT_HOLDER ) : stuff.artifact);
-		equipped.get(3).item(stuff.misc == null ? new WndBag.Placeholder( ItemSpriteSheet.SOMETHING ) : stuff.misc);
-		equipped.get(4).item(stuff.ring == null ? new WndBag.Placeholder( ItemSpriteSheet.RING_HOLDER ) : stuff.ring);
+		for (int i = 0; i < Dungeon.hero.belongings.artifactSlots(); i++) {
+			if (stuff.artifacts.size() > i) {
+				equipped.get(2+i).item(stuff.artifacts.get(i) == null ? new WndBag.Placeholder( ItemSpriteSheet.ARTIFACT_HOLDER ) : stuff.artifacts.get(i));
+			};
+		}
+		for (int i = 0; i < Dungeon.hero.belongings.miscSlots(); i++) {
+			if (stuff.miscs.size() > i) {
+				equipped.get(2+Dungeon.hero.belongings.artifactSlots()+i).item(stuff.miscs.get(i) == null ? new WndBag.Placeholder( ItemSpriteSheet.SOMETHING ) : stuff.miscs.get(i));
+			}
+		}
+		for (int i = 0; i < Dungeon.hero.belongings.ringSlots(); i++) {
+			if (stuff.rings.size() > i) {
+				equipped.get(2+Dungeon.hero.belongings.artifactSlots()+Dungeon.hero.belongings.miscSlots()+i).item(stuff.rings.get(i) == null ? new WndBag.Placeholder( ItemSpriteSheet.RING_HOLDER ) : stuff.rings.get(i));
+			}
+		}
 
 		ArrayList<Item> items = (ArrayList<Item>) lastBag.items.clone();
 
@@ -311,7 +322,7 @@ public class InventoryPane extends Component {
 		}
 
 		int j = 0;
-		for (int i = 0; i < 20; i++){
+		for (int i = 0; i < 55; i++){
 			if (i == 0 && lastBag != stuff.backpack){
 				bagItems.get(i).item(lastBag);
 				continue;
@@ -332,13 +343,13 @@ public class InventoryPane extends Component {
 		if (selector == null) {
 			promptTxt.visible = false;
 
-			goldTxt.text(Integer.toString(Dungeon.gold));
+			goldTxt.text(Big.fmt(Dungeon.gold));
 			goldTxt.measure();
 			goldTxt.visible = gold.visible = true;
 
-			energyTxt.text(Integer.toString(Dungeon.energy));
+			energyTxt.text(Big.fmt(Dungeon.energy));
 			energyTxt.measure();
-			energyTxt.visible = energy.visible = Dungeon.energy > 0;
+			energyTxt.visible = energy.visible = (Dungeon.energy.compareTo(BigInteger.ZERO) > 0);
 		} else {
 			promptTxt.text(selector.textPrompt());
 			promptTxt.visible = true;
@@ -392,10 +403,6 @@ public class InventoryPane extends Component {
 			else                    lastBag = Dungeon.hero.belongings.backpack;
 		}
 		updateInventory();
-	}
-
-	public WndBag.ItemSelector getSelector() {
-		return selector;
 	}
 
 	public boolean isSelecting(){
@@ -484,6 +491,8 @@ public class InventoryPane extends Component {
 			return Icons.get( Icons.WAND_HOLSTER );
 		} else if (bag instanceof PotionBandolier) {
 			return Icons.get( Icons.POTION_BANDOLIER );
+		} else if (bag instanceof CheeseCheest){
+			return Icons.get( Icons.CHEESY_CHEEST );
 		} else {
 			return Icons.get( Icons.BACKPACK );
 		}
@@ -496,7 +505,7 @@ public class InventoryPane extends Component {
 		}
 
 		@Override
-		protected void onClick() {
+        public void onClick() {
 			if (lastBag != item && !lastBag.contains(item) && !item.isEquipped(Dungeon.hero)){
 				updateInventory();
 				return;
@@ -564,7 +573,6 @@ public class InventoryPane extends Component {
 			}
 
 			if (selector == null && item.defaultAction() != null){
-				GameScene.centerNextWndOnInvPane();
 				item.execute(Dungeon.hero);
 				if (item != null && item.usesTargeting) {
 					targetingSlot = this;
@@ -599,8 +607,6 @@ public class InventoryPane extends Component {
 				PointF mousePos = PointerEvent.currentHoverPos();
 				mousePos = camera.screenToCamera((int)mousePos.x, (int)mousePos.y);
 				r.setPos(mousePos.x-3, mousePos.y-3);
-				r.setChildWindowOffset(new Point((int)centerX() - camera().width/2,
-						(int)centerY() - camera().height/2));
 			} else {
 				//do nothing
 			}
@@ -670,13 +676,9 @@ public class InventoryPane extends Component {
 		}
 
 		@Override
-		protected void onClick() {
+        public void onClick() {
 			super.onClick();
 			GameScene.cancel();
-			if (parent != null && !parent.visible ){
-				//show the inventory of it is hidden
-				GameScene.toggleInvPane();
-			}
 			lastBag = bag;
 			refresh();
 		}

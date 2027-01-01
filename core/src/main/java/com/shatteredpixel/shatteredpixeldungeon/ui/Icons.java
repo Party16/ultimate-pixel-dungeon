@@ -3,7 +3,7 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -43,6 +43,7 @@ public enum Icons {
 	PREFS,
 	SHPX,
 	JOURNAL,
+	BOBBY_IS_VERY_STRANGE_PERSON_BECAUSE_HE_TRIES_TO_REFERENCE_HIMSELF_IN_NEW_SHATTERED_CREDITS_SCREEN,
 
 	//grey icons, mainly used for buttons, spacing for 16x16
 	EXIT,
@@ -62,10 +63,10 @@ public enum Icons {
 	RIGHTARROW,
 	CALENDAR,
 	CHEVRON,
-	SHUFFLE,
 
 	//misc larger icons, mainly used for buttons, tabs, and journal, spacing for 16x16
 	TARGET,
+	TARGET_WHITE,
 	INFO,
 	WARNING,
 	UNCHECKED,
@@ -87,6 +88,9 @@ public enum Icons {
 	CATALOG,
 	ALCHEMY,
 	GRASS,
+	ARENA,
+	FINAL_MIMIC,
+	CHEESY_CHEEST,
 
 	STAIRS,
 	STAIRS_CHASM,
@@ -108,7 +112,6 @@ public enum Icons {
 	SLEEP,
 	ALERT,
 	LOST,
-	INVESTIGATE,
 	DEPTH,      //depth icons have three variants, for regular, seeded, daily, and daily replay runs
 	DEPTH_CHASM,
 	DEPTH_WATER,
@@ -117,8 +120,26 @@ public enum Icons {
 	DEPTH_LARGE,
 	DEPTH_TRAPS,
 	DEPTH_SECRETS,
+    WEEKLY_DEPTH,      //weekly depth icons
+    WEEKLY_DEPTH_CHASM,
+    WEEKLY_DEPTH_WATER,
+    WEEKLY_DEPTH_GRASS,
+    WEEKLY_DEPTH_DARK,
+    WEEKLY_DEPTH_LARGE,
+    WEEKLY_DEPTH_TRAPS,
+    WEEKLY_DEPTH_SECRETS,
+	MONTHLY_DEPTH,      //monthly depth icons
+	MONTHLY_DEPTH_CHASM,
+	MONTHLY_DEPTH_WATER,
+	MONTHLY_DEPTH_GRASS,
+	MONTHLY_DEPTH_DARK,
+	MONTHLY_DEPTH_LARGE,
+	MONTHLY_DEPTH_TRAPS,
+	MONTHLY_DEPTH_SECRETS,
 	CHAL_COUNT,
+	CYCLE_COUNT,
 	COIN_SML,
+	RUBY_SML,
 	ENERGY_SML,
 	BACKPACK,
 	SEED_POUCH,
@@ -130,34 +151,22 @@ public enum Icons {
 	LIBGDX,
 	ALEKS,
 	WATA,
-	PUMPKINVOLT,
 	CELESTI,
-	LUMINE,
+	KRISTJAN,
 	CUBE_CODE,
 	PURIGRO,
 	ARCNOR,
-	ALASTAIR,
 
-	/***********************
-	 * Any icons added after this point use Assets.Custom.CUSTOM_ICONS, instead of Assets.Interface.ICONS
-	 * This makes it easier for other devs to add new icons to Shattered without having to mess with
-	 * the base icons file, and manage changes to it from upstream
-	 ***********************/
-
-	;
+	//Challenge window
+	CHALLENGE_ON,
+    SAVE_ICON;
 
 	public Image get() {
 		return get( this );
 	}
 	
 	public static Image get( Icons type ) {
-		Image icon;
-		if (type.ordinal() <= ALASTAIR.ordinal()){
-			icon = new Image(Assets.Interfaces.ICONS);
-		} else {
-			icon = new Image(Assets.Custom.ICONS_CUSTOM);
-		}
-
+		Image icon = new Image( Assets.Interfaces.ICONS );
 		switch (type) {
 
 			case ENTER:
@@ -184,6 +193,10 @@ public enum Icons {
 			case SHPX:
 				icon.frame( icon.texture.uvRectBySize( 119, 0, 16, 16 ) );
 				break;
+			case BOBBY_IS_VERY_STRANGE_PERSON_BECAUSE_HE_TRIES_TO_REFERENCE_HIMSELF_IN_NEW_SHATTERED_CREDITS_SCREEN:
+				icon.frame( icon.texture.uvRectBySize( 238, 110, 18, 18 ) );
+				break;
+
 			case JOURNAL:
 				icon.frame( icon.texture.uvRectBySize( 136, 0, 17, 15 ) );
 				break;
@@ -242,13 +255,7 @@ public enum Icons {
 			case CHEVRON:
 				icon.frame( icon.texture.uvRectBySize( 240, 16, 13, 10 ) );
 				break;
-			case SHUFFLE:
-				icon.frame(icon.texture.uvRectBySize( 240, 32, 15, 12 ) );
-				break;
 
-			case TARGET:
-				icon.frame( icon.texture.uvRectBySize( 0, 32, 16, 16 ) );
-				break;
 			case INFO:
 				icon.frame( icon.texture.uvRectBySize( 16, 32, 14, 14 ) );
 				break;
@@ -304,6 +311,9 @@ public enum Icons {
 			case CATALOG:
 				icon.frame( icon.texture.uvRectBySize( 80, 48, 13, 16 ) );
 				break;
+			case FINAL_MIMIC:
+				icon.frame( icon.texture.uvRectBySize( 208, 112, 9, 8 ) );
+				break;
 			case ALCHEMY:
 				icon.frame( icon.texture.uvRectBySize( 96, 48, 16, 16 ) );
 				break;
@@ -335,6 +345,16 @@ public enum Icons {
 			case STAIRS_SECRETS:
 				icon.frame( icon.texture.uvRectBySize( 112, 64, 15, 16 ) );
 				break;
+			case CHEESY_CHEEST:
+				icon.frame( icon.texture.uvRectBySize( 227, 80, 10, 10 ) );
+				break;
+
+			case TARGET:
+				icon.frame( icon.texture.uvRectBySize( 0, 32, 16, 16 ) );
+				break;
+			case TARGET_WHITE:
+				icon.frame( icon.texture.uvRectBySize( 0, 32, 16, 16 ) );
+				break;
 			case WELL_HEALTH:
 				icon.frame( icon.texture.uvRectBySize( 128, 64, 16, 16 ) );
 				break;
@@ -358,16 +378,13 @@ public enum Icons {
 				icon.frame( icon.texture.uvRectBySize( 0, 88, 7, 5 ) );
 				break;
 			case SLEEP:
-				icon.frame( icon.texture.uvRectBySize( 7, 88, 9, 8 ) );
+				icon.frame( icon.texture.uvRectBySize( 16, 80, 9, 8 ) );
 				break;
 			case ALERT:
-				icon.frame( icon.texture.uvRectBySize( 16, 80, 8, 8 ) );
+				icon.frame( icon.texture.uvRectBySize( 16, 88, 8, 8 ) );
 				break;
 			case LOST:
-				icon.frame( icon.texture.uvRectBySize( 24, 80, 8, 8 ) );
-				break;
-			case INVESTIGATE:
-				icon.frame( icon.texture.uvRectBySize( 16, 88, 8, 8 ) );
+				icon.frame( icon.texture.uvRectBySize( 24, 88, 8, 8 ) );
 				break;
 			case DEPTH:
 				icon.frame( icon.texture.uvRectBySize( 32 + runTypeOfsX(), 80 + runTypeOfsY(), 6, 7 ) );
@@ -402,6 +419,9 @@ public enum Icons {
 			case ENERGY_SML:
 				icon.frame( icon.texture.uvRectBySize( 168, 88, 8, 7 ) );
 				break;
+			case RUBY_SML:
+				icon.frame( icon.texture.uvRectBySize( 160, 88, 8, 7 ) );
+				break;
 			case BACKPACK:
 				icon.frame( icon.texture.uvRectBySize( 176, 80, 10, 10 ) );
 				break;
@@ -417,7 +437,10 @@ public enum Icons {
 			case POTION_BANDOLIER:
 				icon.frame( icon.texture.uvRectBySize( 216, 80, 10, 10 ) );
 				break;
-		
+			case CYCLE_COUNT:
+				icon.frame( icon.texture.uvRectBySize( 224, 112, 9, 10 ) );
+				break;
+
 			case LIBGDX:
 				icon.frame( icon.texture.uvRectBySize( 0, 96, 16, 13 ) );
 				break;
@@ -427,8 +450,56 @@ public enum Icons {
 			case WATA:
 				icon.frame( icon.texture.uvRectBySize( 0, 112, 17, 12 ) );
 				break;
-			case PUMPKINVOLT:
-				icon.frame( icon.texture.uvRectBySize( 17, 112, 14, 15 ) );
+
+
+            case WEEKLY_DEPTH:
+                icon.frame( icon.texture.uvRectBySize( 128, 48, 6, 7 ) );
+                break;
+            case WEEKLY_DEPTH_CHASM:
+                icon.frame( icon.texture.uvRectBySize( 136, 48, 7, 7 ) );
+                break;
+            case WEEKLY_DEPTH_WATER:
+                icon.frame( icon.texture.uvRectBySize( 144, 48, 7, 7 ) );
+                break;
+            case WEEKLY_DEPTH_GRASS:
+                icon.frame( icon.texture.uvRectBySize( 152, 48, 7, 7 ) );
+                break;
+            case WEEKLY_DEPTH_DARK:
+                icon.frame( icon.texture.uvRectBySize( 160, 48, 7, 7 ) );
+                break;
+            case WEEKLY_DEPTH_LARGE:
+                icon.frame( icon.texture.uvRectBySize( 168, 48, 7, 7 ) );
+                break;
+            case WEEKLY_DEPTH_TRAPS:
+                icon.frame( icon.texture.uvRectBySize( 176, 48, 7, 7 ) );
+                break;
+            case WEEKLY_DEPTH_SECRETS:
+                icon.frame( icon.texture.uvRectBySize( 184, 48, 7, 7 ) );
+                break;
+
+			case MONTHLY_DEPTH:
+				icon.frame( icon.texture.uvRectBySize( 128, 56, 6, 7 ) );
+				break;
+			case MONTHLY_DEPTH_CHASM:
+				icon.frame( icon.texture.uvRectBySize( 136, 56, 7, 7 ) );
+				break;
+			case MONTHLY_DEPTH_WATER:
+				icon.frame( icon.texture.uvRectBySize( 144, 56, 7, 7 ) );
+				break;
+			case MONTHLY_DEPTH_GRASS:
+				icon.frame( icon.texture.uvRectBySize( 152, 56, 7, 7 ) );
+				break;
+			case MONTHLY_DEPTH_DARK:
+				icon.frame( icon.texture.uvRectBySize( 160, 56, 7, 7 ) );
+				break;
+			case MONTHLY_DEPTH_LARGE:
+				icon.frame( icon.texture.uvRectBySize( 168, 56, 7, 7 ) );
+				break;
+			case MONTHLY_DEPTH_TRAPS:
+				icon.frame( icon.texture.uvRectBySize( 176, 56, 7, 7 ) );
+				break;
+			case MONTHLY_DEPTH_SECRETS:
+				icon.frame( icon.texture.uvRectBySize( 184, 56, 7, 7 ) );
 				break;
 
 			//large icons are scaled down to match game's size
@@ -436,7 +507,7 @@ public enum Icons {
 				icon.frame( icon.texture.uvRectBySize( 32, 96, 32, 32 ) );
 				icon.scale.set(PixelScene.align(0.49f));
 				break;
-			case LUMINE:
+			case KRISTJAN:
 				icon.frame( icon.texture.uvRectBySize( 64, 96, 32, 32 ) );
 				icon.scale.set(PixelScene.align(0.49f));
 				break;
@@ -452,29 +523,33 @@ public enum Icons {
 				icon.frame( icon.texture.uvRectBySize( 160, 96, 27, 30 ) );
 				icon.scale.set(PixelScene.align(0.49f));
 				break;
-			case ALASTAIR:
-				icon.frame( icon.texture.uvRectBySize( 192, 96, 32, 32 ) );
-				icon.scale.set(PixelScene.align(0.49f));
+
+			case CHALLENGE_ON:
+				icon.frame( icon.texture.uvRectBySize( 51, 0, 16, 16 ) );
 				break;
+            case SAVE_ICON:
+                icon.frame( icon.texture.uvRectBySize( 0, 128, 16, 16 ) );
+                break;
 
 		}
 		return icon;
 	}
 
 	private static int runTypeOfsX(){
-		return Dungeon.daily ? 64 : 0;
+		return (Dungeon.daily || Dungeon.weekly || Dungeon.monthly) ? 64 : 0;
 	}
 
 	private static int runTypeOfsY(){
 		if ((Dungeon.daily && Dungeon.dailyReplay)
-				|| (!Dungeon.daily && !Dungeon.customSeedText.isEmpty())){
+				|| (!Dungeon.monthly && !Dungeon.weekly && !Dungeon.daily && !Dungeon.customSeedText.isEmpty())
+                || (Dungeon.weeklyReplay && Dungeon.weekly)
+				|| (Dungeon.monthlyReplay && Dungeon.monthly)){
 			return 8;
 		} else {
 			return 0;
 		}
 	}
-
-	//not actually icons, uses item sprites
+	
 	public static Image get( HeroClass cl ) {
 		switch (cl) {
 			case WARRIOR:
@@ -492,32 +567,84 @@ public enum Icons {
 				return new ItemSprite(ItemSpriteSheet.SPIRIT_BOW);
 			case DUELIST:
 				return new ItemSprite(ItemSpriteSheet.RAPIER);
-			case CLERIC:
-				return new ItemSprite(ItemSpriteSheet.ARTIFACT_TOME);
-			default:
-				return null;
+			case RAT_KING:
+			return new ItemSprite(ItemSpriteSheet.CHEESE);
+		default:
+			return null;
+		}
+	}
+
+	public static Image get(int branch){
+		switch (branch){
+			case Dungeon.BRANCH_NORMAL: default:
+				return get(Dungeon.level.feeling);
+			case Dungeon.BRANCH_ARENA:
+            case Dungeon.BRANCH_PORTABLE:
+				return get(COIN_SML);
+			case Dungeon.BRANCH_BLACK:
+				return get(FINAL_MIMIC);
 		}
 	}
 
 	public static Image get(Level.Feeling feeling){
-		switch (feeling){
-			case NONE: default:
-				return get(DEPTH);
-			case CHASM:
-				return get(DEPTH_CHASM);
-			case WATER:
-				return get(DEPTH_WATER);
-			case GRASS:
-				return get(DEPTH_GRASS);
-			case DARK:
-				return get(DEPTH_DARK);
-			case LARGE:
-				return get(DEPTH_LARGE);
-			case TRAPS:
-				return get(DEPTH_TRAPS);
-			case SECRETS:
-				return get(DEPTH_SECRETS);
-		}
+		if (Dungeon.monthly && !Dungeon.monthlyReplay) {
+			switch (feeling){
+				case NONE: default:
+					return get(MONTHLY_DEPTH);
+				case CHASM:
+					return get(MONTHLY_DEPTH_CHASM);
+				case WATER:
+					return get(MONTHLY_DEPTH_WATER);
+				case GRASS:
+					return get(MONTHLY_DEPTH_GRASS);
+				case DARK:
+					return get(MONTHLY_DEPTH_DARK);
+				case LARGE:
+					return get(MONTHLY_DEPTH_LARGE);
+				case TRAPS:
+					return get(MONTHLY_DEPTH_TRAPS);
+				case SECRETS:
+					return get(MONTHLY_DEPTH_SECRETS);
+			}
+		} else if (Dungeon.weekly && !Dungeon.weeklyReplay) {
+            switch (feeling){
+                case NONE: default:
+                    return get(WEEKLY_DEPTH);
+                case CHASM:
+                    return get(WEEKLY_DEPTH_CHASM);
+                case WATER:
+                    return get(WEEKLY_DEPTH_WATER);
+                case GRASS:
+                    return get(WEEKLY_DEPTH_GRASS);
+                case DARK:
+                    return get(WEEKLY_DEPTH_DARK);
+                case LARGE:
+                    return get(WEEKLY_DEPTH_LARGE);
+                case TRAPS:
+                    return get(WEEKLY_DEPTH_TRAPS);
+                case SECRETS:
+                    return get(WEEKLY_DEPTH_SECRETS);
+            }
+        } else {
+            switch (feeling){
+                case NONE: default:
+                    return get(DEPTH);
+                case CHASM:
+                    return get(DEPTH_CHASM);
+                case WATER:
+                    return get(DEPTH_WATER);
+                case GRASS:
+                    return get(DEPTH_GRASS);
+                case DARK:
+                    return get(DEPTH_DARK);
+                case LARGE:
+                    return get(DEPTH_LARGE);
+                case TRAPS:
+                    return get(DEPTH_TRAPS);
+                case SECRETS:
+                    return get(DEPTH_SECRETS);
+            }
+        }
 	}
 
 	public static Image getLarge(Level.Feeling feeling){

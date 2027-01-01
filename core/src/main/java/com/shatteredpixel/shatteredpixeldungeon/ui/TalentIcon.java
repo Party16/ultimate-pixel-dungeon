@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -22,7 +25,6 @@
 package com.shatteredpixel.shatteredpixeldungeon.ui;
 
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
-import com.shatteredpixel.shatteredpixeldungeon.Badges;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent;
 import com.watabou.noosa.Image;
 import com.watabou.noosa.TextureFilm;
@@ -30,8 +32,6 @@ import com.watabou.noosa.TextureFilm;
 public class TalentIcon extends Image {
 
 	private static TextureFilm film;
-	private static TextureFilm custFilm;
-
 	private static final int SIZE = 16;
 
 	public TalentIcon(Talent talent){
@@ -39,16 +39,11 @@ public class TalentIcon extends Image {
 	}
 
 	public TalentIcon(int icon){
-		super();
-		if (icon < Badges.CUSTOM_THRESHOLD) {
-			texture(Assets.Interfaces.TALENT_ICONS);
-			if (film == null) film = new TextureFilm(texture, SIZE, SIZE);
-			frame(film.get(icon));
-		} else {
-			texture(Assets.Custom.TALENT_ICONS_CUSTOM);
-			if (custFilm == null) custFilm = new TextureFilm(texture, SIZE, SIZE);
-			frame(custFilm.get(icon- Badges.CUSTOM_THRESHOLD));
-		}
+		super( Assets.Interfaces.TALENT_ICONS );
+
+		if (film == null) film = new TextureFilm(texture, SIZE, SIZE);
+
+		frame(film.get(icon));
 	}
 
 }
