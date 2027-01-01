@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -21,6 +24,10 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee;
 
+
+
+import com.shatteredpixel.shatteredpixeldungeon.utils.Big;
+import java.math.BigInteger;
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
@@ -47,31 +54,30 @@ public class Dagger extends MeleeWeapon {
 		hitSound = Assets.Sounds.HIT_STAB;
 		hitSoundPitch = 1.1f;
 
-		tier = 1;
+		internalTier = tier = 1;
 		
 		bones = false;
 	}
 
 	@Override
-	public int max(int lvl) {
-		return  4*(tier+1) +    //8 base, down from 10
-				lvl*(tier+1);   //scaling unchanged
+	public BigInteger max(BigInteger lvl) {
+		return  BigInteger.valueOf(4L*(tier()+1)).add(lvl.multiply(BigInteger.valueOf((tier()+1))));   //scaling unchanged
 	}
 	
 	@Override
-	public int damageRoll(Char owner) {
+	public BigInteger damageRoll(Char owner) {
 		if (owner instanceof Hero) {
 			Hero hero = (Hero)owner;
-			Char enemy = hero.attackTarget();
+			Char enemy = hero.enemy();
 			if (enemy instanceof Mob && ((Mob) enemy).surprisedBy(hero)) {
 				//deals 75% toward max to max on surprise, instead of min to max.
-				int diff = max() - min();
-				int damage = augment.damageFactor(Hero.heroDamageIntRange(
-						min() + Math.round(diff*0.75f),
+				BigInteger diff = max().subtract(min());
+				BigInteger damage = augment.damageFactor(Hero.heroDamageIntRange(
+						min().add(Big.round(Big.dec(diff).multiply(Big.dec(0.75f)))),
 						max()));
 				int exStr = hero.STR() - STRReq();
 				if (exStr > 0) {
-					damage += Hero.heroDamageIntRange(0, exStr);
+					damage = damage.add(Hero.heroDamageIntRange(BigInteger.ZERO, BigInteger.valueOf(exStr)));
 				}
 				return damage;
 			}
@@ -90,24 +96,24 @@ public class Dagger extends MeleeWeapon {
 
 	@Override
 	protected void duelistAbility(Hero hero, Integer target) {
-		sneakAbility(hero, target, 5, 2+buffedLvl(), this);
+		sneakAbility(hero, target, 5, BigInteger.valueOf(2).add(buffedLvl().divide(BigInteger.valueOf(150))), this);
 	}
 
 	@Override
 	public String abilityInfo() {
 		if (levelKnown){
-			return Messages.get(this, "ability_desc", 2+buffedLvl());
+			return Messages.get(this, "ability_desc", BigInteger.valueOf(2).add(buffedLvl().divide(BigInteger.valueOf(150))));
 		} else {
 			return Messages.get(this, "typical_ability_desc", 2);
 		}
 	}
 
 	@Override
-	public String upgradeAbilityStat(int level) {
-		return Integer.toString(2+level);
+	public String upgradeAbilityStat(BigInteger level) {
+		return BigInteger.valueOf(2).add(level.divide(BigInteger.valueOf(150))).toString();
 	}
 
-	public static void sneakAbility(Hero hero, Integer target, int maxDist, int invisTurns, MeleeWeapon wep){
+	public static void sneakAbility(Hero hero, Integer target, int maxDist, BigInteger invisTurns, MeleeWeapon wep){
 		if (target == null) {
 			return;
 		}
@@ -125,7 +131,7 @@ public class Dagger extends MeleeWeapon {
 		}
 
 		wep.beforeAbilityUsed(hero, null);
-		Buff.prolong(hero, Invisibility.class, invisTurns-1); //1 fewer turns as ability is instant
+		Buff.affect(hero, Invisibility.class, invisTurns.subtract(BigInteger.ONE).floatValue()); //1 fewer turns as ability is instant
 
 		Dungeon.hero.sprite.turnTo( Dungeon.hero.pos, target);
 		Dungeon.hero.pos = target;

@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -21,6 +24,9 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee;
 
+
+import com.shatteredpixel.shatteredpixeldungeon.utils.Big;
+import java.math.BigInteger;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
@@ -31,53 +37,52 @@ public class Greatshield extends MeleeWeapon {
 	{
 		image = ItemSpriteSheet.GREATSHIELD;
 
-		tier = 5;
+		internalTier = tier = 5;
 	}
 
 	@Override
-	public int max(int lvl) {
-		return  Math.round(3f*(tier+1)) +   //18 base, down from 20
-				lvl*(tier-1);               //+3 per level, down from +6
+	public BigInteger max(BigInteger lvl) {
+		return  Big.roundD(3d*(tier()+1)).add(lvl.multiply(BigInteger.valueOf((tier()-1))));                   //+4 per level, down from +7
 	}
 
 	@Override
-	public int defenseFactor( Char owner ) {
+	public BigInteger defenseFactor( Char owner ) {
 		return DRMax();
 	}
 
-	public int DRMax(){
+	public BigInteger DRMax(){
 		return DRMax(buffedLvl());
 	}
 
 	//6 extra defence, plus 2 per level
-	public int DRMax(int lvl){
-		return 6 + 2*lvl;
+	public BigInteger DRMax(BigInteger lvl){
+		return BigInteger.valueOf((tier()+1)).add(BigInteger.valueOf((tier()-2)).multiply(lvl));
 	}
 	
 	public String statsInfo(){
 		if (isIdentified()){
-			return Messages.get(this, "stats_desc", 6+2*buffedLvl());
+			return Messages.get(this, "stats_desc", BigInteger.valueOf((tier()+1)).add(BigInteger.valueOf((tier()-2)).multiply(buffedLvl())));
 		} else {
-			return Messages.get(this, "typical_stats_desc", 6);
+			return Messages.get(this, "typical_stats_desc", (tier()+1));
 		}
 	}
 
 	@Override
 	protected void duelistAbility(Hero hero, Integer target) {
-		RoundShield.guardAbility(hero, 3+buffedLvl(), this);
+		RoundShield.guardAbility(hero, BigInteger.valueOf(3).add(buffedLvl().divide(BigInteger.valueOf(300))), this);
 	}
 
 	@Override
 	public String abilityInfo() {
 		if (levelKnown){
-			return Messages.get(this, "ability_desc", 3+buffedLvl());
+			return Messages.get(this, "ability_desc", BigInteger.valueOf(3).add(buffedLvl().divide(BigInteger.valueOf(300))));
 		} else {
 			return Messages.get(this, "typical_ability_desc", 3);
 		}
 	}
 
 	@Override
-	public String upgradeAbilityStat(int level) {
-		return Integer.toString(3 + level);
+	public String upgradeAbilityStat(BigInteger level) {
+		return BigInteger.valueOf(3).add(level).toString();
 	}
 }

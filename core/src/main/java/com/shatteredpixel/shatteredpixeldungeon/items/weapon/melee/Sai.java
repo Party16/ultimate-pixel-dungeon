@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -21,13 +24,17 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee;
 
+
+
+import com.shatteredpixel.shatteredpixeldungeon.utils.Big;
+import java.math.BigInteger;
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Combo;
-import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Corruption;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.FlavourBuff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Invisibility;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
@@ -46,15 +53,65 @@ public class Sai extends MeleeWeapon {
 		hitSound = Assets.Sounds.HIT_STAB;
 		hitSoundPitch = 1.3f;
 
-		tier = 3;
+		internalTier = tier = 3;
 		DLY = 0.5f; //2x speed
 	}
 
 	@Override
-	public int max(int lvl) {
-		return  Math.round(2.5f*(tier+1)) +     //10 base, down from 20
-				lvl*Math.round(0.5f*(tier+1));  //+2 per level, down from +4
+	public BigInteger max(BigInteger lvl) {
+		return  Big.roundD(3d*(tier()+1)).add(lvl.multiply(Big.roundD(0.5d*(tier()+2))));  //+2.5 per level, down from +5
 	}
+
+    @Override
+    public BigInteger proc(Char attacker, Char defender, BigInteger damage) {
+        DefenseDebuff debuff = Buff.affect(defender, DefenseDebuff.class, 3.33f);
+        debuff.stack += Big.toLong(max().divide(BigInteger.valueOf(2)));
+        return super.proc(attacker, defender, damage);
+    }
+
+    public static class DefenseDebuff extends FlavourBuff {
+
+        public static final float DURATION = 3f;
+
+        public int stack = 0;
+
+        {
+            type = buffType.NEGATIVE;
+            announced = true;
+        }
+
+        @Override
+        public int icon() {
+            return BuffIndicator.VULNERABLE;
+        }
+
+        @Override
+        public float iconFadePercent() {
+            return Math.max(0, (DURATION - visualcooldown()) / DURATION);
+        }
+
+        @Override
+        public String toString() {
+            return Messages.get(this, "name");
+        }
+
+        @Override
+        public String desc() {
+            return Messages.get(this, "desc", dispTurns(), stack);
+        }
+
+        @Override
+        public void storeInBundle(Bundle bundle) {
+            super.storeInBundle(bundle);
+            bundle.put("stack", stack);
+        }
+
+        @Override
+        public void restoreFromBundle(Bundle bundle) {
+            super.restoreFromBundle(bundle);
+            stack = bundle.getInt("stack");
+        }
+    }
 
 	@Override
 	public String targetingPrompt() {
@@ -63,26 +120,26 @@ public class Sai extends MeleeWeapon {
 
 	@Override
 	protected void duelistAbility(Hero hero, Integer target) {
-		//+(4+lvl) damage, roughly +60% base damage, +67% scaling
-		int dmgBoost = augment.damageFactor(4 + buffedLvl());
+		//+(3+0.67*lvl) damage, roughly +45% base damage, +45% scaling
+		BigInteger dmgBoost = augment.damageFactor(BigInteger.valueOf(3).add(Big.round(Big.dec(0.67d).multiply(Big.dec(buffedLvl())))));
 		Sai.comboStrikeAbility(hero, target, 0, dmgBoost, this);
 	}
 
 	@Override
 	public String abilityInfo() {
-		int dmgBoost = levelKnown ? 4 + buffedLvl() : 4;
+		int dmgBoost = Big.toInt(levelKnown ? BigInteger.valueOf(3).add(Big.round(Big.dec(0.67f).multiply(Big.dec(buffedLvl())))) : BigInteger.valueOf(3));
 		if (levelKnown){
-			return Messages.get(this, "ability_desc", augment.damageFactor(dmgBoost));
+			return Messages.get(this, "ability_desc", augment.damageFactor(BigInteger.valueOf(dmgBoost)));
 		} else {
-			return Messages.get(this, "typical_ability_desc", augment.damageFactor(dmgBoost));
+			return Messages.get(this, "typical_ability_desc", augment.damageFactor(BigInteger.valueOf(dmgBoost)));
 		}
 	}
 
-	public String upgradeAbilityStat(int level){
-		return "+" + augment.damageFactor(4 + level);
+	public String upgradeAbilityStat(BigInteger level){
+		return "+" + augment.damageFactor(BigInteger.valueOf(3).add(Big.round(Big.dec(0.67f).multiply(Big.dec(level)))));
 	}
 
-	public static void comboStrikeAbility(Hero hero, Integer target, float multiPerHit, int boostPerHit, MeleeWeapon wep){
+	public static void comboStrikeAbility(Hero hero, Integer target, float multiPerHit, BigInteger boostPerHit, MeleeWeapon wep){
 		if (target == null) {
 			return;
 		}
@@ -114,7 +171,7 @@ public class Sai extends MeleeWeapon {
 					buff.detach();
 				}
 
-				boolean hit = hero.attack(enemy, 1f + multiPerHit*recentHits, boostPerHit*recentHits, Char.INFINITE_ACCURACY);
+				boolean hit = hero.attack(enemy, 1f + multiPerHit*recentHits, boostPerHit.multiply(BigInteger.valueOf(recentHits)).floatValue(), Char.INFINITE_ACCURACY);
 				if (hit && !enemy.isAlive()){
 					wep.onAbilityKill(hero, enemy);
 				}
@@ -138,7 +195,6 @@ public class Sai extends MeleeWeapon {
 
 		public static int DURATION = 5;
 		private float comboTime = 0f;
-		private float initialTime = 5f;
 		public int hits = 0;
 
 		@Override
@@ -165,17 +221,9 @@ public class Sai extends MeleeWeapon {
 			return true;
 		}
 
-		public void addHit( Char enemy ){
+		public void addHit(){
 			hits++;
-			if (comboTime <= 5f) {
-				comboTime = 5f;
-				initialTime = 5f;
-			}
-
-			if (!enemy.isAlive() || (enemy.buff(Corruption.class) != null && enemy.HP == enemy.HT)){
-				comboTime = 15f;
-				initialTime = 15f;
-			}
+			comboTime = 5f;
 
 			if (hits >= 2 && icon() != BuffIndicator.NONE){
 				GLog.p( Messages.get(Combo.class, "combo", hits) );
@@ -184,7 +232,7 @@ public class Sai extends MeleeWeapon {
 
 		@Override
 		public float iconFadePercent() {
-			return Math.max(0, (initialTime - comboTime)/ initialTime);
+			return Math.max(0, (DURATION - comboTime)/ DURATION);
 		}
 
 		@Override
@@ -198,23 +246,31 @@ public class Sai extends MeleeWeapon {
 		}
 
 		private static final String TIME  = "combo_time";
-		private static final String INITIAL_TIME  = "initial_time";
 		public static String RECENT_HITS = "recent_hits";
 
 		@Override
 		public void storeInBundle(Bundle bundle) {
 			super.storeInBundle(bundle);
 			bundle.put(TIME, comboTime);
-			bundle.put(INITIAL_TIME, initialTime);
 			bundle.put(RECENT_HITS, hits);
 		}
 
 		@Override
 		public void restoreFromBundle(Bundle bundle) {
 			super.restoreFromBundle(bundle);
-			comboTime = bundle.getInt(TIME);
-			initialTime = bundle.getInt(INITIAL_TIME);
-			hits = bundle.getInt(RECENT_HITS);
+			if (bundle.contains(TIME)){
+				comboTime = bundle.getInt(TIME);
+				hits = bundle.getInt(RECENT_HITS);
+			} else {
+				//pre-2.4.0 saves
+				comboTime = 5f;
+				hits = 0;
+				if (bundle.contains(RECENT_HITS)) {
+					for (int i : bundle.getIntArray(RECENT_HITS)) {
+						hits += i;
+					}
+				}
+			}
 		}
 	}
 

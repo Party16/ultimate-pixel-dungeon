@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -21,6 +24,10 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee;
 
+
+
+import com.shatteredpixel.shatteredpixeldungeon.utils.Big;
+import java.math.BigInteger;
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
@@ -28,21 +35,25 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.ArtifactRecharge;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Barrier;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.GreaterHaste;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.KillEvolution;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.MonkEnergy;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Preparation;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Recharging;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Regeneration;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroClass;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroSubClass;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent;
-import com.shatteredpixel.shatteredpixeldungeon.actors.hero.spells.HolyWeapon;
 import com.shatteredpixel.shatteredpixeldungeon.effects.FloatingText;
+import com.shatteredpixel.shatteredpixeldungeon.effects.Speck;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.items.KindOfWeapon;
 import com.shatteredpixel.shatteredpixeldungeon.items.rings.RingOfForce;
 import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfRecharging;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.Weapon;
-import com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Crystal;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.Kunai;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.traits.InternalKillsThreshold;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.traits.PreparationAllowed;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.CellSelector;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
@@ -64,18 +75,20 @@ public class MeleeWeapon extends Weapon {
 
 	public static String AC_ABILITY = "ABILITY";
 
+	public MeleeWeapon(){
+		//randomizeRarity();
+	}
 	@Override
 	public void activate(Char ch) {
 		super.activate(ch);
-		if (ch instanceof Hero && ((Hero) ch).heroClass == HeroClass.DUELIST){
+		if (ch instanceof Hero && ((Hero) ch).isClass(HeroClass.DUELIST)){
 			Buff.affect(ch, Charger.class);
 		}
 	}
 
 	@Override
 	public String defaultAction() {
-		if (Dungeon.hero != null && (Dungeon.hero.heroClass == HeroClass.DUELIST
-			|| Dungeon.hero.hasTalent(Talent.SWIFT_EQUIP))){
+		if (Dungeon.hero != null && Dungeon.hero.isClass(HeroClass.DUELIST)){
 			return AC_ABILITY;
 		} else {
 			return super.defaultAction();
@@ -85,7 +98,7 @@ public class MeleeWeapon extends Weapon {
 	@Override
 	public ArrayList<String> actions(Hero hero) {
 		ArrayList<String> actions = super.actions(hero);
-		if (isEquipped(hero) && hero.heroClass == HeroClass.DUELIST){
+		if (isEquipped(hero) && hero.isClass(HeroClass.DUELIST)){
 			actions.add(AC_ABILITY);
 		}
 		return actions;
@@ -107,17 +120,17 @@ public class MeleeWeapon extends Weapon {
 		if (action.equals(AC_ABILITY)){
 			usesTargeting = false;
 			if (!isEquipped(hero)) {
-				if (hero.hasTalent(Talent.SWIFT_EQUIP)){
+				if (hero.isClass(HeroClass.DUELIST)){
 					if (hero.buff(Talent.SwiftEquipCooldown.class) == null
 						|| hero.buff(Talent.SwiftEquipCooldown.class).hasSecondUse()){
 						execute(hero, AC_EQUIP);
-					} else if (hero.heroClass == HeroClass.DUELIST) {
+					} else if (hero.isClass(HeroClass.DUELIST)) {
 						GLog.w(Messages.get(this, "ability_need_equip"));
 					}
-				} else if (hero.heroClass == HeroClass.DUELIST) {
+				} else if (hero.isClass(HeroClass.DUELIST)) {
 					GLog.w(Messages.get(this, "ability_need_equip"));
 				}
-			} else if (hero.heroClass != HeroClass.DUELIST){
+			} else if (!hero.isClass(HeroClass.DUELIST)){
 				//do nothing
 			} else if (STRReq() > hero.STR()){
 				GLog.w(Messages.get(this, "ability_low_str"));
@@ -147,6 +160,37 @@ public class MeleeWeapon extends Weapon {
 				}
 			}
 		}
+	}
+
+	@Override
+	public boolean doEquip(Hero hero) {
+		if (super.doEquip(hero)){
+			ActionIndicator.refresh();
+			return true;
+		}
+		return false;
+	}
+
+	@Override
+	public boolean equipSecondary(Hero hero) {
+		if (super.equipSecondary(hero)){
+			ActionIndicator.refresh();
+			return true;
+		}
+		return false;
+	}
+
+	@Override
+	public boolean doUnequip(Hero hero, boolean collect, boolean single) {
+		if (super.doUnequip(hero, collect, single)){
+			if (this instanceof PreparationAllowed)
+				Buff.detach(hero, Preparation.class);
+            if (this instanceof InternalKillsThreshold)
+                Buff.detach(hero, KillEvolution.class);
+			ActionIndicator.refresh();
+			return true;
+		}
+		return false;
 	}
 
 	//leave null for no targeting
@@ -179,9 +223,9 @@ public class MeleeWeapon extends Weapon {
 
 		if (hero.heroClass == HeroClass.DUELIST
 				&& hero.hasTalent(Talent.AGGRESSIVE_BARRIER)
-				&& (hero.HP / (float)hero.HT) <= 0.5f){
+				&& ((Big.div(Big.dec(hero.HP), Big.dec(hero.HT))).compareTo(Big.dec(0.5f)) <= 0)){
 			int shieldAmt = 1 + 2*hero.pointsInTalent(Talent.AGGRESSIVE_BARRIER);
-			Buff.affect(hero, Barrier.class).setShield(shieldAmt);
+			Buff.affect(hero, Barrier.class).setShield(BigInteger.valueOf(shieldAmt));
 			hero.sprite.showStatusWithIcon(CharSprite.POSITIVE, Integer.toString(shieldAmt), FloatingText.SHIELDING);
 		}
 
@@ -204,7 +248,7 @@ public class MeleeWeapon extends Weapon {
 				ScrollOfRecharging.charge(hero);
 			}
 		}
-		if (hero.hasTalent(Talent.COMBINED_LETHALITY)) {
+		if (hero.subClass == HeroSubClass.CHAMPION) {
 			Talent.CombinedLethalityAbilityTracker tracker = hero.buff(Talent.CombinedLethalityAbilityTracker.class);
 			if (tracker == null || tracker.weapon == this || tracker.weapon == null){
 				Buff.affect(hero, Talent.CombinedLethalityAbilityTracker.class, hero.cooldown()).weapon = this;
@@ -213,7 +257,7 @@ public class MeleeWeapon extends Weapon {
 				tracker.detach();
 			}
 		}
-		if (hero.hasTalent(Talent.COMBINED_ENERGY)){
+		if (hero.subClass == HeroSubClass.MONK){
 			Talent.CombinedEnergyAbilityTracker tracker = hero.buff(Talent.CombinedEnergyAbilityTracker.class);
 			if (tracker == null || !tracker.monkAbilused){
 				Buff.prolong(hero, Talent.CombinedEnergyAbilityTracker.class, 5f).wepAbilUsed = true;
@@ -230,7 +274,11 @@ public class MeleeWeapon extends Weapon {
 	}
 
 	public static void onAbilityKill( Hero hero, Char killed ){
-		if (killed.alignment == Char.Alignment.ENEMY && hero.hasTalent(Talent.LETHAL_HASTE)){
+		if (hero.heroClass == HeroClass.DUELIST){
+			hero.HP = hero.HP.add(BigInteger.valueOf(hero.lvl)).min(hero.HT);
+			hero.sprite.emitter().burst(Speck.factory(Speck.HEALING), 3);
+		}
+		if (hero.hasTalent(Talent.LETHAL_HASTE)){
 			//effectively 3/5 turns of greater haste
 			Buff.affect(hero, GreaterHaste.class).set(2 + 2*hero.pointsInTalent(Talent.LETHAL_HASTE));
 		}
@@ -240,48 +288,43 @@ public class MeleeWeapon extends Weapon {
 		return 1; //abilities use 1 charge by default
 	}
 
-	public final float abilityChargeUse(Hero hero, Char target){
+	public float abilityChargeUse(Hero hero, Char target){
 		return baseChargeUse(hero, target);
 	}
 
-	public int tier;
-
 	@Override
-	public int min(int lvl) {
-		return  tier +  //base
-				lvl;    //level scaling
+	public BigInteger min(BigInteger lvl) {
+		return  BigInteger.valueOf(tier()*2L).add(lvl.multiply(BigInteger.valueOf(2)));    //level scaling
 	}
 
 	@Override
-	public int max(int lvl) {
-		return  5*(tier+1) +    //base
-				lvl*(tier+1);   //level scaling
+	public BigInteger max(BigInteger lvl) {
+		return  BigInteger.valueOf(5L*(tier()+1)).add(lvl.multiply(BigInteger.valueOf((tier()+1))));   //level scaling
 	}
 
-	public int STRReq(int lvl){
+	public int STRReq(BigInteger lvl){
 		int req = STRReq(tier, lvl);
 		if (masteryPotionBonus){
 			req -= 2;
 		}
 		return req;
 	}
-
-	private static boolean evaluatingTwinUpgrades = false;
+private static boolean evaluatingTwinUpgrades = false;
 	@Override
-	public int buffedLvl() {
-		if (!evaluatingTwinUpgrades && Dungeon.hero != null && isEquipped(Dungeon.hero) && Dungeon.hero.hasTalent(Talent.TWIN_UPGRADES)){
+	public BigInteger buffedLvl() {
+		if (!evaluatingTwinUpgrades && Dungeon.hero != null && isEquipped(Dungeon.hero) && Dungeon.hero.subClass == HeroSubClass.CHAMPION){
 			KindOfWeapon other = null;
 			if (Dungeon.hero.belongings.weapon() != this) other = Dungeon.hero.belongings.weapon();
 			if (Dungeon.hero.belongings.secondWep() != this) other = Dungeon.hero.belongings.secondWep();
 
 			if (other instanceof MeleeWeapon) {
 				evaluatingTwinUpgrades = true;
-				int otherLevel = other.buffedLvl();
+				BigInteger otherLevel = other.buffedLvl();
 				evaluatingTwinUpgrades = false;
 
 				//weaker weapon needs to be 2/1/0 tiers lower, based on talent level
-				if ((tier + (3 - Dungeon.hero.pointsInTalent(Talent.TWIN_UPGRADES))) <= ((MeleeWeapon) other).tier
-						&& otherLevel > super.buffedLvl()) {
+				if ((tier) <= ((MeleeWeapon) other).tier
+						&& (otherLevel.compareTo(super.buffedLvl()) > 0)) {
 					return otherLevel;
 				}
 
@@ -291,18 +334,30 @@ public class MeleeWeapon extends Weapon {
 	}
 
 	@Override
-	public int damageRoll(Char owner) {
-		int damage = augment.damageFactor(super.damageRoll( owner ));
+	public BigInteger damageRoll(Char owner) {
+		BigInteger damage = augment.damageFactor(super.damageRoll( owner ));
 
 		if (owner instanceof Hero) {
 			int exStr = ((Hero)owner).STR() - STRReq();
 			if (exStr > 0) {
-				damage += Hero.heroDamageIntRange( 0, exStr );
+				damage = damage.add(Hero.heroDamageIntRange( BigInteger.ZERO, BigInteger.valueOf(exStr) ));
 			}
 		}
+		if (masteryPotionBonus) damage = Big.trunc(Big.dec(damage).multiply(Big.dec(1.2d)));
+
 		return damage;
 	}
-	
+
+	@Override
+	public BigInteger min() {
+		return Big.round(Big.dec(super.min()).multiply(Big.dec((1d + (enchantHardened ? Weapon.hardenBoost(buffedLvl()) : 0d)))));
+	}
+
+	@Override
+	public BigInteger max() {
+		return Big.round(Big.dec(super.max()).multiply(Big.dec((1d + (enchantHardened ? Weapon.hardenBoost(buffedLvl()) : 0d)))));
+	}
+
 	@Override
 	public String info() {
 
@@ -318,8 +373,8 @@ public class MeleeWeapon extends Weapon {
 				}
 			}
 		} else {
-			info += "\n\n" + Messages.get(MeleeWeapon.class, "stats_unknown", tier, min(0), max(0), STRReq(0));
-			if (Dungeon.hero != null && STRReq(0) > Dungeon.hero.STR()) {
+			info += "\n\n" + Messages.get(MeleeWeapon.class, "stats_unknown", tier, min(BigInteger.ZERO), max(BigInteger.ZERO), STRReq(BigInteger.ZERO));
+			if (Dungeon.hero != null && STRReq(BigInteger.ZERO) > Dungeon.hero.STR()) {
 				info += " " + Messages.get(MeleeWeapon.class, "probably_too_heavy");
 			}
 		}
@@ -337,17 +392,12 @@ public class MeleeWeapon extends Weapon {
 			case NONE:
 		}
 
-		if (isEquipped(Dungeon.hero) && !hasCurseEnchant() && Dungeon.hero.buff(HolyWeapon.HolyWepBuff.class) != null
-				&& (Dungeon.hero.subClass != HeroSubClass.PALADIN || enchantment == null)){
-			info += "\n\n" + Messages.capitalize(Messages.get(Weapon.class, "enchanted", Messages.get(HolyWeapon.class, "ench_name", Messages.get(Enchantment.class, "enchant"))));
-			info += " " + Messages.get(HolyWeapon.class, "ench_desc");
-		} else if (enchantment != null && (cursedKnown || !enchantment.curse())){
+		if (enchantment != null && (cursedKnown || !enchantment.curse())){
 			info += "\n\n" + Messages.capitalize(Messages.get(Weapon.class, "enchanted", enchantment.name()));
-			if (enchantHardened) info += " " + Messages.get(Weapon.class, "enchant_hardened");
 			info += " " + enchantment.desc();
-		} else if (enchantHardened){
-			info += "\n\n" + Messages.get(Weapon.class, "hardened_no_enchant");
 		}
+
+		if (enchantHardened) info += "\n\n" + Messages.get(Weapon.class, "enchant_hardened", Messages.decimalFormat("#.##", 100f * hardenBoost(buffedLvl())));
 
 		if (cursed && isEquipped( Dungeon.hero )) {
 			info += "\n\n" + Messages.get(Weapon.class, "cursed_worn");
@@ -362,10 +412,10 @@ public class MeleeWeapon extends Weapon {
 		}
 
 		//the mage's staff has no ability as it can only be gained by the mage
-		if (Dungeon.hero != null && Dungeon.hero.heroClass == HeroClass.DUELIST && !(this instanceof MagesStaff)){
+		if (Dungeon.hero != null && Dungeon.hero.isClass(HeroClass.DUELIST) && !(this instanceof MagesStaff)){
 			info += "\n\n" + abilityInfo();
 		}
-		
+
 		return info;
 	}
 	
@@ -373,16 +423,27 @@ public class MeleeWeapon extends Weapon {
 		return Messages.get(this, "stats_desc");
 	}
 
+    @Override
+    public Item random() {
+        setCorrectTier();
+        return super.random();
+    }
+
+    public void setCorrectTier() {
+		tier += Dungeon.cycle * 5;
+	}
+
 	public String abilityInfo() {
 		return Messages.get(this, "ability_desc");
 	}
 
-	public String upgradeAbilityStat(int level){
+	public String upgradeAbilityStat(BigInteger level){
 		return null;
 	}
 
 	@Override
 	public String status() {
+		if (Dungeon.hero == null) return null;
 		if (isEquipped(Dungeon.hero)
 				&& Dungeon.hero.buff(Charger.class) != null) {
 			Charger buff = Dungeon.hero.buff(Charger.class);
@@ -393,32 +454,35 @@ public class MeleeWeapon extends Weapon {
 	}
 
 	@Override
-	public int value() {
-		int price = 20 * tier;
+	public BigInteger value() {
+		BigInteger price = BigInteger.valueOf(20 * tier);
 		if (hasGoodEnchant()) {
-			price *= 1.5f;
-			if (enchantment instanceof Crystal){
-				price *= 3;
-			}
+			price = Big.trunc(Big.dec(price).multiply(Big.dec(1.5)));
 		}
 		if (cursedKnown && (cursed || hasCurseEnchant())) {
-			price /= 2;
+			price = price.divide(BigInteger.valueOf(2));
 		}
-		if (levelKnown && level() > 0) {
-			price *= (level() + 1);
+		if (levelKnown && (level().compareTo(BigInteger.ZERO) > 0)) {
+			price = price.multiply(((level().add(BigInteger.ONE))));
 		}
-		if (price < 1) {
-			price = 1;
+		if ((price.compareTo(BigInteger.ONE) < 0)) {
+			price = BigInteger.ONE;
 		}
-		return price;
+		return price.multiply(getRarityMultiplier());
 	}
+    private static final String TIER = "tier";
+    @Override
+    public void storeInBundle( Bundle bundle ) {
+        super.storeInBundle(bundle);
+        bundle.put(TIER, tier);
+    }
 
+    @Override
+    public void restoreFromBundle(Bundle bundle) {
+        super.restoreFromBundle(bundle);
+        tier = bundle.getInt(TIER);
+    }
 	public static class Charger extends Buff implements ActionIndicator.Action {
-
-		{
-			//so that duelist keeps weapon charge on ankh revive
-			revivePersists = true;
-		}
 
 		public int charges = 2;
 		public float partialCharge;
@@ -531,6 +595,11 @@ public class MeleeWeapon extends Weapon {
 		}
 
 		@Override
+		public boolean usable() {
+			return Dungeon.hero.subClass == HeroSubClass.CHAMPION;
+		}
+
+		@Override
 		public Visual primaryVisual() {
 			Image ico;
 			if (Dungeon.hero.belongings.weapon == null){
@@ -562,7 +631,7 @@ public class MeleeWeapon extends Weapon {
 
 		@Override
 		public void doAction() {
-			if (Dungeon.hero.subClass != HeroSubClass.CHAMPION){
+			if (!Dungeon.hero.isSubclass(HeroSubClass.CHAMPION)){
 				return;
 			}
 

@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -21,16 +24,22 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee;
 
+
+
+import com.shatteredpixel.shatteredpixeldungeon.utils.Big;
+import java.math.BigInteger;
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Invisibility;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSpriteSheet;
 import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
 import com.watabou.utils.Callback;
+import com.watabou.utils.GameMath;
 
 import java.util.ArrayList;
 
@@ -39,16 +48,37 @@ public class Whip extends MeleeWeapon {
 	{
 		image = ItemSpriteSheet.WHIP;
 		hitSound = Assets.Sounds.HIT;
-		hitSoundPitch = 1.1f;
+		hitSoundPitch = 1.3f;
 
-		tier = 3;
-		RCH = 3;    //lots of extra reach
+		internalTier = tier = 3;
+		RCH = 8;    //lots of extra reach
+		DLY = 1/3f;
 	}
 
 	@Override
-	public int max(int lvl) {
-		return  5*(tier) +      //15 base, down from 20
-				lvl*(tier);     //+3 per level, down from +4
+	public BigInteger proc(Char attacker, Char defender, BigInteger damage) {
+		damage = Big.trunc(Big.dec(damage).multiply(Big.dec(GameMath.gate(0.1f,1f - 0.1f*(Math.max(Dungeon.level.distance(attacker.pos, defender.pos), 0)), 1f))));
+		return super.proc(attacker, defender, damage);
+	}
+
+	@Override
+	public BigInteger min(BigInteger lvl) {
+		return BigInteger.valueOf(tier()).add(lvl.divide(BigInteger.valueOf(2)));
+	}
+
+	@Override
+	public BigInteger max(BigInteger lvl) {
+		return  BigInteger.valueOf(3L*(tier())).add(lvl.multiply(BigInteger.valueOf((tier()-1))).divide(BigInteger.valueOf(2)));     //+4 per level, down from +5
+	}
+
+	public static class WhipReachBooster extends Buff {};
+
+	@Override
+	public int reachFactor(Char owner) {
+		if (owner.buff(WhipReachBooster.class) != null)
+			return Char.INFINITE_ACCURACY;
+		else
+			return super.reachFactor(owner);
 	}
 
 	@Override
@@ -58,6 +88,7 @@ public class Whip extends MeleeWeapon {
 		Char closest = null;
 
 		hero.belongings.abilityWeapon = this;
+		Buff.affect(hero, WhipReachBooster.class);
 		for (Char ch : Actor.chars()){
 			if (ch.alignment == Char.Alignment.ENEMY
 					&& !hero.isCharmedBy(ch)
@@ -73,6 +104,7 @@ public class Whip extends MeleeWeapon {
 
 		if (targets.isEmpty()) {
 			GLog.w(Messages.get(this, "ability_no_target"));
+			Buff.detach(hero, WhipReachBooster.class);
 			return;
 		}
 
@@ -91,6 +123,7 @@ public class Whip extends MeleeWeapon {
 				}
 				Invisibility.dispel();
 				hero.spendAndNext(hero.attackDelay());
+				Buff.detach(hero, WhipReachBooster.class);
 				afterAbilityUsed(hero);
 			}
 		});
@@ -101,11 +134,11 @@ public class Whip extends MeleeWeapon {
 		if (levelKnown){
 			return Messages.get(this, "ability_desc", augment.damageFactor(min()), augment.damageFactor(max()));
 		} else {
-			return Messages.get(this, "typical_ability_desc", min(0), max(0));
+			return Messages.get(this, "typical_ability_desc", min(BigInteger.ZERO), max(BigInteger.ZERO));
 		}
 	}
 
-	public String upgradeAbilityStat(int level){
+	public String upgradeAbilityStat(BigInteger level){
 		return augment.damageFactor(min(level)) + "-" + augment.damageFactor(max(level));
 	}
 }

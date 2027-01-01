@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -21,6 +24,9 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee;
 
+
+import com.shatteredpixel.shatteredpixeldungeon.utils.Big;
+import java.math.BigInteger;
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
@@ -43,36 +49,34 @@ public class Flail extends MeleeWeapon {
 		hitSound = Assets.Sounds.HIT_CRUSH;
 		hitSoundPitch = 0.8f;
 
-		tier = 4;
+		internalTier = tier = 4;
 		ACC = 0.8f; //0.8x accuracy
 		//also cannot surprise attack, see Hero.canSurpriseAttack
 	}
 
 	@Override
-	public int max(int lvl) {
-		return  Math.round(7*(tier+1)) +        //35 base, up from 25
-				lvl*Math.round(1.6f*(tier+1));  //+8 per level, up from +5
+	public BigInteger max(BigInteger lvl) {
+		return  Big.roundD(8d*(tier()+1)).add(lvl.multiply(Big.roundD(2d*(tier()+1))));  //+10 per level, up from +6
 	}
 
-	private static int spinBoost = 0;
+	private static BigInteger spinBoost = BigInteger.ZERO;
 
 	@Override
-	public int damageRoll(Char owner) {
-		int dmg = super.damageRoll(owner) + spinBoost;
-		if (spinBoost > 0) Sample.INSTANCE.play(Assets.Sounds.HIT_STRONG);
-		spinBoost = 0;
+	public BigInteger damageRoll(Char owner) {
+		BigInteger dmg = super.damageRoll(owner).add(spinBoost);
+		if ((spinBoost.compareTo(BigInteger.ZERO) > 0)) Sample.INSTANCE.play(Assets.Sounds.HIT_STRONG);
+		spinBoost = BigInteger.ZERO;
 		return dmg;
 	}
 
 	@Override
 	public float accuracyFactor(Char owner, Char target) {
 		SpinAbilityTracker spin = owner.buff(SpinAbilityTracker.class);
-		if (spin != null && spinBoost == 0) {
+		if (spin != null) {
 			Actor.add(new Actor() {
 				{ actPriority = VFX_PRIO; }
 				@Override
 				protected boolean act() {
-					spinBoost = 0;
 					if (owner instanceof Hero && !target.isAlive()){
 						onAbilityKill((Hero)owner, target);
 					}
@@ -84,11 +88,10 @@ public class Flail extends MeleeWeapon {
 			spin.detach();
 			//+(8+2*lvl) damage per spin, roughly +40% base damage, +45% scaling
 			// so +120% base dmg, +135% scaling at 3 spins
-			spinBoost = spin.spins * augment.damageFactor(8 + 2*buffedLvl());
-			return Float.POSITIVE_INFINITY;
-		} else if (spinBoost != 0) {
+			spinBoost = BigInteger.valueOf(spin.spins).multiply(augment.damageFactor(BigInteger.valueOf(8).add(BigInteger.valueOf(2).multiply(buffedLvl()))));
 			return Float.POSITIVE_INFINITY;
 		} else {
+			spinBoost = BigInteger.ZERO;
 			return super.accuracyFactor(owner, target);
 		}
 	}
@@ -128,7 +131,7 @@ public class Flail extends MeleeWeapon {
 
 	@Override
 	public String abilityInfo() {
-		int dmgBoost = levelKnown ? 8 + 2*buffedLvl() : 8;
+		BigInteger dmgBoost = levelKnown ? BigInteger.valueOf(8).add(BigInteger.valueOf(2).multiply(buffedLvl())) : BigInteger.valueOf(8);
 		if (levelKnown){
 			return Messages.get(this, "ability_desc", augment.damageFactor(dmgBoost));
 		} else {
@@ -136,8 +139,8 @@ public class Flail extends MeleeWeapon {
 		}
 	}
 
-	public String upgradeAbilityStat(int level){
-		return "+" + augment.damageFactor(8 + 2*level);
+	public String upgradeAbilityStat(BigInteger level){
+		return "+" + augment.damageFactor(BigInteger.valueOf(8).add(BigInteger.valueOf(2).multiply(level)));
 	}
 
 	public static class SpinAbilityTracker extends FlavourBuff {
@@ -175,7 +178,7 @@ public class Flail extends MeleeWeapon {
 
 		@Override
 		public String desc() {
-			return Messages.get(this, "desc", (int)Math.round((spins/3f)*100f), dispTurns());
+			return Messages.get(this, "desc", Math.round((spins/3f)*100f), dispTurns());
 		}
 
 		public static String SPINS = "spins";
