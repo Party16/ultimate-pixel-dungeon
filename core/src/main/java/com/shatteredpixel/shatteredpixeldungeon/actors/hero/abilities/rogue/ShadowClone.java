@@ -3,7 +3,7 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -21,11 +21,18 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.rogue;
 
+
+
+import com.shatteredpixel.shatteredpixeldungeon.utils.Big;
+import java.math.BigInteger;
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.AllyBuff;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Burning;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Chill;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Frost;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Invisibility;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroClass;
@@ -34,16 +41,18 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.ArmorAbili
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.huntress.SpiritHawk;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.DirectableAlly;
 import com.shatteredpixel.shatteredpixeldungeon.effects.particles.SmokeParticle;
-import com.shatteredpixel.shatteredpixeldungeon.items.armor.Armor;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.ClassArmor;
+import com.shatteredpixel.shatteredpixeldungeon.items.armor.glyphs.AntiMagic;
+import com.shatteredpixel.shatteredpixeldungeon.items.armor.glyphs.Brimstone;
+import com.shatteredpixel.shatteredpixeldungeon.items.armor.glyphs.Frostbite;
 import com.shatteredpixel.shatteredpixeldungeon.levels.CityLevel;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
+import com.shatteredpixel.shatteredpixeldungeon.sprites.CharSprite;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.HeroSprite;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.MobSprite;
 import com.shatteredpixel.shatteredpixeldungeon.ui.HeroIcon;
 import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
-import com.watabou.noosa.Camera;
 import com.watabou.noosa.TextureFilm;
 import com.watabou.noosa.audio.Sample;
 import com.watabou.noosa.particles.Emitter;
@@ -85,16 +94,6 @@ public class ShadowClone extends ArmorAbility {
 	}
 
 	@Override
-	public void use(ClassArmor armor, Hero hero) {
-		Char ally = getShadowAlly();
-		//pan to ally if it isn't on screen
-		if (ally != null && !ally.sprite.isVisible()){
-			Camera.main.panFollow(ally.sprite, 5f);
-		}
-		super.use(armor, hero);
-	}
-
-	@Override
 	protected void activate(ClassArmor armor, Hero hero, Integer target) {
 		ShadowAlly ally = getShadowAlly();
 
@@ -103,10 +102,6 @@ public class ShadowClone extends ArmorAbility {
 				return;
 			} else {
 				ally.directTocell(target);
-			}
-			//pan back to the hero if we panned to the ally
-			if (Camera.main.followTarget() == ally.sprite) {
-				Camera.main.panFollow(Dungeon.hero.sprite, 5f);
 			}
 		} else {
 			ArrayList<Integer> spawnPoints = new ArrayList<>();
@@ -161,7 +156,7 @@ public class ShadowClone extends ArmorAbility {
 		{
 			spriteClass = ShadowSprite.class;
 
-			HP = HT = 80;
+			HP = HT = BigInteger.valueOf(80);
 
 			immunities.add(AllyBuff.class);
 
@@ -177,19 +172,15 @@ public class ShadowClone extends ArmorAbility {
 			int hpBonus = 15 + 5*heroLevel;
 			hpBonus = Math.round(0.1f * Dungeon.hero.pointsInTalent(Talent.PERFECT_COPY) * hpBonus);
 			if (hpBonus > 0){
-				HT += hpBonus;
-				HP += hpBonus;
+				HT = HT.add(BigInteger.valueOf(hpBonus));
+				HP = HP.add(BigInteger.valueOf(hpBonus));
 			}
-			defenseSkill = heroLevel + 4; //equal to base hero defense skill
+			defenseSkill = BigInteger.valueOf(heroLevel + 5); //equal to base hero defense skill
 		}
-
-		//we cache this when acting so that determining enemy is consistent on a per-turn basis
-		int shadowBladeRollForProjecting = 3;
 
 		@Override
 		protected boolean act() {
 			int oldPos = pos;
-			shadowBladeRollForProjecting = Random.Int(4);
 			boolean result = super.act();
 			//partially simulates how the hero switches to idle animation
 			if ((pos == target || oldPos == pos) && sprite.looping()){
@@ -217,62 +208,85 @@ public class ShadowClone extends ArmorAbility {
 		}
 
 		@Override
-		public int attackSkill(Char target) {
-			return defenseSkill+5; //equal to base hero attack skill
+		public BigInteger attackSkill(Char target) {
+			return defenseSkill.add(BigInteger.valueOf(5)); //equal to base hero attack skill
 		}
 
 		@Override
-		public int damageRoll() {
-			int damage = Random.NormalIntRange(10, 20);
-			int heroDamage = Dungeon.hero.damageRoll();
-			heroDamage /= Dungeon.hero.attackDelay(); //normalize hero damage based on atk speed
-			heroDamage = Math.round(0.08f * Dungeon.hero.pointsInTalent(Talent.SHADOW_BLADE) * heroDamage);
-			if (heroDamage > 0){
-				damage += heroDamage;
+		public BigInteger damageRoll() {
+			BigInteger damage = Dungeon.NormalLongRange(BigInteger.TEN, BigInteger.valueOf(20));
+			BigInteger heroDamage = Dungeon.hero.damageRoll();
+			heroDamage = Big.trunc(Big.div(Big.dec(heroDamage), Big.dec(Dungeon.hero.attackDelay()))); //normalize hero damage based on atk speed
+			heroDamage = Big.round(Big.dec(0.08f * Dungeon.hero.pointsInTalent(Talent.SHADOW_BLADE)).multiply(Big.dec(heroDamage)));
+			if ((heroDamage.compareTo(BigInteger.ZERO) > 0)){
+				damage = damage.add(heroDamage);
 			}
 			return damage;
 		}
 
 		@Override
-		public int attackProc( Char enemy, int damage ) {
+		public BigInteger attackProc( Char enemy, BigInteger damage ) {
 			damage = super.attackProc( enemy, damage );
 			if (Random.Int(4) < Dungeon.hero.pointsInTalent(Talent.SHADOW_BLADE)
 					&& Dungeon.hero.belongings.weapon() != null){
-				return Dungeon.hero.belongings.weapon().proc( this, enemy, damage );
+				return BigInteger.valueOf(Big.toInt(Dungeon.hero.belongings.weapon().proc( this, enemy, damage )));
 			} else {
 				return damage;
 			}
 		}
 
 		@Override
-		public int drRoll() {
-			int dr = super.drRoll();
-			int heroRoll = Dungeon.hero.drRoll();
-			heroRoll = Math.round(0.12f * Dungeon.hero.pointsInTalent(Talent.CLONED_ARMOR) * heroRoll);
-			if (heroRoll > 0){
-				dr += heroRoll;
+		public BigInteger drRoll() {
+			BigInteger dr = super.drRoll();
+			BigInteger heroRoll = Dungeon.hero.drRoll();
+			heroRoll = Big.round(Big.dec(0.12f * Dungeon.hero.pointsInTalent(Talent.CLONED_ARMOR)).multiply(Big.dec(heroRoll)));
+			if ((heroRoll.compareTo(BigInteger.ZERO) > 0)){
+				dr = dr.add(heroRoll);
 			}
 			return dr;
 		}
 
 		@Override
-		public int glyphLevel(Class<? extends Armor.Glyph> cls) {
-			if (Dungeon.hero != null && Random.Int(4) < Dungeon.hero.pointsInTalent(Talent.CLONED_ARMOR)){
-				return Math.max(super.glyphLevel(cls), Dungeon.hero.glyphLevel(cls));
+		public boolean isImmune(Class effect) {
+			if (effect == Burning.class
+					&& Random.Int(4) < Dungeon.hero.pointsInTalent(Talent.CLONED_ARMOR)
+					&& Dungeon.hero.belongings.armor() != null
+					&& Dungeon.hero.belongings.armor().hasGlyph(Brimstone.class, this)){
+				return true;
+			}
+            if ((effect == Frost.class || effect == Chill.class)
+                    && Random.Int(4) < Dungeon.hero.pointsInTalent(Talent.CLONED_ARMOR)
+                    && Dungeon.hero.belongings.armor() != null
+                    && Dungeon.hero.belongings.armor().hasGlyph(Frostbite.class, this)){
+                return true;
+            }
+			return super.isImmune(effect);
+		}
+
+		@Override
+		public BigInteger defenseProc(Char enemy, BigInteger damage) {
+			damage = super.defenseProc(enemy, damage);
+			if (Random.Int(4) < Dungeon.hero.pointsInTalent(Talent.CLONED_ARMOR)
+					&& Dungeon.hero.belongings.armor() != null){
+				return BigInteger.valueOf(Big.toInt(Dungeon.hero.belongings.armor().proc( enemy, this, damage )));
 			} else {
-				return super.glyphLevel(cls);
+				return damage;
 			}
 		}
 
 		@Override
-		public int defenseProc(Char enemy, int damage) {
-			damage = super.defenseProc(enemy, damage);
+		public void damage(BigInteger dmg, Object src) {
+
+			//TODO improve this when I have proper damage source logic
 			if (Random.Int(4) < Dungeon.hero.pointsInTalent(Talent.CLONED_ARMOR)
-					&& Dungeon.hero.belongings.armor() != null){
-				return Dungeon.hero.belongings.armor().proc( enemy, this, damage );
-			} else {
-				return damage;
+					&& Dungeon.hero.belongings.armor() != null
+					&& Dungeon.hero.belongings.armor().hasGlyph(AntiMagic.class, this)
+					&& AntiMagic.RESISTS.contains(src.getClass())){
+				dmg = dmg.subtract(AntiMagic.drRoll(Dungeon.hero, Dungeon.hero.belongings.armor().buffedLvl()));
+				dmg = dmg.max(BigInteger.ZERO);
 			}
+
+			super.damage(dmg, src);
 		}
 
 		@Override
@@ -298,17 +312,6 @@ public class ShadowClone extends ArmorAbility {
 			} else {
 				return false;
 			}
-		}
-
-		@Override
-		protected boolean canAttack(Char enemy) {
-			if (super.canAttack(enemy)){
-				return true;
-			} else if (shadowBladeRollForProjecting < Dungeon.hero.pointsInTalent(Talent.SHADOW_BLADE)
-					&& Dungeon.hero.belongings.weapon() != null){
-				return Dungeon.hero.belongings.weapon.canReach(this, enemy.pos);
-			}
-			return false;
 		}
 
 		@Override
@@ -362,13 +365,13 @@ public class ShadowClone extends ArmorAbility {
 		@Override
 		public void storeInBundle(Bundle bundle) {
 			super.storeInBundle(bundle);
-			bundle.put(DEF_SKILL, defenseSkill);
+			Big.put(bundle, DEF_SKILL, defenseSkill);
 		}
 
 		@Override
 		public void restoreFromBundle(Bundle bundle) {
 			super.restoreFromBundle(bundle);
-			defenseSkill = bundle.getInt(DEF_SKILL);
+			defenseSkill = BigInteger.valueOf(bundle.getInt(DEF_SKILL));
 		}
 	}
 
@@ -381,7 +384,7 @@ public class ShadowClone extends ArmorAbility {
 
 			texture( HeroClass.ROGUE.spritesheet() );
 
-			TextureFilm film = new TextureFilm( HeroSprite.tiers(), 6, 12, 15 );
+			TextureFilm film = new TextureFilm( Dungeon.hero != null ? ((HeroSprite)(Dungeon.hero.sprite)).tiers() : HeroSprite.tiers(Assets.Sprites.ROGUE, 15), 0, 12, 15 );
 
 			idle = new Animation( 1, true );
 			idle.frames( film, 0, 0, 0, 1, 0, 0, 1, 1 );

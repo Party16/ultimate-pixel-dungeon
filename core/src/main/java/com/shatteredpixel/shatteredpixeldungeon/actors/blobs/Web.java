@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -21,6 +24,8 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.actors.blobs;
 
+
+import java.math.BigInteger;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
@@ -47,21 +52,21 @@ public class Web extends Blob {
 		for (int i = area.left; i < area.right; i++){
 			for (int j = area.top; j < area.bottom; j++){
 				cell = i + j*l.width();
-				off[cell] = cur[cell] > 0 ? cur[cell] - 1 : 0;
+				off[cell] = (cur[cell].compareTo(BigInteger.ZERO) > 0) ? cur[cell].subtract(BigInteger.ONE) : BigInteger.ZERO;
 
-				volume += off[cell];
+				volume = volume.add(off[cell]);
 
-				if (off[cell] == 0 && cur[cell] > 0){
-					cellsToFlagUpdate.add(cell);
-				}
+				l.solid[cell] = (off[cell].compareTo(BigInteger.ZERO) > 0) || (Terrain.flags[l.map[cell]] & Terrain.SOLID) != 0;
+				l.flamable[cell] = (off[cell].compareTo(BigInteger.ZERO) > 0) || (Terrain.flags[l.map[cell]] & Terrain.FLAMABLE) != 0;
 			}
 		}
 	}
 
 	@Override
-	public void seed(Level level, int cell, int amount) {
+	public void seed(Level level, int cell, BigInteger amount) {
 		super.seed(level, cell, amount);
-		level.updateCellFlags(cell);
+		level.solid[cell] = (cur[cell].compareTo(BigInteger.ZERO) > 0) || (Terrain.flags[level.map[cell]] & Terrain.SOLID) != 0;
+		level.flamable[cell] = (cur[cell].compareTo(BigInteger.ZERO) > 0) || (Terrain.flags[level.map[cell]] & Terrain.FLAMABLE) != 0;
 	}
 
 	//affects characters as they step on it. See Level.OccupyCell and Level.PressCell
@@ -80,7 +85,9 @@ public class Web extends Blob {
 	public void clear(int cell) {
 		super.clear(cell);
 		if (cur == null) return;
-		Dungeon.level.updateCellFlags(cell);
+		Level l = Dungeon.level;
+		l.solid[cell] = (cur[cell].compareTo(BigInteger.ZERO) > 0) || (Terrain.flags[l.map[cell]] & Terrain.SOLID) != 0;
+		l.flamable[cell] = (cur[cell].compareTo(BigInteger.ZERO) > 0) || (Terrain.flags[l.map[cell]] & Terrain.FLAMABLE) != 0;
 	}
 
 	@Override
@@ -91,19 +98,11 @@ public class Web extends Blob {
 
 	@Override
 	public void onBuildFlagMaps(Level l) {
-		if (volume > 0){
+		if ((volume.compareTo(BigInteger.ZERO) > 0)){
 			for (int i=0; i < l.length(); i++) {
-				onUpdateCellFlags(l, i);
+				l.solid[i] = l.solid[i] || (cur[i].compareTo(BigInteger.ZERO) > 0);
+				l.flamable[i] = l.flamable[i] || (cur[i].compareTo(BigInteger.ZERO) > 0);
 			}
-		}
-	}
-
-	@Override
-	public void onUpdateCellFlags(Level l, int cell) {
-		if (volume > 0 && cur[cell] > 0) {
-			l.solid[cell] = true;
-			l.flamable[cell] = true;
-			//openSpace will be updated as part of updating flags in Level
 		}
 	}
 

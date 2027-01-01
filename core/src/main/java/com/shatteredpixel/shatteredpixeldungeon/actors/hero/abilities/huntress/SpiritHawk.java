@@ -3,7 +3,7 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -21,6 +21,8 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.huntress;
 
+
+import java.math.BigInteger;
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
@@ -44,7 +46,6 @@ import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.MobSprite;
 import com.shatteredpixel.shatteredpixeldungeon.ui.HeroIcon;
 import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
-import com.watabou.noosa.Camera;
 import com.watabou.noosa.TextureFilm;
 import com.watabou.utils.Bundle;
 import com.watabou.utils.GameMath;
@@ -83,16 +84,6 @@ public class SpiritHawk extends ArmorAbility {
 	}
 
 	@Override
-	public void use(ClassArmor armor, Hero hero) {
-		HawkAlly hawk = getHawk();
-		//pan to hawk if it isn't on screen
-		if ((hawk != null) && !hawk.sprite.isVisible()){
-			Camera.main.panFollow(hawk.sprite, 5f);
-		}
-		super.use(armor, hero);
-	}
-
-	@Override
 	protected void activate(ClassArmor armor, Hero hero, Integer target) {
 		HawkAlly ally = getHawk();
 
@@ -101,10 +92,6 @@ public class SpiritHawk extends ArmorAbility {
 				return;
 			} else {
 				ally.directTocell(target);
-			}
-			//pan back to the hero if we panned to the ally
-			if (Camera.main.followTarget() == ally.sprite) {
-				Camera.main.panFollow(Dungeon.hero.sprite, 5f);
 			}
 		} else {
 			ArrayList<Integer> spawnPoints = new ArrayList<>();
@@ -160,8 +147,8 @@ public class SpiritHawk extends ArmorAbility {
 		{
 			spriteClass = HawkSprite.class;
 
-			HP = HT = 10;
-			defenseSkill = 60;
+			HP = HT = BigInteger.TEN;
+			defenseSkill = BigInteger.valueOf(60);
 
 			flying = true;
 			if (Dungeon.hero != null) {
@@ -178,30 +165,30 @@ public class SpiritHawk extends ArmorAbility {
 		}
 
 		@Override
-		public int attackSkill(Char target) {
-			return 60;
+		public BigInteger attackSkill(Char target) {
+			return BigInteger.valueOf(60);
 		}
 
 		private int dodgesUsed = 0;
 		private float timeRemaining = 100f;
 
 		@Override
-		public int defenseSkill(Char enemy) {
+		public BigInteger defenseSkill(Char enemy) {
 			if (Dungeon.hero.hasTalent(Talent.SWIFT_SPIRIT) &&
 					dodgesUsed < 2*Dungeon.hero.pointsInTalent(Talent.SWIFT_SPIRIT)) {
 				dodgesUsed++;
-				return Char.INFINITE_EVASION;
+				return BigInteger.valueOf(Char.INFINITE_EVASION);
 			}
 			return super.defenseSkill(enemy);
 		}
 
 		@Override
-		public int damageRoll() {
-			return Random.NormalIntRange(5, 10);
+		public BigInteger damageRoll() {
+			return Dungeon.NormalLongRange(BigInteger.valueOf(5), BigInteger.TEN);
 		}
 
 		@Override
-		public int attackProc(Char enemy, int damage) {
+		public BigInteger attackProc(Char enemy, BigInteger damage) {
 			damage = super.attackProc( enemy, damage );
 			switch (Dungeon.hero.pointsInTalent(Talent.GO_FOR_THE_EYES)){
 				case 1:
@@ -247,7 +234,7 @@ public class SpiritHawk extends ArmorAbility {
 		}
 
 		@Override
-		protected void spend(float time) {
+        public void spend(float time) {
 			super.spend(time);
 			timeRemaining -= time;
 		}

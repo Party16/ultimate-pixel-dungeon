@@ -3,7 +3,7 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -21,6 +21,10 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.duelist;
 
+
+
+import com.shatteredpixel.shatteredpixeldungeon.utils.Big;
+import java.math.BigInteger;
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
@@ -29,21 +33,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.blobs.Blob;
 import com.shatteredpixel.shatteredpixeldungeon.actors.blobs.Electricity;
 import com.shatteredpixel.shatteredpixeldungeon.actors.blobs.Fire;
 import com.shatteredpixel.shatteredpixeldungeon.actors.blobs.Freezing;
-import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.AllyBuff;
-import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Amok;
-import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Barrier;
-import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Bleeding;
-import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Blindness;
-import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
-import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Charm;
-import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Corruption;
-import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.CounterBuff;
-import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.FlavourBuff;
-import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Hex;
-import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Invisibility;
-import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Poison;
-import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Roots;
-import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Terror;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.*;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.ArmorAbility;
@@ -52,45 +42,19 @@ import com.shatteredpixel.shatteredpixeldungeon.effects.CellEmitter;
 import com.shatteredpixel.shatteredpixeldungeon.effects.FloatingText;
 import com.shatteredpixel.shatteredpixeldungeon.effects.MagicMissile;
 import com.shatteredpixel.shatteredpixeldungeon.effects.Speck;
-import com.shatteredpixel.shatteredpixeldungeon.effects.Splash;
-import com.shatteredpixel.shatteredpixeldungeon.effects.particles.RainbowParticle;
+import com.shatteredpixel.shatteredpixeldungeon.effects.particles.FlameParticle;
 import com.shatteredpixel.shatteredpixeldungeon.effects.particles.ShadowParticle;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.items.KindOfWeapon;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.ClassArmor;
+import com.shatteredpixel.shatteredpixeldungeon.items.artifacts.DriedRose;
 import com.shatteredpixel.shatteredpixeldungeon.items.bombs.Bomb;
 import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfTeleportation;
-import com.shatteredpixel.shatteredpixeldungeon.items.trinkets.WondrousResin;
-import com.shatteredpixel.shatteredpixeldungeon.items.wands.CursedWand;
 import com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfBlastWave;
+import com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfDisintegration;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.Weapon;
-import com.shatteredpixel.shatteredpixeldungeon.items.weapon.curses.Annoying;
-import com.shatteredpixel.shatteredpixeldungeon.items.weapon.curses.Dazzling;
-import com.shatteredpixel.shatteredpixeldungeon.items.weapon.curses.Displacing;
-import com.shatteredpixel.shatteredpixeldungeon.items.weapon.curses.Explosive;
-import com.shatteredpixel.shatteredpixeldungeon.items.weapon.curses.Friendly;
-import com.shatteredpixel.shatteredpixeldungeon.items.weapon.curses.Polarized;
-import com.shatteredpixel.shatteredpixeldungeon.items.weapon.curses.Pressurized;
-import com.shatteredpixel.shatteredpixeldungeon.items.weapon.curses.Sacrificial;
-import com.shatteredpixel.shatteredpixeldungeon.items.weapon.curses.Wayward;
-import com.shatteredpixel.shatteredpixeldungeon.items.weapon.curses.Wondrous;
-import com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Blazing;
-import com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Blocking;
-import com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Blooming;
-import com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Chilling;
-import com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Corrupting;
-import com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Crystal;
-import com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Elastic;
-import com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Eldritch;
-import com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Grim;
-import com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Kinetic;
-import com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Lucky;
-import com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Projecting;
-import com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Shocking;
-import com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Unstable;
-import com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Vampiric;
-import com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Venomous;
-import com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Vorpal;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.curses.*;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.*;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.MeleeWeapon;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Level;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
@@ -104,6 +68,7 @@ import com.shatteredpixel.shatteredpixeldungeon.ui.HeroIcon;
 import com.watabou.noosa.Game;
 import com.watabou.noosa.audio.Sample;
 import com.watabou.utils.Callback;
+import com.watabou.utils.PathFinder;
 import com.watabou.utils.Random;
 
 import java.util.ArrayList;
@@ -120,32 +85,35 @@ public class ElementalStrike extends ArmorAbility {
 		effectTypes.put(Chilling.class,     MagicMissile.FROST_CONE);
 		effectTypes.put(Kinetic.class,      MagicMissile.FORCE_CONE);
 		effectTypes.put(Shocking.class,     MagicMissile.SPARK_CONE);
-		effectTypes.put(Venomous.class,     MagicMissile.POISON_CONE);
 		effectTypes.put(Blocking.class,     MagicMissile.WARD_CONE);
 		effectTypes.put(Blooming.class,     MagicMissile.FOLIAGE_CONE);
-		effectTypes.put(Eldritch.class,     MagicMissile.SHADOW_CONE);
 		effectTypes.put(Elastic.class,      MagicMissile.FORCE_CONE);
 		effectTypes.put(Lucky.class,        MagicMissile.RAINBOW_CONE);
 		effectTypes.put(Projecting.class,   MagicMissile.PURPLE_CONE);
 		effectTypes.put(Unstable.class,     MagicMissile.RAINBOW_CONE);
-		effectTypes.put(Vorpal.class,       MagicMissile.BLOOD_CONE);
 		effectTypes.put(Corrupting.class,   MagicMissile.SHADOW_CONE);
-		effectTypes.put(Crystal.class,      MagicMissile.SPECK + Speck.LIGHT);
 		effectTypes.put(Grim.class,         MagicMissile.SHADOW_CONE);
 		effectTypes.put(Vampiric.class,     MagicMissile.BLOOD_CONE);
+        effectTypes.put(Galactic.class,     MagicMissile.MAGIC_MISS_CONE);
+		effectTypes.put(Interfered.class,     MagicMissile.MAGIC_MISS_CONE);
+
+        effectTypes.put(Laserised.class,    MagicMissile.MAGIC_MISS_CONE);
+        effectTypes.put(Summoner.class,     MagicMissile.MAGIC_MISS_CONE);
+        effectTypes.put(Trihit.class,       MagicMissile.MAGIC_MISS_CONE);
+		effectTypes.put(Scorching.class,    MagicMissile.MAGIC_MISS_CONE);
+		effectTypes.put(Racked.class,       MagicMissile.MAGIC_MISS_CONE);
+		effectTypes.put(Sharpened.class,     MagicMissile.MAGIC_MISS_CONE);
 
 		effectTypes.put(Annoying.class,     MagicMissile.SHADOW_CONE);
 		effectTypes.put(Displacing.class,   MagicMissile.SHADOW_CONE);
 		effectTypes.put(Dazzling.class,     MagicMissile.SHADOW_CONE);
 		effectTypes.put(Explosive.class,    MagicMissile.SHADOW_CONE);
-		effectTypes.put(Friendly.class,     MagicMissile.SHADOW_CONE);
-		effectTypes.put(Polarized.class,    MagicMissile.SHADOW_CONE);
-		effectTypes.put(Pressurized.class,  MagicMissile.SHADOW_CONE);
 		effectTypes.put(Sacrificial.class,  MagicMissile.SHADOW_CONE);
 		effectTypes.put(Wayward.class,      MagicMissile.SHADOW_CONE);
-		effectTypes.put(Wondrous.class,     MagicMissile.SHADOW_CONE);
+		effectTypes.put(Polarized.class,    MagicMissile.SHADOW_CONE);
+		effectTypes.put(Friendly.class,     MagicMissile.SHADOW_CONE);
 
-		effectTypes.put(null,               MagicMissile.MAGIC_MISS_CONE);
+		effectTypes.put(null,            MagicMissile.MAGIC_MISS_CONE);
 	}
 
 	{
@@ -253,7 +221,7 @@ public class ElementalStrike extends ArmorAbility {
 		}
 
 		if (hero.hasTalent(Talent.DIRECTED_POWER)){
-			float enchBoost = 0.30f * targetsHit * hero.pointsInTalent(Talent.DIRECTED_POWER);
+			float enchBoost = 0.45f;
 			Buff.affect(hero, DirectedPowerTracker.class, 0f).enchBoost = enchBoost;
 		}
 
@@ -268,26 +236,30 @@ public class ElementalStrike extends ArmorAbility {
 		//*** Blocking ***
 		} else if (ench instanceof Blocking){
 			if (targetsHit > 0){
-				int shield = Math.round(Math.round(6f*targetsHit*powerMulti));
-				Buff.affect(hero, Barrier.class).setShield(Math.round(6f*targetsHit*powerMulti));
-				hero.sprite.showStatusWithIcon(CharSprite.POSITIVE, Integer.toString(shield), FloatingText.SHIELDING);
+				BigInteger shield = Big.roundD(Math.round(6f*targetsHit*powerMulti));
+				Buff.affect(hero, Barrier.class).setShield(Big.roundD(6f*targetsHit*powerMulti));
+				hero.sprite.showStatusWithIcon(CharSprite.POSITIVE, shield.toString(), FloatingText.SHIELDING);
 			}
 
 		//*** Vampiric ***
 		} else if (ench instanceof Vampiric){
 			if (targetsHit > 0){
-				int heal = Math.round(2.5f*targetsHit*powerMulti);
-				heal = Math.min( heal, hero.HT - hero.HP );
-				if (heal > 0){
-					hero.HP += heal;
-					hero.sprite.showStatusWithIcon( CharSprite.POSITIVE, Integer.toString( heal ), FloatingText.HEALING );
+				BigInteger heal = Big.roundD(2.5f*targetsHit*powerMulti);
+				heal = heal.min(hero.HT.subtract(hero.HP));
+				if ((heal.compareTo(BigInteger.ZERO) > 0)){
+					hero.HP = hero.HP.add(heal);
+					hero.sprite.showStatusWithIcon( CharSprite.POSITIVE, heal.toString(), FloatingText.HEALING );
 				}
 			}
 
 		//*** Sacrificial ***
 		} else if (ench instanceof Sacrificial){
 			Buff.affect(hero, Bleeding.class).set(10 * powerMulti);
-		}
+
+        //*** Summoner ***
+		} else if (ench instanceof Summoner){
+            Buff.affect(hero, Bless.class, Bless.DURATION / 2);
+        }
 
 	}
 
@@ -297,7 +269,7 @@ public class ElementalStrike extends ArmorAbility {
 
 	public static class ElementalStrikeLuckyTracker extends Buff{};
 
-	private int storedKineticDamage = 0;
+	private BigInteger storedKineticDamage = BigInteger.ZERO;
 
 	public static class ElementalStrikeFurrowCounter extends CounterBuff{{revivePersists = true;}};
 
@@ -316,19 +288,19 @@ public class ElementalStrike extends ArmorAbility {
 		//*** Blazing ***
 		if (ench instanceof Blazing){
 			for (int cell : cone.cells) {
-				GameScene.add(Blob.seed(cell, Math.round(8 * powerMulti), Fire.class));
+				GameScene.add(Blob.seed(cell, Big.roundD(8 * powerMulti), Fire.class));
 			}
 
 		//*** Chilling ***
 		} else if (ench instanceof Chilling){
 			for (int cell : cone.cells) {
-				GameScene.add(Blob.seed(cell, Math.round(8 * powerMulti), Freezing.class));
+				GameScene.add(Blob.seed(cell, Big.roundD(8 * powerMulti), Freezing.class));
 			}
 
 		//*** Shocking ***
 		} else if (ench instanceof Shocking){
 			for (int cell : cone.cells) {
-				GameScene.add(Blob.seed(cell, Math.round(8 * powerMulti), Electricity.class));
+				GameScene.add(Blob.seed(cell, Big.roundD(8 * powerMulti), Electricity.class));
 			}
 
 		//*** Blooming ***
@@ -367,17 +339,10 @@ public class ElementalStrike extends ArmorAbility {
 				}
 			}
 			Dungeon.observe();
-
-		//*** Pressurized ***
-		} else if (ench instanceof Pressurized) {
-			for (int cell : cone.cells) {
-				if (Random.Float() < powerMulti/2f) {
-					Splash.at(cell, 0x5bc1e3, 5);
-					Dungeon.level.setCellToWater(true, cell);
-				}
-			}
 		}
-	}
+
+    }
+
 
 	private int oldEnemyPos;
 
@@ -397,36 +362,22 @@ public class ElementalStrike extends ArmorAbility {
 		//*** no enchantment ***
 		if (ench == null) {
 			for (Char ch : affected){
-				ch.damage(Math.round(powerMulti* Hero.heroDamageIntRange(6, 12)), ElementalStrike.this);
+				ch.damage(Big.round(Big.dec(powerMulti).multiply(Big.dec(Hero.heroDamageIntRange(BigInteger.valueOf(6), BigInteger.valueOf(12))))), ElementalStrike.this);
 			}
 
 		//*** Kinetic ***
 		} else if (ench instanceof Kinetic){
-			if (storedKineticDamage > 0) {
+			if ((storedKineticDamage.compareTo(BigInteger.ZERO) > 0)) {
 				for (Char ch : affected) {
 					if (ch != primaryTarget) {
-						ch.damage(Math.round(storedKineticDamage * 0.4f * powerMulti), ench);
+						ch.damage(Big.round(Big.dec(storedKineticDamage).multiply(Big.dec(0.4f)).multiply(Big.dec(powerMulti))), ench);
 					}
 				}
-				storedKineticDamage = 0;
+				storedKineticDamage = BigInteger.ZERO;
 			}
 			//clear stored damage if there was no primary target
 			if (primaryTarget == null && hero.buff(Kinetic.ConservedDamage.class) != null){
 				hero.buff(Kinetic.ConservedDamage.class).detach();
-			}
-
-		//*** Venomous **
-		} else if (ench instanceof Venomous){
-			for (Char ch : affected){
-				if (ch != primaryTarget) {
-					Poison p = ch.buff(Poison.class);
-					if (p == null) {
-						p = Buff.affect(ch, Poison.class);
-						p.delay(3f);
-					}
-					//22 total damage at base
-					p.extend(powerMulti*10);
-				}
 			}
 
 		//*** Blooming ***
@@ -453,16 +404,10 @@ public class ElementalStrike extends ArmorAbility {
 				int knockback = Math.round(5*powerMulti);
 				WandOfBlastWave.throwChar(ch,
 						new Ballistica(ch.pos, aim.collisionPos, Ballistica.MAGIC_BOLT),
-						knockback,
+						BigInteger.valueOf(knockback),
 						true,
 						true,
 						ElementalStrike.this);
-			}
-
-		//*** Eldritch ***
-		} else if (ench instanceof Eldritch){
-			for (Char ch : affected){
-				Buff.affect(ch, Terror.class, powerMulti*10).object = hero.id();
 			}
 
 		//*** Lucky ***
@@ -481,7 +426,7 @@ public class ElementalStrike extends ArmorAbility {
 		} else if (ench instanceof Projecting){
 			for (Char ch : affected){
 				if (ch != primaryTarget) {
-					ch.damage(Math.round(hero.damageRoll() * 0.3f * powerMulti), ench);
+					ch.damage(Big.round(Big.dec(hero.damageRoll()).multiply(Big.dec(0.3f)).multiply(Big.dec(powerMulti))), ench);
 				}
 			}
 
@@ -496,14 +441,6 @@ public class ElementalStrike extends ArmorAbility {
 				}
 			}
 
-		//*** Vorpal ***
-		} else if (ench instanceof Vorpal){
-			for (Char ch : affected){
-				if (ch != primaryTarget) {
-					Buff.affect(ch, Bleeding.class).set(powerMulti*10);
-				}
-			}
-
 		//*** Corrupting ***
 		} else if (ench instanceof Corrupting){
 			for (Char ch : affected){
@@ -512,7 +449,7 @@ public class ElementalStrike extends ArmorAbility {
 						&& ch.buff(Corruption.class) == null
 						&& ch instanceof Mob
 						&& ch.isAlive()) {
-					float hpMissing = 1f - (ch.HP / (float)ch.HT);
+					float hpMissing = Big.dec(1f).subtract((Big.div(Big.dec(ch.HP), Big.dec(ch.HT)))).floatValue();
 					float chance = 0.05f + 0.2f*hpMissing; //5-25%
 					if (Random.Float() < chance*powerMulti){
 						Corruption.corruptionHeal(ch);
@@ -521,20 +458,11 @@ public class ElementalStrike extends ArmorAbility {
 				}
 			}
 
-		//*** Crystal **
-		} else if (ench instanceof Crystal){
-			for (Char ch : affected){
-				if (ch != primaryTarget) {
-					ch.damage(Math.round(powerMulti* Hero.heroDamageIntRange(10, 20)), ElementalStrike.this);
-					((Crystal) ench).repair(null, false, 4f*powerMulti);
-				}
-			}
-
 		//*** Grim ***
 		} else if (ench instanceof Grim){
 			for (Char ch : affected){
 				if (ch != primaryTarget) {
-					float hpMissing = 1f - (ch.HP / (float)ch.HT);
+					float hpMissing = Big.dec(1f).subtract((Big.div(Big.dec(ch.HP), Big.dec(ch.HT)))).floatValue();
 					float chance = 0.06f + 0.24f*hpMissing; //6-30%
 					if (Random.Float() < chance*powerMulti){
 						ch.damage( ch.HP, Grim.class );
@@ -602,7 +530,7 @@ public class ElementalStrike extends ArmorAbility {
 		} else if (ench instanceof Polarized){
 			for (Char ch : affected){
 				if (Random.Float() < 0.5f*powerMulti){
-					ch.damage(Hero.heroDamageIntRange(24, 36), ElementalStrike.this);
+					ch.damage(Hero.heroDamageIntRange(BigInteger.valueOf(24), BigInteger.valueOf(36)), ElementalStrike.this);
 				}
 			}
 
@@ -614,38 +542,120 @@ public class ElementalStrike extends ArmorAbility {
 				}
 			}
 
-		//*** Wondrous ***
-		} else if (ench instanceof Wondrous){
-			boolean positiveOnly = Random.Float() < WondrousResin.positiveCurseEffectChance();
-			for (Char ch : affected){
-				if (Random.Float() < powerMulti/2f){
-					Ballistica aim = new Ballistica(hero.pos, ch.pos, Ballistica.STOP_TARGET);
-					ch.sprite.emitter().burst(RainbowParticle.BURST, 25);
-					CursedWand.randomValidEffect(null, hero, aim, positiveOnly).effect(null, hero, aim, positiveOnly);
+        //*** Laserised ***
+		} else if (ench instanceof Laserised){
+            for (Char ch : affected) {
+                WandOfDisintegration wand = ((WandOfDisintegration) (new WandOfDisintegration().upgrade((hero.belongings.weapon.level()))));
+                wand.fx(
+                        new Ballistica( hero.pos, ch.pos, Ballistica.STOP_SOLID),
+                        new Callback() {
+                            public void call() {
+                                wand.onZap(new Ballistica(hero.pos, ch.pos, Ballistica.STOP_SOLID));
+                                wand.wandUsed();
+                            }
+                        }
+                );
+            }
+
+        //*** Trihit ***
+        }  else if (ench instanceof Trihit) {
+            for (int cell : cone.cells) {
+                Trihit.TrihitWound.hit(cell, 45, 0x03fcec);
+                if (Actor.findChar(cell) != null){
+                    Char ch = Actor.findChar(cell);
+                    assert ch != null;
+                    if (ch.alignment != hero.alignment){
+                        Sample.INSTANCE.play(Assets.Sounds.HIT_STAB, 1f, 0.75f);
+                        ch.damage(Hero.heroDamageIntRange(BigInteger.valueOf(24), BigInteger.valueOf(36)), ElementalStrike.this);
+                    }
+                }
+            }
+
+        //*** Summoner ***
+        } else if (ench instanceof Summoner){
+            for (int cell : cone.cells){
+                if (!Dungeon.level.solid[cell]
+                        && !Dungeon.level.pit[cell]
+                        && Actor.findChar(cell) == null
+                        && Random.Float() <= 0.15f) {
+
+                    Summoner.AlephKnight guardianKnight = new Summoner.AlephKnight();
+                    Weapon copy = (Weapon) hero.belongings.weapon;
+                    copy.level(hero.belongings.weapon.level());
+                    copy.augment = ((Weapon) hero.belongings.weapon).augment;
+                    guardianKnight.weapon = copy;
+                    guardianKnight.pos = cell;
+                    GameScene.add(guardianKnight);
+                    Dungeon.level.occupyCell(guardianKnight);
+
+                    CellEmitter.get(guardianKnight.pos).burst(Speck.factory(Speck.EVOKE), 4);
+                }
+            }
+
+		//*** Scorching ***
+        } else if (ench instanceof Scorching) {
+			for (int cell : cone.cells){
+				if (Actor.findChar(cell) != null) {
+					Char ch = Actor.findChar(cell);
+                    assert ch != null;
+                    if (ch.alignment != hero.alignment){
+						if ((Big.dec(hero.damageRoll()).compareTo(Big.dec(ch.HT).multiply(Big.dec(0.07d))) > 0) && !((hero.damageRoll().compareTo(ch.HT) > 0))) {
+							ch.damage(Big.trunc((Big.dec(hero.damageRoll()).multiply(Big.dec(powerMulti)))), Scorching.class);
+							ch.sprite.emitter().burst( FlameParticle.FACTORY, 25);
+						}
+					}
 				}
 			}
 
-		//*** Pressurized ***
-		} else if (ench instanceof Pressurized){
-			//sorts affected from furthest to closest
-			Collections.sort(affected, new Comparator<Char>() {
-				@Override
-				public int compare(Char a, Char b) {
-					return Dungeon.level.distance(hero.pos, a.pos) - Dungeon.level.distance(hero.pos, b.pos);
+		//*** Racked ***
+		} else if (ench instanceof Racked) {
+			for (int cell : cone.cells) {
+				if (Actor.findChar(cell) != null) {
+					Char ch = Actor.findChar(cell);
+                    assert ch != null;
+                    if (ch.alignment != hero.alignment) {
+						if (hero.buff(Racked.StackTracker.class) != null && hero.buff(Racked.StackTracker.class).stacks >= 15) {
+                            ch.damage(Big.trunc((Big.dec(hero.damageRoll()).multiply(Big.dec(2d)))), Racked.class);
+							hero.buff(Racked.StackTracker.class).resetStacks();
+							Buff.affect(hero, Racked.RackedEnchantmentCooldown.class, 5f);
+						}
+
+						if (hero.buff(Racked.RackedEnchantmentCooldown.class) == null) {
+							Buff.affect(hero, Racked.StackTracker.class).set(30f);
+						}
+					}
 				}
-			});
+			}
 
-			for (Char ch : affected){
-				if (ch == primaryTarget && oldEnemyPos != primaryTarget.pos) continue;
+		//*** Sharpened ***
+		} else if (ench instanceof Sharpened) {
+			for (int cell : cone.cells) {
+				if (Actor.findChar(cell) != null) {
+					Char ch = Actor.findChar(cell);
+					assert ch != null;
+					if (ch.alignment != hero.alignment) {
+						if (ch.buff(Bleeding.class) == null) {
+							Bleeding b = ch.buff(Bleeding.class);
+							if (b == null){
+								b = new Bleeding();
+							}
+							b.set(Big.dec(hero.damageRoll()).multiply((Big.div(Big.dec(ch.HP), Big.dec(ch.HT)))).doubleValue());
+							b.attachTo(ch);
+						}
+					}
+				}
+			}
 
-				Ballistica aim = new Ballistica(hero.pos, ch.pos, Ballistica.WONT_STOP);
-				int knockback = Math.round(2*powerMulti);
-				WandOfBlastWave.throwChar(ch,
-						new Ballistica(ch.pos, aim.collisionPos, Ballistica.MAGIC_BOLT),
-						knockback,
-						true,
-						true,
-						ElementalStrike.this);
+		//*** Interfered ***
+		} else if (ench instanceof Interfered) {
+			for (int cell : cone.cells) {
+				if (Actor.findChar(cell) != null) {
+					Char ch = Actor.findChar(cell);
+					assert ch != null;
+					if (ch.alignment != hero.alignment) {
+						ch.buff(Interfered.InterferedApplier.class).applyMulti(powerMulti);
+					}
+				}
 			}
 		}
 

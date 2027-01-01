@@ -3,7 +3,7 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -21,6 +21,9 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.actors.hero;
 
+
+import com.shatteredpixel.shatteredpixeldungeon.Modifiers;
+import java.math.BigInteger;
 import com.shatteredpixel.shatteredpixeldungeon.Badges;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.GamesInProgress;
@@ -33,6 +36,7 @@ import com.shatteredpixel.shatteredpixeldungeon.items.armor.Armor;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.ClassArmor;
 import com.shatteredpixel.shatteredpixeldungeon.items.artifacts.Artifact;
 import com.shatteredpixel.shatteredpixeldungeon.items.bags.Bag;
+import com.shatteredpixel.shatteredpixeldungeon.items.bags.EquipmentBag;
 import com.shatteredpixel.shatteredpixeldungeon.items.rings.Ring;
 import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfRemoveCurse;
 import com.shatteredpixel.shatteredpixeldungeon.items.trinkets.ShardOfOblivion;
@@ -44,8 +48,8 @@ import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
 import com.watabou.utils.Bundle;
 import com.watabou.utils.Random;
 
-import java.util.ArrayList;
-import java.util.Iterator;
+import java.lang.reflect.Array;
+import java.util.*;
 
 public class Belongings implements Iterable<Item> {
 
@@ -56,7 +60,7 @@ public class Belongings implements Iterable<Item> {
 			image = ItemSpriteSheet.BACKPACK;
 		}
 		public int capacity(){
-			int cap = super.capacity();
+			int cap = super.capacity() + Modifiers.bagSlots();
 			for (Item item : items){
 				if (item instanceof Bag){
 					cap++;
@@ -71,6 +75,7 @@ public class Belongings implements Iterable<Item> {
 	}
 
 	public Backpack backpack;
+
 	
 	public Belongings( Hero owner ) {
 		this.owner = owner;
@@ -78,12 +83,20 @@ public class Belongings implements Iterable<Item> {
 		backpack = new Backpack();
 		backpack.owner = owner;
 	}
-
 	public KindOfWeapon weapon = null;
 	public Armor armor = null;
-	public Artifact artifact = null;
-	public KindofMisc misc = null;
-	public Ring ring = null;
+	public List<Artifact> artifacts = new ArrayList<>();
+	public int artifactSlots(){
+		return 1+Dungeon.hero.upgrades.artifactSlots();
+	}
+	public List<KindofMisc> miscs = new ArrayList<>();
+	public int miscSlots() {
+		return 1+Dungeon.hero.upgrades.miscSlots();
+	}
+	public List<Ring> rings = new ArrayList<>();
+	public int ringSlots(){
+		return 1+Dungeon.hero.upgrades.ringSlots();
+	}
 
 	//used when thrown weapons temporary become the current weapon
 	public KindOfWeapon thrownWeapon = null;
@@ -131,27 +144,45 @@ public class Belongings implements Iterable<Item> {
 		}
 	}
 
-	public Artifact artifact(){
-		if (!lostInventory() || (artifact != null && artifact.keptThroughLostInventory())){
-			return artifact;
+	public List<Artifact> artifacts(){
+		if (!lostInventory()){
+			return artifacts;
 		} else {
-			return null;
+			List<Artifact> toReturn = new ArrayList<>();
+			artifacts.forEach(artifact -> {
+				if (artifact != null && !artifact.keptThroughLostInventory()){
+					toReturn.add(artifact);
+				}
+			});
+			return toReturn;
 		}
 	}
 
-	public KindofMisc misc(){
-		if (!lostInventory() || (misc != null && misc.keptThroughLostInventory())){
-			return misc;
+	public List<KindofMisc> miscs(){
+		if (!lostInventory()){
+			return miscs;
 		} else {
-			return null;
+			List<KindofMisc> toReturn = new ArrayList<>();
+			miscs.forEach(misc -> {
+				if (misc != null && !misc.keptThroughLostInventory()){
+					toReturn.add(misc);
+				}
+			});
+			return toReturn;
 		}
 	}
 
-	public Ring ring(){
-		if (!lostInventory() || (ring != null && ring.keptThroughLostInventory())){
-			return ring;
+	public List<Ring>  rings(){
+		if (!lostInventory()){
+			return rings;
 		} else {
-			return null;
+			List<Ring> toReturn = new ArrayList<>();
+			rings.forEach(ring -> {
+				if (ring != null && !ring.keptThroughLostInventory()){
+					toReturn.add(ring);
+				}
+			});
+			return toReturn;
 		}
 	}
 
@@ -179,16 +210,14 @@ public class Belongings implements Iterable<Item> {
 		
 		bundle.put( WEAPON, weapon );
 		bundle.put( ARMOR, armor );
-		bundle.put( ARTIFACT, artifact );
-		bundle.put( MISC, misc );
-		bundle.put( RING, ring );
+		bundle.put( ARTIFACT, artifacts);
+		bundle.put( MISC, miscs);
+		bundle.put( RING, rings);
 		bundle.put( SECOND_WEP, secondWep );
 	}
-
-	public static boolean bundleRestoring = false;
 	
 	public void restoreFromBundle( Bundle bundle ) {
-		bundleRestoring = true;
+		
 		backpack.clear();
 		backpack.restoreFromBundle( bundle );
 		
@@ -198,28 +227,17 @@ public class Belongings implements Iterable<Item> {
 		armor = (Armor)bundle.get( ARMOR );
 		if (armor() != null)        armor().activate( owner );
 
-		artifact = (Artifact) bundle.get(ARTIFACT);
-		if (artifact() != null)     artifact().activate(owner);
+		artifacts = new ArrayList<>((Collection<Artifact>) (Collection<?>) bundle.getCollection(ARTIFACT));
+		if (artifacts() != null) for (Artifact artifact : artifacts) artifact.activate( owner );
 
-		misc = (KindofMisc) bundle.get(MISC);
-		if (misc() != null)         misc().activate( owner );
+		miscs = new ArrayList<>((Collection<KindofMisc>) (Collection<?>) bundle.getCollection(MISC));
+		if (miscs() != null) for (KindofMisc misc : miscs) misc.activate( owner );
 
-		ring = (Ring) bundle.get(RING);
-		if (ring() != null)         ring().activate( owner );
+		rings = new ArrayList<>((Collection<Ring>) (Collection<?>) bundle.getCollection(RING));
+		if (rings() != null) for (Ring ring : rings) ring.activate( owner );
 
 		secondWep = (KindOfWeapon) bundle.get(SECOND_WEP);
 		if (secondWep() != null)    secondWep().activate(owner);
-
-		bundleRestoring = false;
-	}
-
-	public void clear(){
-		backpack.clear();
-		weapon = secondWep = null;
-		armor = null;
-		artifact = null;
-		misc = null;
-		ring = null;
 	}
 	
 	public static void preview( GamesInProgress.Info info, Bundle bundle ) {
@@ -243,7 +261,11 @@ public class Belongings implements Iterable<Item> {
 
 		for (Item i : this){
 			if (i instanceof Bag){
-				result.add((Bag)i);
+				if (!(i instanceof EquipmentBag)) {
+					result.add((Bag)i);
+				} else {
+					result.add(1, (Bag)i);
+				}
 			}
 		}
 
@@ -328,6 +350,68 @@ public class Belongings implements Iterable<Item> {
 		return result;
 	}
 
+	public BigInteger count( Class<? extends Item> itemClass ){
+
+		BigInteger result = BigInteger.ZERO;
+
+		boolean lostInvent = lostInventory();
+
+		for (Item item : this) {
+			if (itemClass.isInstance( item )) {
+				if (!lostInvent || item.keptThroughLostInventory()) {
+					result = result.add(item.quantity());
+				}
+			}
+		}
+
+		return result;
+	}
+
+
+	public boolean hasItems(LinkedHashMap<Class<? extends Item>,BigInteger> items) {
+		for (Map.Entry<Class<? extends Item>,BigInteger> entry : items.entrySet()) {
+			if((count(entry.getKey()).compareTo(entry.getValue()) < 0)) {
+				return false;
+			}
+		}
+		return true;
+	}
+
+	public void removeItems(LinkedHashMap<Class<? extends Item>,BigInteger> items) {
+		for (Map.Entry<Class<? extends Item>,BigInteger> entry : items.entrySet()) {
+			removeItem(entry.getKey(),entry.getValue());
+		}
+	}
+
+	public void removeItem(Class<? extends Item> item, BigInteger quantity) {
+        for(Item i : this) {
+			if (item == i.getClass()) {
+				if ((i.quantity().compareTo(quantity) >= 0)) {
+					i.remove(quantity);
+					return;
+				} else {
+					i.remove(i.quantity());
+				}
+			}
+		}
+	}
+
+	public String formatItems(LinkedHashMap<Class<? extends Item>,BigInteger> items) {
+		StringBuilder result = new StringBuilder();
+		for (Map.Entry<Class<? extends Item>,BigInteger> entry : items.entrySet()) {
+			String itemName = "";
+			try {
+				Item nameItem = entry.getKey().newInstance();
+				itemName = nameItem.name();
+			} catch (InstantiationException | IllegalAccessException ignored) {
+
+			}
+
+			result.append("- ").append(count(entry.getKey())).append("/").append(entry.getValue()).append(" ").append(itemName).append("\n");
+		}
+		return result.toString();
+	}
+
 	//triggers when a run ends, so ignores lost inventory effects
 	public void identify() {
 		for (Item item : this) {
@@ -360,28 +444,34 @@ public class Belongings implements Iterable<Item> {
 				Badges.validateItemLevelAquired(armor());
 			}
 		}
-		if (artifact() != null) {
+		if (artifacts() != null) {
 			//oblivion shard does not prevent artifact IDing
-			artifact().identify();
-			Badges.validateItemLevelAquired(artifact());
-		}
-		if (misc() != null) {
-			if (ShardOfOblivion.passiveIDDisabled() && misc() instanceof Ring){
-				((Ring) misc()).setIDReady();
-			} else {
-				misc().identify();
-				Badges.validateItemLevelAquired(misc());
+			for (Artifact artifact : artifacts) {
+				artifact.identify();
+				Badges.validateItemLevelAquired(artifact);
 			}
 		}
-		if (ring() != null) {
-			if (ShardOfOblivion.passiveIDDisabled()){
-				ring().setIDReady();
-			} else {
-				ring().identify();
-				Badges.validateItemLevelAquired(ring());
+		if (miscs() != null) {
+			for (KindofMisc misc : miscs) {
+				if (ShardOfOblivion.passiveIDDisabled() && misc instanceof Ring){
+					((Ring) misc).setIDReady();
+				} else {
+					misc.identify();
+					Badges.validateItemLevelAquired(misc);
+				}
 			}
 		}
-		if (ShardOfOblivion.passiveIDDisabled()){
+		if (rings() != null) {
+			for (Ring ring : rings) {
+				if (ShardOfOblivion.passiveIDDisabled()){
+					ring.setIDReady();
+				} else {
+					ring.identify();
+					Badges.validateItemLevelAquired(ring);
+				}
+			}
+		}
+		if (ShardOfOblivion.passiveIDDisabled()) {
 			GLog.p(Messages.get(ShardOfOblivion.class, "identify_ready_worn"));
 		}
 		for (Item item : backpack) {
@@ -393,13 +483,37 @@ public class Belongings implements Iterable<Item> {
 	}
 	
 	public void uncurseEquipped() {
-		ScrollOfRemoveCurse.uncurse( owner, armor(), weapon(), artifact(), misc(), ring(), secondWep());
+		Item[] equippedArray = getEquippedArray();
+		ScrollOfRemoveCurse.uncurse( owner, equippedArray);
 	}
-	
+
+	public Item[] getEquippedArray() {
+		List<Item> equippedList = new ArrayList<>();
+		equippedList.add(weapon());
+		equippedList.add(armor());
+		equippedList.addAll(artifacts());
+		equippedList.addAll(miscs());
+		equippedList.addAll(rings());
+		equippedList.add(secondWep());
+        return equippedList.toArray(new Item[0]);
+	}
+
+	public KindofMisc[] getMiscsArray() {
+		List<KindofMisc> miscsList = new ArrayList<>();
+		miscsList.addAll(rings());
+		miscsList.addAll(miscs());
+		miscsList.addAll(artifacts());
+		return miscsList.toArray(new KindofMisc[0]);
+	}
+
 	public Item randomUnequipped() {
 		if (owner.buff(LostInventory.class) != null) return null;
 
-		return Random.element( backpack.items );
+		Item item;
+		do {
+			item = Random.element(backpack.items);
+		} while (item == null || !item.canBeOofed());
+		return item;
 	}
 	
 	public int charge( float charge ) {
@@ -425,7 +539,7 @@ public class Belongings implements Iterable<Item> {
 		
 		private Iterator<Item> backpackIterator = backpack.iterator();
 		
-		private Item[] equipped = {weapon, armor, artifact, misc, ring, secondWep};
+		private Item[] equipped = getEquippedArray();
 		private int backpackIndex = equipped.length;
 		
 		@Override
@@ -455,26 +569,19 @@ public class Belongings implements Iterable<Item> {
 
 		@Override
 		public void remove() {
-			switch (index) {
-			case 0:
+			if (index == 0){
 				equipped[0] = weapon = null;
-				break;
-			case 1:
+			} else if (index == 1){
 				equipped[1] = armor = null;
-				break;
-			case 2:
-				equipped[2] = artifact = null;
-				break;
-			case 3:
-				equipped[3] = misc = null;
-				break;
-			case 4:
-				equipped[4] = ring = null;
-				break;
-			case 5:
-				equipped[5] = secondWep = null;
-				break;
-			default:
+			} else if (index >= 2 && index <= 2+artifacts.size()){
+				equipped[2+artifacts.size()] = artifacts.toArray(new Artifact[0])[index-2] = null;
+			} else if (index > 2+artifacts.size() && index <= 2+artifacts.size()+miscs.size()){
+				equipped[2+artifacts.size()+miscs.size()] = miscs.toArray(new KindofMisc[0])[index-2-artifacts.size()] = null;
+			} else if (index > 2+artifacts.size()+miscs.size() && index <= 2+artifacts.size()+miscs.size()+rings.size()){
+				equipped[2+artifacts.size()+miscs.size()+rings.size()] = rings.toArray(new Ring[0])[index-2-artifacts.size()-miscs.size()] = null;
+			} else if (index == 2+artifacts.size()+miscs.size()+rings.size()+1){
+				equipped[2+artifacts.size()+miscs.size()+rings.size()+1] = secondWep = null;
+			} else {
 				backpackIterator.remove();
 			}
 		}

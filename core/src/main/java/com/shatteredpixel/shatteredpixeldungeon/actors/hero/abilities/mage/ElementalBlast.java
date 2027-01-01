@@ -3,7 +3,7 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -21,59 +21,32 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.mage;
 
+
+
+import com.shatteredpixel.shatteredpixeldungeon.utils.Big;
+import java.math.BigInteger;
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
-import com.shatteredpixel.shatteredpixeldungeon.Challenges;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
-import com.shatteredpixel.shatteredpixeldungeon.actors.blobs.Blob;
-import com.shatteredpixel.shatteredpixeldungeon.actors.blobs.Electricity;
-import com.shatteredpixel.shatteredpixeldungeon.actors.blobs.Fire;
-import com.shatteredpixel.shatteredpixeldungeon.actors.blobs.Freezing;
-import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Amok;
-import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Barrier;
-import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Blindness;
-import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
-import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Burning;
-import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Charm;
-import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Corrosion;
-import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Frost;
-import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Invisibility;
-import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Light;
-import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Paralysis;
-import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Recharging;
-import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Roots;
+import com.shatteredpixel.shatteredpixeldungeon.actors.blobs.*;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.*;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.ArmorAbility;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
-import com.shatteredpixel.shatteredpixeldungeon.effects.FloatingText;
-import com.shatteredpixel.shatteredpixeldungeon.effects.MagicMissile;
-import com.shatteredpixel.shatteredpixeldungeon.effects.Speck;
-import com.shatteredpixel.shatteredpixeldungeon.effects.SpellSprite;
+import com.shatteredpixel.shatteredpixeldungeon.effects.*;
 import com.shatteredpixel.shatteredpixeldungeon.effects.particles.ShadowParticle;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.ClassArmor;
 import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfMagicMapping;
-import com.shatteredpixel.shatteredpixeldungeon.items.wands.Wand;
-import com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfBlastWave;
-import com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfCorrosion;
-import com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfCorruption;
-import com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfDisintegration;
-import com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfFireblast;
-import com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfFrost;
-import com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfLightning;
-import com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfLivingEarth;
-import com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfMagicMissile;
-import com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfPrismaticLight;
-import com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfRegrowth;
-import com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfTransfusion;
-import com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfWarding;
+import com.shatteredpixel.shatteredpixeldungeon.items.wands.*;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.MagesStaff;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Level;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
 import com.shatteredpixel.shatteredpixeldungeon.mechanics.Ballistica;
 import com.shatteredpixel.shatteredpixeldungeon.mechanics.ConeAOE;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
+import com.shatteredpixel.shatteredpixeldungeon.plants.Plant;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.CharSprite;
 import com.shatteredpixel.shatteredpixeldungeon.ui.HeroIcon;
@@ -104,6 +77,7 @@ public class ElementalBlast extends ArmorAbility {
 		effectTypes.put(WandOfTransfusion.class,    MagicMissile.BLOOD_CONE);
 		effectTypes.put(WandOfCorruption.class,     MagicMissile.SHADOW_CONE);
 		effectTypes.put(WandOfRegrowth.class,       MagicMissile.FOLIAGE_CONE);
+		effectTypes.put(WandOfEarthblast.class,     MagicMissile.EARTHBLAST_CONE);
 	}
 
 	private static final HashMap<Class<?extends Wand>, Float> damageFactors = new HashMap<>();
@@ -121,6 +95,7 @@ public class ElementalBlast extends ArmorAbility {
 		damageFactors.put(WandOfTransfusion.class,      0f);
 		damageFactors.put(WandOfCorruption.class,       0f);
 		damageFactors.put(WandOfRegrowth.class,         0f);
+		damageFactors.put(WandOfEarthblast.class,       1.3f);
 	}
 
 	{
@@ -154,6 +129,12 @@ public class ElementalBlast extends ArmorAbility {
 			wandCls = hero.belongings.getItem(MagesStaff.class).wandClass();
 		}
 
+		boolean isUnstable = false;
+		if (wandCls == WandOfUnstable.class){
+			isUnstable = true;
+			wandCls = Random.element(WandOfUnstable.wands);
+		}
+
 		if (wandCls == null){
 			GLog.w(Messages.get(this, "no_staff"));
 			return;
@@ -169,7 +150,7 @@ public class ElementalBlast extends ArmorAbility {
 			projectileProps = Ballistica.STOP_TARGET;
 
 		//*** Wand of Fireblast ***
-		} else if (wandCls == WandOfFireblast.class){
+		} else if (wandCls == WandOfFireblast.class || wandCls == WandOfEarthblast.class){
 			projectileProps = projectileProps | Ballistica.IGNORE_SOFT_SOLID;
 
 		//*** Wand of Warding ***
@@ -189,7 +170,7 @@ public class ElementalBlast extends ArmorAbility {
 			);
 		}
 
-		final float effectMulti = 1f + 0.25f*hero.pointsInTalent(Talent.ELEMENTAL_POWER);
+		final float effectMulti = (1f + 0.25f*hero.pointsInTalent(Talent.ELEMENTAL_POWER)) * (isUnstable ? 1.5f : 1f);
 
 		//cast a ray 2/3 the way, and do effects
 		Class<? extends Wand> finalWandCls = wandCls;
@@ -210,7 +191,7 @@ public class ElementalBlast extends ArmorAbility {
 							//*** Wand of Lightning ***
 							if (finalWandCls == WandOfLightning.class){
 								if (Dungeon.level.water[cell]){
-									GameScene.add( Blob.seed( cell, 4, Electricity.class ) );
+									GameScene.add( Blob.seed( cell, BigInteger.valueOf(4), Electricity.class ) );
 								}
 
 							//*** Wand of Fireblast ***
@@ -223,7 +204,7 @@ public class ElementalBlast extends ArmorAbility {
 									freeze.clear(cell);
 								}
 								if (Dungeon.level.flamable[cell]){
-									GameScene.add( Blob.seed( cell, 4, Fire.class ) );
+									GameScene.add( Blob.seed( cell, BigInteger.valueOf(4), Fire.class ) );
 								}
 
 							//*** Wand of Frost ***
@@ -264,15 +245,39 @@ public class ElementalBlast extends ArmorAbility {
 										GameScene.updateMap(cell);
 									}
 								}
+							//*** Wand of Avalanche ***
+							} else if (finalWandCls == WandOfEarthblast.class){
+								int terr = Dungeon.level.map[cell];
+								if (freeze != null){
+									freeze.clear(cell);
+								}
+								if (fire != null){
+									fire.clear(cell);
+								}
+								Plant plant = Dungeon.level.plants.get(cell);
+								if (plant != null){
+									plant.wither();
+								}
+								Blob web = Dungeon.level.blobs.get(Web.class);
+								if (web != null){
+									web.clear(cell);
+								}
+								if (terr == Terrain.DOOR || terr == Terrain.OPEN_DOOR ||
+										terr == Terrain.GRASS || terr == Terrain.FURROWED_GRASS ||
+										terr == Terrain.HIGH_GRASS || terr == Terrain.BARRICADE ||
+										terr == Terrain.BOOKSHELF || terr == Terrain.PEDESTAL) {
+									Level.set(cell, Terrain.EMPTY);
+									GameScene.updateMap(cell);
+									Sample.INSTANCE.play( Assets.Sounds.ROCKS );
+								}
+								CellEmitter.bottom(cell).burst(Speck.factory(Speck.ROCK), 10);
 							}
 
 							//### Deal damage ###
 							Char mob = Actor.findChar(cell);
-							int damage = Math.round(Hero.heroDamageIntRange(15, 25)
-									* effectMulti
-									* damageFactors.get(finalWandCls));
+							BigInteger damage = Big.round(Big.dec(Hero.heroDamageIntRange(BigInteger.valueOf(15), BigInteger.valueOf(25))).multiply(Big.dec(effectMulti)).multiply(Big.dec(damageFactors.get(finalWandCls))));
 
-							if (mob != null && damage > 0 && mob.alignment != Char.Alignment.ALLY){
+							if (mob != null && (damage.compareTo(BigInteger.ZERO) > 0) && mob.alignment != Char.Alignment.ALLY){
 								mob.damage(damage, Reflection.newInstance(finalWandCls));
 								charsHit++;
 							}
@@ -294,7 +299,7 @@ public class ElementalBlast extends ArmorAbility {
 								//*** Wand of Corrosion ***
 								} else if (finalWandCls == WandOfCorrosion.class){
 									if (mob.isAlive() && mob.alignment != Char.Alignment.ALLY) {
-										Buff.affect( mob, Corrosion.class ).set(4, Math.round(6*effectMulti));
+										Buff.affect( mob, Corrosion.class ).set(4, Big.roundD(6*effectMulti));
 										charsHit++;
 									}
 
@@ -306,7 +311,7 @@ public class ElementalBlast extends ArmorAbility {
 										knockback *= effectMulti;
 										WandOfBlastWave.throwChar(mob,
 												new Ballistica(mob.pos, aim.collisionPos, Ballistica.MAGIC_BOLT),
-												knockback,
+												BigInteger.valueOf(knockback),
 												true,
 												true,
 												ElementalBlast.this);
@@ -328,30 +333,30 @@ public class ElementalBlast extends ArmorAbility {
 								//*** Wand of Warding ***
 								} else if (finalWandCls == WandOfWarding.class){
 									if (mob instanceof WandOfWarding.Ward){
-										((WandOfWarding.Ward) mob).wandHeal(0, effectMulti);
+										((WandOfWarding.Ward) mob).wandHeal(BigInteger.ZERO, effectMulti);
 										charsHit++;
 									}
 
 								//*** Wand of Transfusion ***
 								} else if (finalWandCls == WandOfTransfusion.class){
 									if(mob.alignment == Char.Alignment.ALLY || mob.buff(Charm.class) != null){
-										int healing = Math.round(10*effectMulti);
-										int shielding = (mob.HP + healing) - mob.HT;
-										if (shielding > 0){
-											healing -= shielding;
+										BigInteger healing = Big.roundD(10*effectMulti);
+										BigInteger shielding = (mob.HP.add(healing)).subtract(mob.HT);
+										if ((shielding.compareTo(BigInteger.ZERO) > 0)){
+											healing = healing.subtract(shielding);
 											Buff.affect(mob, Barrier.class).setShield(shielding);
 										} else {
-											shielding = 0;
+											shielding = BigInteger.ZERO;
 										}
-										mob.HP += healing;
+										mob.HP = mob.HP.add(healing);
 
 										mob.sprite.emitter().burst(Speck.factory(Speck.HEALING), 4);
 
-										if (healing > 0) {
-											mob.sprite.showStatusWithIcon(CharSprite.POSITIVE, Integer.toString(healing), FloatingText.HEALING);
+										if ((healing.compareTo(BigInteger.ZERO) > 0)) {
+											mob.sprite.showStatusWithIcon(CharSprite.POSITIVE, healing.toString(), FloatingText.HEALING);
 										}
-										if (shielding > 0){
-											mob.sprite.showStatusWithIcon(CharSprite.POSITIVE, Integer.toString(shielding), FloatingText.SHIELDING);
+										if ((shielding.compareTo(BigInteger.ZERO) > 0)){
+											mob.sprite.showStatusWithIcon(CharSprite.POSITIVE, shielding.toString(), FloatingText.SHIELDING);
 										}
 									} else {
 										if (!mob.properties().contains(Char.Property.UNDEAD)) {
@@ -360,7 +365,7 @@ public class ElementalBlast extends ArmorAbility {
 											charm.ignoreHeroAllies = true;
 											mob.sprite.centerEmitter().start(Speck.factory(Speck.HEART), 0.2f, 3);
 										} else {
-											damage = Math.round(Hero.heroDamageIntRange(15, 25) * effectMulti);
+											damage = Big.round(Big.dec(Hero.heroDamageIntRange(BigInteger.valueOf(15), BigInteger.valueOf(25))).multiply(Big.dec(effectMulti)));
 											mob.damage(damage, Reflection.newInstance(finalWandCls));
 											mob.sprite.emitter().start(ShadowParticle.UP, 0.05f, 10);
 										}
@@ -380,6 +385,12 @@ public class ElementalBlast extends ArmorAbility {
 										Buff.prolong( mob, Roots.class, effectMulti*Roots.DURATION );
 										charsHit++;
 									}
+								//*** Wand of Avalanche ***
+								} else if (finalWandCls == WandOfEarthblast.class){
+									if (mob.isAlive() && mob.alignment != Char.Alignment.ALLY) {
+										Buff.affect(mob, Paralysis.class, Paralysis.DURATION);
+										Sample.INSTANCE.play( Assets.Sounds.ROCKS );
+									}
 								}
 							}
 
@@ -395,8 +406,8 @@ public class ElementalBlast extends ArmorAbility {
 						} else if (finalWandCls == WandOfLivingEarth.class && charsHit > 0){
 							for (Mob m : Dungeon.level.mobs){
 								if (m instanceof WandOfLivingEarth.EarthGuardian){
-									((WandOfLivingEarth.EarthGuardian) m).setInfo(hero, 0, Math.round(effectMulti*charsHit*5));
-									m.sprite.centerEmitter().burst(MagicMissile.EarthParticle.ATTRACT, 8 + charsHit);
+									((WandOfLivingEarth.EarthGuardian) m).setInfo(hero, BigInteger.ZERO, Big.roundD(effectMulti*charsHit*5));
+									m.sprite.centerEmitter().burst(MagicMissile.EarthParticle.ATTRACT, Big.particles(8 + charsHit));
 									break;
 								}
 							}
@@ -409,11 +420,7 @@ public class ElementalBlast extends ArmorAbility {
 
 						//*** Wand of Prismatic Light ***
 						} else if (finalWandCls == WandOfPrismaticLight.class){
-							if (Dungeon.isChallenged(Challenges.DARKNESS)){
-								Buff.prolong(hero, Light.class, effectMulti * 10f);
-							} else {
-								Buff.prolong(hero, Light.class, effectMulti * 50f);
-							}
+							Buff.prolong( hero, Light.class, effectMulti*50f);
 
 						}
 
@@ -421,7 +428,7 @@ public class ElementalBlast extends ArmorAbility {
 						if (charsHit > 0 && hero.hasTalent(Talent.REACTIVE_BARRIER)){
 							int shielding = Math.round(charsHit*2.5f*hero.pointsInTalent(Talent.REACTIVE_BARRIER));
 							hero.sprite.showStatusWithIcon(CharSprite.POSITIVE, Integer.toString(shielding), FloatingText.SHIELDING);
-							Buff.affect(hero, Barrier.class).setShield(shielding);
+							Buff.affect(hero, Barrier.class).setShield(BigInteger.valueOf(shielding));
 						}
 
 						hero.spendAndNext(Actor.TICK);

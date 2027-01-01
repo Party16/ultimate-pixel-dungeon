@@ -3,7 +3,7 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -21,15 +21,15 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.rogue;
 
+
+
+import com.shatteredpixel.shatteredpixeldungeon.utils.Big;
+import java.math.BigInteger;
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
-import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Barrier;
-import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
-import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Cripple;
-import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.FlavourBuff;
-import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Terror;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.*;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.ArmorAbility;
@@ -107,7 +107,7 @@ public class DeathMark extends ArmorAbility {
 	}
 
 	public static void processFearTheReaper( Char ch ){
-		if (ch.HP > 0 || ch.buff(DeathMarkTracker.class) == null){
+		if ((ch.HP.compareTo(BigInteger.ZERO) > 0) || ch.buff(DeathMarkTracker.class) == null){
 			return;
 		}
 
@@ -150,7 +150,7 @@ public class DeathMark extends ArmorAbility {
 
 		public static float DURATION = 5f;
 
-		int initialHP = 0;
+		BigInteger initialHP = BigInteger.ZERO;
 
 		{
 			type = buffType.NEGATIVE;
@@ -172,8 +172,8 @@ public class DeathMark extends ArmorAbility {
 			return Math.max(0, (DURATION - visualcooldown()) / DURATION);
 		}
 
-		private void setInitialHP( int hp ){
-			if (initialHP < hp){
+		private void setInitialHP( BigInteger hp ){
+			if ((initialHP.compareTo(hp) < 0)){
 				initialHP = hp;
 			}
 		}
@@ -194,32 +194,14 @@ public class DeathMark extends ArmorAbility {
 			target.deathMarked = false;
 			if (!target.isAlive()){
 				target.sprite.flash();
-				target.sprite.bloodBurstA(target.sprite.center(), target.HT*2);
+				target.sprite.bloodBurstA(target.sprite.center(), Big.toInt(BigInteger.valueOf(Integer.MAX_VALUE).min(target.HT.multiply(BigInteger.valueOf(2)))));
 				Sample.INSTANCE.play(Assets.Sounds.HIT_STAB);
 				Sample.INSTANCE.play(Assets.Sounds.HIT_STRONG);
 				target.die(this);
-				int shld = Math.round(initialHP * (0.125f*Dungeon.hero.pointsInTalent(Talent.DEATHLY_DURABILITY)));
+				int shld = Big.toInt(Big.round(Big.dec(initialHP).multiply(Big.dec((0.125f*Dungeon.hero.pointsInTalent(Talent.DEATHLY_DURABILITY))))));
 				if (shld > 0 && target.alignment != Char.Alignment.ALLY){
 					Dungeon.hero.sprite.showStatusWithIcon(CharSprite.POSITIVE, Integer.toString(shld), FloatingText.SHIELDING);
-					Buff.affect(Dungeon.hero, Barrier.class).setShield(shld);
-				}
-			}
-		}
-
-		//if something is already dying when death mark is attached, need to avoid triggering die() again
-		public void detachOnDeath(){
-			super.detach();
-			target.deathMarked = false;
-			//trigger death mark vfx and deathly durability if the target would have died with death mark ending normally
-			if (!target.isAlive()){
-				target.sprite.flash();
-				target.sprite.bloodBurstA(target.sprite.center(), target.HT*2);
-				Sample.INSTANCE.play(Assets.Sounds.HIT_STAB);
-				Sample.INSTANCE.play(Assets.Sounds.HIT_STRONG);
-				int shld = Math.round(initialHP * (0.125f*Dungeon.hero.pointsInTalent(Talent.DEATHLY_DURABILITY)));
-				if (shld > 0 && target.alignment != Char.Alignment.ALLY){
-					Dungeon.hero.sprite.showStatusWithIcon(CharSprite.POSITIVE, Integer.toString(shld), FloatingText.SHIELDING);
-					Buff.affect(Dungeon.hero, Barrier.class).setShield(shld);
+					Buff.affect(Dungeon.hero, Barrier.class).setShield(BigInteger.valueOf(shld));
 				}
 			}
 		}
@@ -229,13 +211,13 @@ public class DeathMark extends ArmorAbility {
 		@Override
 		public void storeInBundle(Bundle bundle) {
 			super.storeInBundle(bundle);
-			bundle.put(INITIAL_HP, initialHP);
+			Big.put(bundle, INITIAL_HP, initialHP);
 		}
 
 		@Override
 		public void restoreFromBundle(Bundle bundle) {
 			super.restoreFromBundle(bundle);
-			initialHP = bundle.getInt(INITIAL_HP);
+			initialHP = BigInteger.valueOf(bundle.getInt(INITIAL_HP));
 		}
 	}
 

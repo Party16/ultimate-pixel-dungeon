@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -28,10 +31,6 @@ import com.shatteredpixel.shatteredpixeldungeon.journal.Notes;
 
 public class Alchemy extends Blob {
 
-	{
-		alwaysVisible = true;
-	}
-
 	protected int pos;
 
 	@Override
@@ -48,7 +47,7 @@ public class Alchemy extends Blob {
 				if (Dungeon.level.insideMap(cell)) {
 					off[cell] = cur[cell];
 
-					volume += off[cell];
+					volume = volume.add(off[cell]);
 				}
 			}
 		}
