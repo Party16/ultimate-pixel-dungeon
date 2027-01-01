@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -21,7 +24,10 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.windows;
 
+
+import java.math.BigInteger;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
+import com.shatteredpixel.shatteredpixeldungeon.currency.CurrencyTrade;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
@@ -32,7 +38,9 @@ import com.shatteredpixel.shatteredpixeldungeon.items.EquipableItem;
 import com.shatteredpixel.shatteredpixeldungeon.items.Gold;
 import com.shatteredpixel.shatteredpixeldungeon.items.Heap;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
+import com.shatteredpixel.shatteredpixeldungeon.items.artifacts.ExaminationParchment;
 import com.shatteredpixel.shatteredpixeldungeon.items.artifacts.MasterThievesArmband;
+import com.shatteredpixel.shatteredpixeldungeon.items.treasurebags.IdealBag;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.MissileWeapon;
 import com.shatteredpixel.shatteredpixeldungeon.journal.Catalog;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
@@ -41,9 +49,9 @@ import com.shatteredpixel.shatteredpixeldungeon.scenes.PixelScene;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.CharSprite;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSprite;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSpriteSheet;
-import com.shatteredpixel.shatteredpixeldungeon.ui.CurrencyIndicator;
 import com.shatteredpixel.shatteredpixeldungeon.ui.RedButton;
 import com.shatteredpixel.shatteredpixeldungeon.ui.RenderedTextBlock;
+import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
 
 public class WndTradeItem extends WndInfoItem {
 
@@ -53,6 +61,17 @@ public class WndTradeItem extends WndInfoItem {
 	private WndBag owner;
 
 	private boolean selling = false;
+
+	public interface SellCall {
+		void sell( Item item, Shopkeeper shop, String currencyId );
+	}
+
+	private static final SellCall SELLER = new SellCall() {
+		@Override
+		public void sell( Item item, Shopkeeper shop, String currencyId ) {
+			WndTradeItem.sell( item, shop, currencyId );
+		}
+	};
 
 	//selling
 	public WndTradeItem( final Item item, WndBag owner ) {
@@ -75,7 +94,7 @@ public class WndTradeItem extends WndInfoItem {
 		}
 		final Shopkeeper finalShop = shop;
 
-		if (item.quantity() == 1 || (item instanceof MissileWeapon && item.isUpgradable())) {
+		if ((item.quantity().compareTo(BigInteger.ONE) == 0) || (item instanceof MissileWeapon && item.isUpgradable())) {
 
 			if (item instanceof MissileWeapon && ((MissileWeapon) item).extraThrownLeft){
 				RenderedTextBlock warn = PixelScene.renderTextBlock(Messages.get(WndUpgrade.class, "thrown_dust"), 6);
@@ -88,7 +107,7 @@ public class WndTradeItem extends WndInfoItem {
 
 			RedButton btnSell = new RedButton( Messages.get(this, "sell", item.value()) ) {
 				@Override
-				protected void onClick() {
+                public void onClick() {
 					sell( item, finalShop);
 					hide();
 				}
@@ -101,10 +120,10 @@ public class WndTradeItem extends WndInfoItem {
 
 		} else {
 
-			int priceAll= item.value();
-			RedButton btnSell1 = new RedButton( Messages.get(this, "sell_1", priceAll / item.quantity()) ) {
+			BigInteger priceAll= item.value();
+			RedButton btnSell1 = new RedButton( Messages.get(this, "sell_1", priceAll.divide(item.quantity())) ) {
 				@Override
-				protected void onClick() {
+                public void onClick() {
 					sellOne( item, finalShop );
 					hide();
 				}
@@ -114,7 +133,7 @@ public class WndTradeItem extends WndInfoItem {
 			add( btnSell1 );
 			RedButton btnSellAll = new RedButton( Messages.get(this, "sell_all", priceAll ) ) {
 				@Override
-				protected void onClick() {
+                public void onClick() {
 					sell( item, finalShop );
 					hide();
 				}
@@ -127,6 +146,16 @@ public class WndTradeItem extends WndInfoItem {
 
 		}
 
+		RedButton btnSellCurrency = new RedButton( Messages.get(CurrencyTrade.class, "sell_for"), 6 ) {
+			@Override
+			public void onClick() {
+				CurrencyTrade.chooseSell( item, finalShop, WndTradeItem.this, SELLER );
+			}
+		};
+		btnSellCurrency.setRect( 0, pos + 1, width, BTN_HEIGHT );
+		add( btnSellCurrency );
+		pos = btnSellCurrency.bottom();
+
 		resize( width, (int)pos );
 	}
 
@@ -136,27 +165,38 @@ public class WndTradeItem extends WndInfoItem {
 		super(heap);
 
 		selling = false;
-		CurrencyIndicator.showGold = true;
 
 		Item item = heap.peek();
 
 		float pos = height;
 
-		final int price = Shopkeeper.sellPrice( item );
+		final BigInteger price = Shopkeeper.sellPrice( item );
 
 		RedButton btnBuy = new RedButton( Messages.get(this, "buy", price) ) {
 			@Override
-			protected void onClick() {
+            public void onClick() {
 				hide();
 				buy( heap );
 			}
 		};
+		if (heap.peek().wereOofed)
+			btnBuy.textColor(0xf5eaa2);
 		btnBuy.setRect( 0, pos + GAP, width, BTN_HEIGHT );
 		btnBuy.icon(new ItemSprite(ItemSpriteSheet.GOLD));
-		btnBuy.enable( price <= Dungeon.gold );
+		btnBuy.enable( (price.compareTo(Dungeon.gold) <= 0) );
 		add( btnBuy );
 
 		pos = btnBuy.bottom();
+
+		RedButton btnBuyCurrency = new RedButton( Messages.get(CurrencyTrade.class, "pay_with"), 6 ) {
+			@Override
+			public void onClick() {
+				CurrencyTrade.chooseBuy( heap, WndTradeItem.this );
+			}
+		};
+		btnBuyCurrency.setRect( 0, pos + 1, width, BTN_HEIGHT );
+		add( btnBuyCurrency );
+		pos = btnBuyCurrency.bottom();
 
 		final MasterThievesArmband.Thievery thievery = Dungeon.hero.buff(MasterThievesArmband.Thievery.class);
 		if (thievery != null && !thievery.isCursed() && thievery.chargesToUse(item) > 0) {
@@ -164,11 +204,12 @@ public class WndTradeItem extends WndInfoItem {
 			final int chargesToUse = thievery.chargesToUse(item);
 			RedButton btnSteal = new RedButton(Messages.get(this, "steal", Math.min(100, (int) (chance * 100)), chargesToUse), 6) {
 				@Override
-				protected void onClick() {
+                public void onClick() {
 					if (chance >= 1){
 						thievery.steal(item);
 						Hero hero = Dungeon.hero;
 						Item item = heap.pickUp();
+						item.wereOofed = false;
 						hide();
 
 						if (!item.doPickUp(hero)) {
@@ -216,6 +257,35 @@ public class WndTradeItem extends WndInfoItem {
 
 		}
 
+        final ExaminationParchment.questionnaireEnergy questionnaireEnergy = Dungeon.hero.buff(ExaminationParchment.questionnaireEnergy.class);
+        if (questionnaireEnergy != null && !questionnaireEnergy.isCursed() && questionnaireEnergy.chargesToUse(item) > 0) {
+            final int chargesToUse = questionnaireEnergy.chargesToUse(item);
+            RedButton btnBuyquest = new RedButton(Messages.get(this, "quest_buy", chargesToUse, questionnaireEnergy.availableEnergy()), 6) {
+                @Override
+                public void onClick() {
+                    if ((BigInteger.valueOf(chargesToUse).compareTo(questionnaireEnergy.availableEnergy()) <= 0)){
+                        questionnaireEnergy.obtainItem(item);
+                        Hero hero = Dungeon.hero;
+                        Item item = heap.pickUp();
+                        item.wereOofed = false;
+                        hide();
+
+                        if (!item.doPickUp(hero)) {
+                            Dungeon.level.drop(item, heap.pos).sprite.drop();
+                        }
+                    } else {
+                        GLog.w(Messages.get(WndTradeItem.class, "no_charge_quest", chargesToUse));
+                    }
+                }
+            };
+            btnBuyquest.setRect(0, pos + 1, width, BTN_HEIGHT);
+            btnBuyquest.icon(new ItemSprite(ItemSpriteSheet.EXAM_PARCHMENT));
+            add(btnBuyquest);
+
+            pos = btnBuyquest.bottom();
+
+        }
+
 		resize(width, (int) pos);
 	}
 	
@@ -223,7 +293,6 @@ public class WndTradeItem extends WndInfoItem {
 	public void hide() {
 		
 		super.hide();
-		CurrencyIndicator.showGold = false;
 		
 		if (owner != null) {
 			owner.hide();
@@ -236,6 +305,10 @@ public class WndTradeItem extends WndInfoItem {
 	}
 
 	public static void sell( Item item, Shopkeeper shop ) {
+		sell( item, shop, null );
+	}
+
+	public static void sell( Item item, Shopkeeper shop, String currencyId ) {
 		
 		Hero hero = Dungeon.hero;
 		
@@ -245,15 +318,22 @@ public class WndTradeItem extends WndInfoItem {
 		item.detachAll( hero.belongings.backpack );
 
 		if (item instanceof MissileWeapon && item.isUpgradable()){
-			Buff.affect(hero, MissileWeapon.UpgradedSetTracker.class).levelThresholds.put(((MissileWeapon) item).setID, Integer.MAX_VALUE);
+			Buff.affect(hero, MissileWeapon.UpgradedSetTracker.class).levelThresholds.put(((MissileWeapon) item).setID, BigInteger.valueOf(Long.MAX_VALUE));
 		}
 
 		//selling items in the sell interface doesn't spend time
 		hero.spend(-hero.cooldown());
 
-		new Gold( item.value() ).doPickUp( hero );
+		CurrencyTrade.payout( item, currencyId );
 
 		if (shop != null){
+			if (item instanceof IdealBag.Plutonium) {
+				shop.flee();
+				Catalog.countUse(item.getClass());
+			}
+			if (item instanceof IdealBag.BrokenEnderiumBlade || item instanceof IdealBag.EnergyBottle){
+				Catalog.countUse(item.getClass());
+			}
 			shop.buybackItems.add(item);
 			while (shop.buybackItems.size() > Shopkeeper.MAX_BUYBACK_HISTORY){
 				shop.buybackItems.remove(0);
@@ -267,7 +347,7 @@ public class WndTradeItem extends WndInfoItem {
 
 	public static void sellOne( Item item, Shopkeeper shop ) {
 		
-		if (item.quantity() <= 1) {
+		if ((item.quantity().compareTo(BigInteger.ONE) <= 0)) {
 			sell( item, shop );
 		} else {
 			
@@ -294,10 +374,11 @@ public class WndTradeItem extends WndInfoItem {
 		Item item = heap.pickUp();
 		if (item == null) return;
 		
-		int price = Shopkeeper.sellPrice( item );
-		Dungeon.gold -= price;
+		BigInteger price = Shopkeeper.sellPrice( item );
+		Dungeon.gold = Dungeon.gold.subtract(price);
 		Catalog.countUses(Gold.class, price);
-		
+		item.wereOofed = false;
+
 		if (!item.doPickUp( Dungeon.hero )) {
 			Dungeon.level.drop( item, heap.pos ).sprite.drop();
 		}

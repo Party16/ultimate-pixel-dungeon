@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -21,6 +24,21 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.windows;
 
+
+import java.math.BigInteger;
+import com.shatteredpixel.shatteredpixeldungeon.currency.BattlePassCurrencies;
+import com.shatteredpixel.shatteredpixeldungeon.currency.Currencies;
+import com.shatteredpixel.shatteredpixeldungeon.currency.CurrencyShop;
+import com.shatteredpixel.shatteredpixeldungeon.currency.MobCurrency;
+import com.shatteredpixel.shatteredpixeldungeon.currency.RunReward;
+import com.shatteredpixel.shatteredpixeldungeon.currency.StockMarket;
+import com.shatteredpixel.shatteredpixeldungeon.currency.WalletFolders;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.typemastery.TypeMastery;
+import com.shatteredpixel.shatteredpixeldungeon.ui.ListRefresh;
+import com.shatteredpixel.shatteredpixeldungeon.utils.Big;
+import com.shatteredpixel.shatteredpixeldungeon.utils.Folders;
+import java.util.Collections;
+import java.util.Comparator;
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Badges;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
@@ -32,6 +50,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.CrystalSpire;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mimic;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Pylon;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.RatKing;
 import com.shatteredpixel.shatteredpixeldungeon.items.EnergyCrystal;
 import com.shatteredpixel.shatteredpixeldungeon.items.Gold;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
@@ -39,20 +58,21 @@ import com.shatteredpixel.shatteredpixeldungeon.items.armor.Armor;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.ClassArmor;
 import com.shatteredpixel.shatteredpixeldungeon.items.artifacts.Artifact;
 import com.shatteredpixel.shatteredpixeldungeon.items.potions.Potion;
-import com.shatteredpixel.shatteredpixeldungeon.items.potions.exotic.ExoticPotion;
 import com.shatteredpixel.shatteredpixeldungeon.items.rings.Ring;
 import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.Scroll;
+import com.shatteredpixel.shatteredpixeldungeon.items.test_tubes.Tubes;
 import com.shatteredpixel.shatteredpixeldungeon.items.trinkets.Trinket;
-import com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfRegrowth;
 import com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfWarding;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.SpiritBow;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.Weapon;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Galactic;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.MagesStaff;
 import com.shatteredpixel.shatteredpixeldungeon.journal.Bestiary;
 import com.shatteredpixel.shatteredpixeldungeon.journal.Catalog;
 import com.shatteredpixel.shatteredpixeldungeon.journal.Document;
 import com.shatteredpixel.shatteredpixeldungeon.journal.Notes;
 import com.shatteredpixel.shatteredpixeldungeon.levels.traps.Trap;
+import com.shatteredpixel.shatteredpixeldungeon.journal.Wiki;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.plants.Plant;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
@@ -61,9 +81,12 @@ import com.shatteredpixel.shatteredpixeldungeon.sprites.CharSprite;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSprite;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSpriteSheet;
 import com.shatteredpixel.shatteredpixeldungeon.tiles.TerrainFeaturesTilemap;
+import com.shatteredpixel.shatteredpixeldungeon.ui.HorizontalScrollPane;
+import com.watabou.noosa.PointerArea;
 import com.shatteredpixel.shatteredpixeldungeon.ui.BadgesGrid;
 import com.shatteredpixel.shatteredpixeldungeon.ui.BadgesList;
 import com.shatteredpixel.shatteredpixeldungeon.ui.CustomNoteButton;
+import com.shatteredpixel.shatteredpixeldungeon.ui.GlobalCustomNoteButton;
 import com.shatteredpixel.shatteredpixeldungeon.ui.Icons;
 import com.shatteredpixel.shatteredpixeldungeon.ui.QuickRecipe;
 import com.shatteredpixel.shatteredpixeldungeon.ui.RedButton;
@@ -71,6 +94,7 @@ import com.shatteredpixel.shatteredpixeldungeon.ui.RenderedTextBlock;
 import com.shatteredpixel.shatteredpixeldungeon.ui.ScrollPane;
 import com.shatteredpixel.shatteredpixeldungeon.ui.ScrollingGridPane;
 import com.shatteredpixel.shatteredpixeldungeon.ui.ScrollingListPane;
+import com.shatteredpixel.shatteredpixeldungeon.ui.WikiGridPane;
 import com.shatteredpixel.shatteredpixeldungeon.ui.Window;
 import com.watabou.input.KeyBindings;
 import com.watabou.input.KeyEvent;
@@ -78,13 +102,15 @@ import com.watabou.noosa.BitmapText;
 import com.watabou.noosa.ColorBlock;
 import com.watabou.noosa.Image;
 import com.watabou.noosa.Visual;
-import com.watabou.noosa.audio.Sample;
 import com.watabou.noosa.ui.Component;
 import com.watabou.utils.RectF;
 import com.watabou.utils.Reflection;
 
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.LinkedHashMap;
 
 public class WndJournal extends WndTabbed {
 	
@@ -101,16 +127,20 @@ public class WndJournal extends WndTabbed {
 	private NotesTab notesTab;
 	private CatalogTab catalogTab;
 	private BadgesTab badgesTab;
-	
+	private GlobalNotesTab globalNotesTab;
+	private WikiTab wikiTab;
+	private WalletTab walletTab;
+	private AchievementsTab achievementsTab;
 	public static int last_index = 0;
+    private static WndJournal INSTANCE = null;
 
-	private static WndJournal INSTANCE = null;
-	
-	public WndJournal(){
+	public WndJournal(){ this(-1); }
 
-		if (INSTANCE != null){
-			INSTANCE.hide();
-		}
+	public WndJournal( int openTab ){
+
+        if (INSTANCE != null){
+            INSTANCE.hide();
+        }
 		
 		int width = PixelScene.landscape() ? WIDTH_L : WIDTH_P;
 		int height = PixelScene.landscape() ? HEIGHT_L : HEIGHT_P;
@@ -140,7 +170,26 @@ public class WndJournal extends WndTabbed {
 		add(badgesTab);
 		badgesTab.setRect(0, 0, width, height);
 		badgesTab.updateList();
-		
+
+		globalNotesTab = new GlobalNotesTab();
+		add(globalNotesTab);
+		globalNotesTab.setRect(0, 0, width, height);
+		globalNotesTab.updateList();
+
+		wikiTab = new WikiTab();
+		add(wikiTab);
+		wikiTab.setRect(0, 0, width, height);
+		wikiTab.updateList();
+
+		walletTab = new WalletTab();
+		walletTab.closer = new Runnable() { public void run() { WndJournal.this.hide(); } };
+		add(walletTab);
+		walletTab.setRect(0, 0, width, height);
+
+		achievementsTab = new AchievementsTab();
+		add(achievementsTab);
+		achievementsTab.setRect(0, 0, width, height);
+
 		Tab[] tabs = {
 				new IconTab( Icons.JOURNAL.get() ) {
 					protected void select( boolean value ) {
@@ -201,6 +250,54 @@ public class WndJournal extends WndTabbed {
 					protected String hoverText() {
 						return Messages.get(badgesTab, "title");
 					}
+				},
+				new IconTab( Icons.NEWS.get() ) {
+					protected void select( boolean value ) {
+						super.select( value );
+						globalNotesTab.active = globalNotesTab.visible = value;
+						if (value) last_index = 5;
+					}
+
+					@Override
+					protected String hoverText() {
+						return Messages.get(globalNotesTab, "title");
+					}
+				},
+				new IconTab( Icons.MAGNIFY.get() ) {
+					protected void select( boolean value ) {
+						super.select( value );
+						wikiTab.active = wikiTab.visible = value;
+						if (value) last_index = 6;
+					}
+
+					@Override
+					protected String hoverText() {
+						return Messages.get(wikiTab, "title");
+					}
+				},
+				new IconTab( new ItemSprite(ItemSpriteSheet.INFO_PAGE, null) ) {
+					protected void select( boolean value ) {
+						super.select( value );
+						walletTab.active = walletTab.visible = value;
+						if (value) last_index = 7;
+					}
+
+					@Override
+					protected String hoverText() {
+						return Messages.get(WndWallet.class, "title_tab");
+					}
+				},
+				new IconTab( Icons.get(Icons.RANKINGS) ) {
+					protected void select( boolean value ) {
+						super.select( value );
+						achievementsTab.active = achievementsTab.visible = value;
+						if (value) last_index = 8;
+					}
+
+					@Override
+					protected String hoverText() {
+						return Messages.get(AchievementsTab.class, "title");
+					}
 				}
 		};
 
@@ -210,9 +307,18 @@ public class WndJournal extends WndTabbed {
 		
 		layoutTabs();
 		
+		if (openTab >= 0) last_index = openTab;
 		select(last_index);
 
-		INSTANCE = this;
+        INSTANCE = this;
+	}
+
+	@Override
+	public void hide() {
+		super.hide();
+		if (INSTANCE == this) {
+			INSTANCE = null;
+		}
 	}
 
 	@Override
@@ -232,6 +338,16 @@ public class WndJournal extends WndTabbed {
 		alchemyTab.layout();
 		notesTab.layout();
 		catalogTab.layout();
+		globalNotesTab.layout();
+		wikiTab.layout();
+		walletTab.layout();
+		achievementsTab.layout();
+	}
+
+	public static void refreshGlobalNotes(){
+		if (INSTANCE != null && INSTANCE.globalNotesTab != null){
+			INSTANCE.globalNotesTab.updateList();
+		}
 	}
 	
 	public static class GuideTab extends Component {
@@ -263,7 +379,6 @@ public class WndJournal extends WndTabbed {
 					@Override
 					public boolean onClick(float x, float y) {
 						if (inside( x, y ) && found) {
-							Sample.INSTANCE.play( Assets.Sounds.CLICK );
 							ShatteredPixelDungeon.scene().addToFront( new WndStory( Document.ADVENTURERS_GUIDE.pageSprite(page),
 									Document.ADVENTURERS_GUIDE.pageTitle(page),
 									Document.ADVENTURERS_GUIDE.pageBody(page) ));
@@ -289,7 +404,10 @@ public class WndJournal extends WndTabbed {
 	public static class AlchemyTab extends Component {
 		
 		private RedButton[] pageButtons;
-		private static final int NUM_BUTTONS = 9;
+		private HorizontalScrollPane pageStrip;
+		private boolean stripPositioned = false;
+		private static final int NUM_BUTTONS = 10;
+		private static final int MIN_BUTTON_WIDTH = 21;
 		
 		private static final int[] sprites = {
 				ItemSpriteSheet.SEED_HOLDER,
@@ -300,7 +418,8 @@ public class WndJournal extends WndTabbed {
 				ItemSpriteSheet.BOMB_HOLDER,
 				ItemSpriteSheet.MISSILE_HOLDER,
 				ItemSpriteSheet.ELIXIR_HOLDER,
-				ItemSpriteSheet.SPELL_HOLDER
+				ItemSpriteSheet.SPELL_HOLDER,
+                ItemSpriteSheet.WEAPON_HOLDER
 		};
 		
 		public static int currentPageIdx   = 0;
@@ -313,12 +432,20 @@ public class WndJournal extends WndTabbed {
 		
 		@Override
 		protected void createChildren() {
+			pageStrip = new HorizontalScrollPane(new Component());
+			add(pageStrip);
+
 			pageButtons = new RedButton[NUM_BUTTONS];
 			for (int i = 0; i < NUM_BUTTONS; i++){
 				final int idx = i;
 				pageButtons[i] = new RedButton( "" ){
+					{
+						hotArea.blockLevel = PointerArea.NEVER_BLOCK;
+					}
+
 					@Override
-					protected void onClick() {
+                    public void onClick() {
+						if (pageStrip.dragged()) return;
 						currentPageIdx = idx;
 						updateList();
 					}
@@ -329,7 +456,7 @@ public class WndJournal extends WndTabbed {
 					pageButtons[i].icon(new ItemSprite(ItemSpriteSheet.SOMETHING, null));
 					pageButtons[i].enable(false);
 				}
-				add( pageButtons[i] );
+				pageStrip.content().add( pageButtons[i] );
 			}
 			
 			title = new IconTitle();
@@ -346,31 +473,21 @@ public class WndJournal extends WndTabbed {
 		protected void layout() {
 			super.layout();
 			
-			if (width() >= 180){
-				float buttonWidth = width()/pageButtons.length;
-				for (int i = 0; i < NUM_BUTTONS; i++) {
-					pageButtons[i].setRect(x + i*buttonWidth, y, buttonWidth, ITEM_HEIGHT);
-					PixelScene.align(pageButtons[i]);
-				}
-			} else {
-				//for first row
-				float buttonWidth = width()/5;
-				float y = 0;
-				float x = 0;
-				for (int i = 0; i < NUM_BUTTONS; i++) {
-					pageButtons[i].setRect(this.x + x, this.y + y, buttonWidth, ITEM_HEIGHT);
-					PixelScene.align(pageButtons[i]);
-					x += buttonWidth;
-					if (i == 4){
-						y += ITEM_HEIGHT;
-						x = 0;
-						buttonWidth = width()/4;
-					}
-				}
+			float buttonWidth = Math.max(MIN_BUTTON_WIDTH, (float)Math.floor(width()/NUM_BUTTONS));
+			for (int i = 0; i < NUM_BUTTONS; i++) {
+				pageButtons[i].setRect(i*buttonWidth, 0, buttonWidth, ITEM_HEIGHT);
+			}
+			pageStrip.content().setSize(buttonWidth*NUM_BUTTONS, ITEM_HEIGHT);
+			pageStrip.setRect(x, y, width(), ITEM_HEIGHT);
+
+			if (!stripPositioned){
+				stripPositioned = true;
+				int sel = Math.max(0, currentPageIdx);
+				pageStrip.scrollTo(sel*buttonWidth - (width() - buttonWidth)/2f, 0);
 			}
 			
-			list.setRect(x, pageButtons[NUM_BUTTONS-1].bottom() + 1, width,
-					height - pageButtons[NUM_BUTTONS-1].bottom() + y - 1);
+			list.setRect(x, pageStrip.bottom() + 1, width,
+					height - pageStrip.height() - 1);
 			
 			updateList();
 		}
@@ -472,42 +589,40 @@ public class WndJournal extends WndTabbed {
 			list.scrollTo(0, 0);
 		}
 	}
-	
+
 	private static class NotesTab extends Component {
-		
+
 		private ScrollingGridPane grid;
 		private CustomNoteButton custom;
-		
+
 		@Override
 		protected void createChildren() {
 			grid = new ScrollingGridPane();
 			add(grid);
 		}
-		
+
 		@Override
 		protected void layout() {
 			super.layout();
 			grid.setRect( x, y, width, height);
 		}
-		
+
 		private void updateList(){
 
 			grid.addHeader("_" + Messages.get(this, "title") + "_", 9, true);
-
 			grid.addHeader(Messages.get(this, "desc"), 6, true);
 
 			ArrayList<Notes.CustomRecord> customRecs = Notes.getRecords(Notes.CustomRecord.class);
 
 			if (!customRecs.isEmpty()){
-				grid.addHeader("_" + Messages.get(this, "custom_notes") + "_ (" + customRecs.size() + "/" + Notes.customRecordLimit() + ")");
+				grid.addHeader("_" + Messages.get(this, "custom_notes") + "_ (" + customRecs.size() + ")");
 
 				for (Notes.CustomRecord rec : customRecs){
 					ScrollingGridPane.GridItem gridItem = new ScrollingGridPane.GridItem(rec.icon()){
 						@Override
 						public boolean onClick(float x, float y) {
 							if (inside(x, y)) {
-								Sample.INSTANCE.play( Assets.Sounds.CLICK, 0.7f, 0.7f, 1.2f );
-								GameScene.show(new CustomNoteButton.CustomNoteWindow(rec, WndJournal.INSTANCE));
+								GameScene.show(new CustomNoteButton.CustomNoteWindow(rec));
 								return true;
 							} else {
 								return false;
@@ -565,9 +680,477 @@ public class WndJournal extends WndTabbed {
 			grid.setRect(x, y, width, height);
 
 		}
-		
+
 	}
-	
+
+	public static class WikiTab extends Component {
+
+		private WikiGridPane grid;
+		private static String query = "";
+		private static boolean editMode = false;
+		private static String lastCategory = "";
+		private static String folder = "";
+		private static boolean moveMode = false;
+
+		@Override
+		protected void createChildren() {
+			grid = new WikiGridPane();
+			add( grid );
+		}
+
+		@Override
+		protected void layout() {
+			super.layout();
+			grid.setRect( x, y, width, height);
+		}
+
+		private void show(Window window) {
+			if (ShatteredPixelDungeon.scene() instanceof GameScene) {
+				GameScene.show(window);
+			} else {
+				ShatteredPixelDungeon.scene().addToFront(window);
+			}
+		}
+
+		private ScrollingGridPane.GridItem tool(Image icon, final Runnable action) {
+			return new ScrollingGridPane.GridItem(icon) {
+				@Override
+				public boolean onClick(float x, float y) {
+					if (inside( x, y )) {
+						action.run();
+						return true;
+					}
+					return false;
+				}
+			};
+		}
+
+		public void updateList(){
+			grid.clear();
+
+			int total = Wiki.articles().size();
+			grid.addHeader("_" + Messages.get(this, "title") + "_ (" + total + ")", 9, true);
+
+			String tools = "_" + Messages.get(this, "tools") + "_";
+			if (!query.isEmpty()) tools += " - " + Messages.get(this, "search_active", query);
+			if (editMode) tools += " - " + Messages.get(this, "edit_on");
+			grid.addHeader(tools);
+
+			ScrollingGridPane.GridItem searchItem = tool(Icons.MAGNIFY.get(), new Runnable() {
+				@Override
+				public void run() {
+					askSearch();
+				}
+			});
+			if (!query.isEmpty()) searchItem.hardLightBG(0.6f, 2f, 0.6f);
+			grid.addItem(searchItem);
+
+			grid.addItem(tool(Icons.PLUS.get(), new Runnable() {
+				@Override
+				public void run() {
+					askNew();
+				}
+			}));
+
+			ScrollingGridPane.GridItem editItem = tool(Icons.COPY.get(), new Runnable() {
+				@Override
+				public void run() {
+					editMode = !editMode;
+					updateList();
+				}
+			});
+			if (editMode) editItem.hardLightBG(2f, 1.6f, 0.4f);
+			grid.addItem(editItem);
+
+			grid.addItem(tool(Icons.PREFS.get(), new Runnable() {
+				@Override
+				public void run() {
+					WndFolderMenu.show(Wiki.HOST, folder, new WndFolderMenu.Callback() {
+						@Override
+						public void onDone(String newCurrent) {
+							folder = newCurrent;
+							updateList();
+						}
+					});
+				}
+			}));
+
+			if (!folder.isEmpty()) {
+				grid.addItem(tool(Icons.LEFTARROW.get(), new Runnable() {
+					@Override
+					public void run() {
+						folder = Folders.parent(folder);
+						updateList();
+					}
+				}));
+			}
+
+			ScrollingGridPane.GridItem moveItem = tool(Icons.PASTE.get(), new Runnable() {
+				@Override
+				public void run() {
+					moveMode = !moveMode;
+					updateList();
+				}
+			});
+			if (moveMode) moveItem.hardLightBG(0.6f, 1.6f, 2f);
+			grid.addItem(moveItem);
+
+			if (!query.isEmpty()) {
+				LinkedHashMap<String, ArrayList<Wiki.Article>> groups = Wiki.grouped(query);
+				if (groups.isEmpty()) {
+					grid.addHeader(Messages.get(this, "empty"));
+				}
+				for (Map.Entry<String, ArrayList<Wiki.Article>> group : groups.entrySet()) {
+					grid.addHeader("_" + Messages.titleCase(group.getKey()) + "_ (" + group.getValue().size() + "):");
+					addArticles(group.getValue());
+				}
+			} else {
+				ArrayList<String> all = Wiki.allFolders();
+				if (!folder.isEmpty() && !Folders.exists(all, folder)) folder = "";
+				grid.addHeader("_" + Folders.label(folder) + "_ (" + Wiki.countIn(folder, true) + "):" + (moveMode ? " " + Messages.get(this, "move_on") : ""));
+
+				if (folder.isEmpty()) {
+					ArrayList<Wiki.Article> pinned = new ArrayList<>();
+					for (Wiki.Article a : Wiki.articles()) if (Wiki.isPinned(a)) pinned.add(a);
+					if (!pinned.isEmpty()) {
+						grid.addHeader("_" + Wiki.pinnedLabel() + "_ (" + pinned.size() + "):");
+						addArticles(pinned);
+					}
+				}
+
+				for (final String f : Folders.children(all, folder)) {
+					grid.addFolder("[+] " + Messages.titleCase(Folders.leaf(f)) + " (" + Wiki.countIn(f, true) + ")", new Runnable() {
+						@Override
+						public void run() {
+							if (moveMode) {
+								moveFolderPick(f);
+							} else {
+								folder = f;
+								updateList();
+							}
+						}
+					});
+				}
+
+				ArrayList<Wiki.Article> here = Wiki.articlesIn(folder);
+				if (!here.isEmpty()) {
+					grid.addHeader("_" + Messages.get(this, "articles_here") + "_ (" + here.size() + "):");
+					addArticles(here);
+				} else if (Folders.children(all, folder).isEmpty()) {
+					grid.addHeader(Messages.get(this, "empty"));
+				}
+			}
+
+			grid.setRect(x, y, width, height);
+		}
+
+		private void addArticles(ArrayList<Wiki.Article> list) {
+			int number = 1;
+			for (final Wiki.Article article : list) {
+				final Wiki.Article art = article;
+				final boolean read = Wiki.isRead(article);
+				ScrollingGridPane.GridItem item = new ScrollingGridPane.GridItem(new ItemSprite(art.icon)) {
+					@Override
+					public boolean onClick(float x, float y) {
+						if (inside( x, y )) {
+							if (moveMode && art.custom) {
+								moveArticlePick(art);
+							} else if (editMode && art.custom) {
+								askEdit(art);
+							} else {
+								show(new WndWikiArticle(art, new Runnable() {
+									@Override
+									public void run() {
+										WikiTab.this.updateList();
+									}
+								}));
+								Wiki.markRead(art);
+								hardLightBG(1, 1, 1);
+							}
+							return true;
+						}
+						return false;
+					}
+				};
+
+				BitmapText num = new BitmapText(Integer.toString(number++), PixelScene.pixelFont);
+				num.measure();
+				item.addSecondIcon(num);
+
+				if (editMode && art.custom) {
+					item.hardLightBG(2f, 1.6f, 0.4f);
+				} else if (!read) {
+					item.hardLightBG(1f, 1f, 2f);
+				}
+				grid.addItem(item);
+			}
+		}
+
+		private void moveFolderPick(final String f) {
+			show(new WndFolderPick(Messages.get(this, "move_folder"), Wiki.allFolders(), Folders.parent(f), f, new WndFolderPick.Callback() {
+				@Override
+				public void onPick(String path) {
+					WndFolderMenu.moveFolder(Wiki.HOST, f, path, new WndFolderMenu.Callback() {
+						@Override
+						public void onDone(String newCurrent) {
+							updateList();
+						}
+					});
+				}
+			}));
+		}
+
+		private void moveArticlePick(final Wiki.Article art) {
+			show(new WndFolderPick(Messages.get(this, "move_article"), Wiki.allFolders(), art.category, null, new WndFolderPick.Callback() {
+				@Override
+				public void onPick(String path) {
+					Wiki.update(art, null, path, null, null);
+					updateList();
+				}
+			}));
+		}
+
+		private void askSearch() {
+			show(new WndTextInput(
+					Messages.get(this, "search_title"),
+					Messages.get(this, "search_body"),
+					query,
+					120,
+					false,
+					Messages.get(this, "search_confirm"),
+					Messages.get(this, "search_clear")) {
+				@Override
+				public void onSelect(boolean positive, String text) {
+					query = positive && text != null ? text.trim() : "";
+					updateList();
+				}
+			});
+		}
+
+		private void askNew() {
+			if (!folder.isEmpty()) lastCategory = folder;
+			show(new WndTextInput(
+					Messages.get(this, "new_title"),
+					Messages.get(this, "new_title_body"),
+					"",
+					120,
+					false,
+					Messages.get(this, "next"),
+					Messages.get(this, "cancel")) {
+				@Override
+				public void onSelect(boolean positive, String text) {
+					final String title = text == null ? "" : text.trim();
+					if (!positive || title.isEmpty()) return;
+					WndWikiPicker.pickCategory(title, lastCategory, new WndWikiPicker.Callback() {
+						@Override
+						public void onPick(int index, String label) {
+							final String category = label == null || label.trim().isEmpty() ? Wiki.defaultCategory() : label.trim();
+							lastCategory = category;
+							show(new WndWikiIcon(new WndWikiIcon.Callback() {
+								@Override
+								public void onPick(final int sprite) {
+									show(new WndTextInput(
+											title,
+											Messages.get(WikiTab.this, "new_body_body"),
+											"",
+											4000,
+											true,
+											Messages.get(WikiTab.this, "save"),
+											Messages.get(WikiTab.this, "cancel")) {
+										@Override
+										public void onSelect(boolean positive, String text) {
+											if (!positive) return;
+											Wiki.add(title, category, sprite, text == null ? "" : text);
+											updateList();
+										}
+									});
+								}
+							}));
+						}
+					});
+				}
+			});
+		}
+
+		private void askEdit(final Wiki.Article article) {
+			show(new WndOptions(
+					new ItemSprite(article.icon),
+					article.title,
+					Messages.get(this, "edit_prompt"),
+					Messages.get(this, "edit_title"),
+					Messages.get(this, "edit_category"),
+					Messages.get(this, "edit_icon"),
+					Messages.get(this, "edit_body"),
+					Messages.get(this, "delete"),
+					Messages.get(this, "cancel")) {
+				@Override
+				protected void onSelect(int index) {
+					if (index == 0) {
+						show(new WndTextInput(
+								Messages.get(WikiTab.this, "edit_title"),
+								"",
+								article.title,
+								120,
+								false,
+								Messages.get(WikiTab.this, "save"),
+								Messages.get(WikiTab.this, "cancel")) {
+							@Override
+							public void onSelect(boolean positive, String text) {
+								if (!positive || text == null || text.trim().isEmpty()) return;
+								Wiki.update(article, text.trim(), null, null, null);
+								updateList();
+							}
+						});
+					} else if (index == 1) {
+						WndWikiPicker.pickCategory(article.title, article.category, new WndWikiPicker.Callback() {
+							@Override
+							public void onPick(int i, String label) {
+								Wiki.update(article, null, label == null ? "" : label, null, null);
+								updateList();
+							}
+						});
+					} else if (index == 2) {
+						show(new WndWikiIcon(new WndWikiIcon.Callback() {
+							@Override
+							public void onPick(int sprite) {
+								Wiki.update(article, null, null, sprite, null);
+								updateList();
+							}
+						}));
+					} else if (index == 3) {
+						show(new WndTextInput(
+								article.title,
+								Messages.get(WikiTab.this, "new_body_body"),
+								article.body,
+								4000,
+								true,
+								Messages.get(WikiTab.this, "save"),
+								Messages.get(WikiTab.this, "cancel")) {
+							@Override
+							public void onSelect(boolean positive, String text) {
+								if (!positive) return;
+								Wiki.update(article, null, null, null, text == null ? "" : text);
+								updateList();
+							}
+						});
+					} else if (index == 4) {
+						show(new WndOptions(
+								new ItemSprite(article.icon),
+								article.title,
+								Messages.get(WikiTab.this, "delete_confirm"),
+								Messages.get(WikiTab.this, "delete"),
+								Messages.get(WikiTab.this, "cancel")) {
+							@Override
+							protected void onSelect(int index) {
+								if (index == 0) {
+									Wiki.remove(article);
+									updateList();
+								}
+							}
+						});
+					}
+				}
+			});
+		}
+	}
+
+	public static class GlobalNotesTab extends Component {
+
+		private ScrollingGridPane grid;
+		private GlobalCustomNoteButton custom;
+
+		@Override
+		protected void createChildren() {
+			grid = new ScrollingGridPane();
+			add(grid);
+		}
+
+		@Override
+		protected void layout() {
+			super.layout();
+			grid.setRect( x, y, width, height);
+		}
+
+		public void updateList(){
+			grid.clear();
+
+			grid.addHeader("_" + Messages.get(this, "title") + "_", 9, true);
+			grid.addHeader(Messages.get(this, "desc"), 6, true);
+
+			ArrayList<Notes.CustomRecord> customRecs = Notes.globalCustomRecords();
+
+			if (!customRecs.isEmpty()){
+				grid.addHeader("_" + Messages.get(this, "custom_notes") + "_ (" + customRecs.size() + ")");
+
+				for (final Notes.CustomRecord rec : customRecs){
+					ScrollingGridPane.GridItem gridItem = new ScrollingGridPane.GridItem(rec.icon()){
+						@Override
+						public boolean onClick(float x, float y) {
+							if (inside(x, y)) {
+								if (ShatteredPixelDungeon.scene() instanceof GameScene){
+									GameScene.show(new GlobalCustomNoteButton.GlobalCustomNoteWindow(rec));
+								} else {
+									ShatteredPixelDungeon.scene().addToFront(new GlobalCustomNoteButton.GlobalCustomNoteWindow(rec));
+								}
+								return true;
+							} else {
+								return false;
+							}
+						}
+					};
+
+					Visual secondIcon = rec.secondIcon();
+					if (secondIcon != null){
+						gridItem.addSecondIcon( secondIcon );
+					}
+
+					grid.addItem(gridItem);
+				}
+			}
+
+			ArrayList<Notes.Landmark> found = Notes.globalLandmarksFound();
+
+			if (!found.isEmpty()) {
+				grid.addHeader("_" + Messages.get(this, "landmarks") + "_");
+
+				for (Notes.Landmark landmark : found){
+					final Notes.LandmarkRecord sample = new Notes.LandmarkRecord(landmark, 0);
+					final int count = Notes.globalCount(landmark);
+
+					ScrollingGridPane.GridItem gridItem = new ScrollingGridPane.GridItem(sample.icon()){
+						@Override
+						public boolean onClick(float x, float y) {
+							if (inside(x, y)) {
+								GameScene.show(new WndJournalItem(sample.icon(),
+										Messages.titleCase(sample.title()),
+										sample.desc() + "\n\n" + Messages.get(GlobalNotesTab.class, "count", count)));
+								return true;
+							} else {
+								return false;
+							}
+						}
+					};
+
+					BitmapText text = new BitmapText(Integer.toString(count), PixelScene.pixelFont);
+					text.measure();
+					gridItem.addSecondIcon(text);
+
+					grid.addItem(gridItem);
+				}
+			}
+
+			if (found.isEmpty() && customRecs.isEmpty()){
+				grid.addHeader(Messages.get(this, "empty"));
+			}
+
+			custom = new GlobalCustomNoteButton();
+			grid.content().add(custom);
+			custom.setPos(width-custom.width()-1, 0);
+
+			grid.setRect(x, y, width, height);
+		}
+	}
+
 	public static class CatalogTab extends Component{
 		
 		private RedButton[] itemButtons;
@@ -583,7 +1166,6 @@ public class WndJournal extends WndTabbed {
 		private static final int LORE_IDX = 3;
 
 		private ScrollingGridPane grid;
-		
 		@Override
 		protected void createChildren() {
 			itemButtons = new RedButton[NUM_BUTTONS];
@@ -591,7 +1173,7 @@ public class WndJournal extends WndTabbed {
 				final int idx = i;
 				itemButtons[i] = new RedButton( "" ){
 					@Override
-					protected void onClick() {
+                    public void onClick() {
 						currentItemIdx = idx;
 						updateList();
 					}
@@ -644,7 +1226,7 @@ public class WndJournal extends WndTabbed {
 					itemButtons[i].icon().resetColor();
 				}
 			}
-			
+
 			grid.scrollTo( 0, 0 );
 
 			if (currentItemIdx == EQUIP_IDX) {
@@ -688,7 +1270,6 @@ public class WndJournal extends WndTabbed {
 					grid.addHeader("_" + Messages.titleCase(bestiary.title()) + "_ (" + bestiary.totalSeen() + "/" + bestiary.totalEntities() + "):");
 					addGridEntities(grid, bestiary.entities());
 				}
-
 			} else {
 				int totalItems = 0;
 				int totalSeen = 0;
@@ -742,7 +1323,7 @@ public class WndJournal extends WndTabbed {
 
 			grid.scrollTo(0, scrollPositions[currentItemIdx]);
 		}
-		
+
 	}
 
 	//also includes item-like things such as enchantments, glyphs, curses.
@@ -766,28 +1347,26 @@ public class WndJournal extends WndTabbed {
 						((Potion) item).anonymize();
 					} else if (item instanceof Scroll) {
 						((Scroll) item).anonymize();
-					}
+					} else if (item instanceof Tubes) {
+                        ((Tubes) item).anonymize();
+                    }
 				}
 
 				sprite = new ItemSprite(item.image, seen ? item.glowing() : null);
 				if (!seen)  {
-					if (item instanceof ExoticPotion){
-						sprite.frame(ItemSpriteSheet.POTION_CRIMSON);
-					}
 					sprite.lightness(0);
 					title = "???";
 					desc = Messages.get(CatalogTab.class, "not_seen_item");
-					desc += "\n\n" + Messages.get(item, "discover_hint");
 				} else {
-					title = Messages.titleCase( item.name() );
+					title = Messages.titleCase(item.trueName());
 					//some items don't include direct stats, generally when they're not applicable
-					if (item instanceof ClassArmor || item instanceof SpiritBow){
+					if (item instanceof SpiritBow || item instanceof Armor){
 						desc += item.desc();
 					} else {
 						desc += item.info();
 					}
 
-					if (Catalog.useCount(itemClass) > 1) {
+					if ((Catalog.useCount(itemClass).compareTo(BigInteger.ONE) > 0)) {
 						if (item.isUpgradable() || item instanceof Artifact) {
 							desc += "\n\n" + Messages.get(CatalogTab.class, "upgrade_count", Catalog.useCount(itemClass));
 						} else if (item instanceof Trinket) {
@@ -809,8 +1388,8 @@ public class WndJournal extends WndTabbed {
 					}
 
 					if (item.icon != -1) {
-						secondIcon = new Image(ItemSpriteSheet.Icons.getTex(item.icon));
-						secondIcon.frame(ItemSpriteSheet.Icons.getFrame(item.icon));
+						secondIcon = new Image(Assets.Sprites.ITEM_ICONS);
+						secondIcon.frame(ItemSpriteSheet.Icons.film.get(item.icon));
 					}
 				}
 
@@ -819,15 +1398,20 @@ public class WndJournal extends WndTabbed {
 				Weapon.Enchantment ench = (Weapon.Enchantment) Reflection.newInstance(itemClass);
 
 				if (seen){
-					sprite = new ItemSprite(ItemSpriteSheet.WORN_SHORTSWORD, ench.glowing());
-					title = Messages.titleCase(ench.name());
-					desc = ench.desc();
+					if (ench instanceof Galactic) {
+						sprite = new ItemSprite(ItemSpriteSheet.WORN_SHORTSWORD, ench.glowing());
+						title = Messages.titleCase(((Galactic) ench).trueName( "enchantment" ));
+						desc = ench.desc();
+					} else {
+						sprite = new ItemSprite(ItemSpriteSheet.WORN_SHORTSWORD, ench.glowing());
+						title = Messages.titleCase(ench.name());
+						desc = ench.desc();
+					}
 				} else {
 					sprite = new ItemSprite(ItemSpriteSheet.WORN_SHORTSWORD);
 					sprite.lightness(0f);
 					title = "???";
 					desc = Messages.get(CatalogTab.class, "not_seen_enchantment");
-					desc += "\n\n" + Messages.get(ench, "discover_hint");
 				}
 
 			} else if (Armor.Glyph.class.isAssignableFrom(itemClass)){
@@ -843,7 +1427,6 @@ public class WndJournal extends WndTabbed {
 					sprite.lightness(0f);
 					title = "???";
 					desc = Messages.get(CatalogTab.class, "not_seen_glyph");
-					desc += "\n\n" + Messages.get(glyph, "discover_hint");
 				}
 
 			}
@@ -854,13 +1437,12 @@ public class WndJournal extends WndTabbed {
 				@Override
 				public boolean onClick(float x, float y) {
 					if (inside(x, y)) {
-						Sample.INSTANCE.play( Assets.Sounds.CLICK, 0.7f, 0.7f, 1.2f );
 						Image sprite = new ItemSprite();
 						sprite.copy(icon);
 						if (ShatteredPixelDungeon.scene() instanceof GameScene){
-							GameScene.show(new WndJournalItem(sprite, finalTitle, finalDesc));
+							GameScene.show(new WndJournalItem(sprite, finalTitle, finalDesc, itemClass));
 						} else {
-							ShatteredPixelDungeon.scene().addToFront(new WndJournalItem(sprite, finalTitle, finalDesc));
+							ShatteredPixelDungeon.scene().addToFront(new WndJournalItem(sprite, finalTitle, finalDesc, itemClass));
 						}
 						return true;
 					} else {
@@ -896,12 +1478,12 @@ public class WndJournal extends WndTabbed {
 				}
 				if (mob instanceof WandOfWarding.Ward){
 					if (mob instanceof WandOfWarding.Ward.WardSentry){
-						((WandOfWarding.Ward) mob).upgrade(3);
-						((WandOfWarding.Ward) mob).upgrade(3);
-						((WandOfWarding.Ward) mob).upgrade(3);
-						((WandOfWarding.Ward) mob).upgrade(3);
+						((WandOfWarding.Ward) mob).upgrade(BigInteger.valueOf(3));
+						((WandOfWarding.Ward) mob).upgrade(BigInteger.valueOf(3));
+						((WandOfWarding.Ward) mob).upgrade(BigInteger.valueOf(3));
+						((WandOfWarding.Ward) mob).upgrade(BigInteger.valueOf(3));
 					} else {
-						((WandOfWarding.Ward) mob).upgrade(0);
+						((WandOfWarding.Ward) mob).upgrade(BigInteger.ZERO);
 					}
 				}
 
@@ -912,20 +1494,17 @@ public class WndJournal extends WndTabbed {
 				if (seen) {
 					title = Messages.titleCase(mob.name());
 					desc = mob.description();
-					if (Bestiary.encounterCount(entityCls) > 1){
-						desc += "\n\n" + Messages.get(CatalogTab.class, "enemy_count", Bestiary.encounterCount(entityCls));
+					if ((Bestiary.encounterCount(entityCls).compareTo(BigInteger.ONE) > 0)){
+						if (entityCls == RatKing.class){
+							desc += "\n\n" + Messages.get(CatalogTab.class, "barter_count", Bestiary.encounterCount(entityCls));
+						} else {
+							desc += "\n\n" + Messages.get(CatalogTab.class, "enemy_count", Bestiary.encounterCount(entityCls));
+						}
 					}
 				} else {
 					icon.lightness(0f);
 					title = "???";
-					if (mob instanceof WandOfRegrowth.Lotus){
-						desc = Messages.get(CatalogTab.class, "not_seen_plant");
-					} else if (mob.alignment == Char.Alignment.ENEMY){
-						desc = Messages.get(CatalogTab.class, "not_seen_enemy");
-					} else {
-						desc = Messages.get(CatalogTab.class, "not_seen_ally");
-					}
-					desc += "\n\n" + Messages.get(mob, "discover_hint");
+					desc = mob.alignment == Char.Alignment.ENEMY ? Messages.get(CatalogTab.class, "not_seen_enemy") : Messages.get(CatalogTab.class, "not_seen_ally");
 				}
 
 				//we have to clip the bounds of the sprite if it's too large
@@ -952,14 +1531,13 @@ public class WndJournal extends WndTabbed {
 				if (seen) {
 					title = Messages.titleCase(trap.name());
 					desc = trap.desc();
-					if (Bestiary.encounterCount(entityCls) > 1){
+					if ((Bestiary.encounterCount(entityCls).compareTo(BigInteger.ONE) > 0)){
 						desc += "\n\n" + Messages.get(CatalogTab.class, "trap_count", Bestiary.encounterCount(entityCls));
 					}
 				} else {
 					icon.lightness(0f);
-					title = "???";
+title = "???";
 					desc = Messages.get(CatalogTab.class, "not_seen_trap");
-					desc += "\n\n" + Messages.get(trap, "discover_hint");
 				}
 
 			} else if (Plant.class.isAssignableFrom(entityCls)){
@@ -970,14 +1548,13 @@ public class WndJournal extends WndTabbed {
 				if (seen) {
 					title = Messages.titleCase(plant.name());
 					desc = plant.desc();
-					if (Bestiary.encounterCount(entityCls) > 1){
+					if ((Bestiary.encounterCount(entityCls).compareTo(BigInteger.ONE) > 0)){
 						desc += "\n\n" + Messages.get(CatalogTab.class, "plant_count", Bestiary.encounterCount(entityCls));
 					}
 				} else {
 					icon.lightness(0f);
 					title = "???";
 					desc = Messages.get(CatalogTab.class, "not_seen_plant");
-					desc += "\n\n" + Messages.get(plant, "discover_hint");
 				}
 
 			}
@@ -989,7 +1566,6 @@ public class WndJournal extends WndTabbed {
 				@Override
 				public boolean onClick(float x, float y) {
 					if (inside(x, y)) {
-						Sample.INSTANCE.play( Assets.Sounds.CLICK, 0.7f, 0.7f, 1.2f );
 						Image image;
 						if (seen && finalMob != null){
 							image = finalMob.sprite();
@@ -1032,7 +1608,6 @@ public class WndJournal extends WndTabbed {
 				@Override
 				public boolean onClick(float x, float y) {
 					if (inside(x, y)) {
-						Sample.INSTANCE.play( Assets.Sounds.CLICK, 0.7f, 0.7f, 1.2f );
 						Image sprite = new Image(icon);
 						if (seen) {
 							if (ShatteredPixelDungeon.scene() instanceof GameScene){
@@ -1045,11 +1620,9 @@ public class WndJournal extends WndTabbed {
 							hardLightBG(1, 1, 1);
 						} else {
 							if (ShatteredPixelDungeon.scene() instanceof GameScene){
-								GameScene.show(new WndJournalItem(sprite, "???",
-										Messages.get(CatalogTab.class, "not_seen_lore") + "\n\n" + doc.discoverHint()));
+								GameScene.show(new WndJournalItem(sprite, "???", Messages.get(CatalogTab.class, "not_seen_lore")));
 							} else {
-								ShatteredPixelDungeon.scene().addToFront(new WndJournalItem(sprite, "???",
-										Messages.get(CatalogTab.class, "not_seen_lore") + "\n\n" + doc.discoverHint()));
+								ShatteredPixelDungeon.scene().addToFront(new WndJournalItem(sprite, "???", Messages.get(CatalogTab.class, "not_seen_lore")));
 							}
 
 						}
@@ -1065,10 +1638,10 @@ public class WndJournal extends WndTabbed {
 				text.measure();
 				gridItem.addSecondIcon( text );
 				if (!read) {
-					gridItem.hardLightBG(0.6f, 1f, 2f);
+					gridItem.hardLightBG(1f, 1f, 2f);
 				}
 			} else {
-				gridItem.hardLightBG(2.2f, 1f, 2.2f);
+				gridItem.hardLightBG(2f, 1f, 2f);
 			}
 			grid.addItem(gridItem);
 		}
@@ -1092,7 +1665,7 @@ public class WndJournal extends WndTabbed {
 			if (Dungeon.hero != null) {
 				btnLocal = new RedButton(Messages.get(this, "this_run")) {
 					@Override
-					protected void onClick() {
+                    public void onClick() {
 						super.onClick();
 						global = false;
 						updateList();
@@ -1103,7 +1676,7 @@ public class WndJournal extends WndTabbed {
 
 				btnGlobal = new RedButton(Messages.get(this, "overall")) {
 					@Override
-					protected void onClick() {
+                    public void onClick() {
 						super.onClick();
 						global = true;
 						updateList();
@@ -1159,4 +1732,413 @@ public class WndJournal extends WndTabbed {
 
 	}
 	
+
+	public static class WalletTab extends Component {
+
+		private enum Filter { ALL, NONZERO, RUN, PERM, PASS, MOB, MASTERY }
+
+		private enum Sort { NAME, AMOUNT, TYPE }
+
+		private static final int ROW = 20;
+		private static final int GAP = 2;
+		private static final int BTN = 14;
+
+		private static Filter filter = Filter.ALL;
+		private static Sort sort = Sort.NAME;
+		private static String query = "";
+		private static String cur = "";
+		private static boolean moveMode = false;
+
+		public Runnable closer;
+
+		private RedButton filterBtn;
+		private RedButton sortBtn;
+		private RedButton upBtn;
+		private RedButton folderBtn;
+		private RedButton moveBtn;
+		private RedButton searchBtn;
+		private RedButton moreBtn;
+		private RenderedTextBlock info;
+		private ScrollPane pane;
+		private Component content;
+		private float listH = 40;
+
+		private final ArrayList<String> rowSubs = new ArrayList<>();
+		private final ArrayList<String> rowIds = new ArrayList<>();
+
+		@Override
+		protected void createChildren() {
+			super.createChildren();
+			filterBtn = new RedButton( "", 6 ) {
+				@Override
+				public void onClick() {
+					filter = Filter.values()[( filter.ordinal() + 1 ) % Filter.values().length];
+					refresh();
+				}
+			};
+			add( filterBtn );
+			sortBtn = new RedButton( "", 6 ) {
+				@Override
+				public void onClick() {
+					sort = Sort.values()[( sort.ordinal() + 1 ) % Sort.values().length];
+					refresh();
+				}
+			};
+			add( sortBtn );
+			upBtn = new RedButton( Messages.get( WndWallet.class, "up" ), 6 ) {
+				@Override
+				public void onClick() {
+					cur = Folders.parent( cur );
+					refresh();
+				}
+			};
+			add( upBtn );
+			folderBtn = new RedButton( Messages.get( WndWallet.class, "folders" ), 6 ) {
+				@Override
+				public void onClick() {
+					WndFolderMenu.show( WalletFolders.INSTANCE, cur, new WndFolderMenu.Callback() {
+						@Override
+						public void onDone( String newCurrent ) {
+							cur = newCurrent;
+							refresh();
+						}
+					} );
+				}
+			};
+			add( folderBtn );
+			moveBtn = new RedButton( "", 6 ) {
+				@Override
+				public void onClick() {
+					moveMode = !moveMode;
+					refresh();
+				}
+			};
+			add( moveBtn );
+			searchBtn = new RedButton( "", 6 ) {
+				@Override
+				public void onClick() {
+					search();
+				}
+			};
+			add( searchBtn );
+			moreBtn = new RedButton( Messages.get( WndWallet.class, "more" ), 6 ) {
+				@Override
+				public void onClick() {
+					more();
+				}
+			};
+			add( moreBtn );
+			info = PixelScene.renderTextBlock( 5 );
+			add( info );
+			pane = new ScrollPane( new Component() ) {
+				@Override
+				public void onClick( float px, float py ) {
+					if ( px < 0 || py < 0 ) return;
+					int index = (int) ( py / ROW );
+					if ( index < 0 ) return;
+					if ( index < rowSubs.size() ) {
+						onFolder( rowSubs.get( index ) );
+						return;
+					}
+					index -= rowSubs.size();
+					if ( index < rowIds.size() ) onCurrency( rowIds.get( index ) );
+				}
+			};
+			add( pane );
+			content = pane.content();
+		}
+
+		@Override
+		protected void layout() {
+			super.layout();
+			if ( filterBtn == null ) return;
+			float half = ( width - GAP ) / 2f;
+			float third = ( width - 2 * GAP ) / 3f;
+			float yy = y;
+			filterBtn.setRect( x, yy, half, BTN );
+			sortBtn.setRect( x + half + GAP, yy, half, BTN );
+			yy += BTN + GAP;
+			upBtn.setRect( x, yy, third, BTN );
+			folderBtn.setRect( x + third + GAP, yy, third, BTN );
+			moveBtn.setRect( x + 2 * ( third + GAP ), yy, third, BTN );
+			yy += BTN + GAP;
+			info.maxWidth( (int) width );
+			info.setPos( x, yy );
+			float listTop = yy + 8 + GAP;
+			float bottomY = y + height - BTN;
+			searchBtn.setRect( x, bottomY, half, BTN );
+			moreBtn.setRect( x + half + GAP, bottomY, half, BTN );
+			listH = Math.max( ROW * 2, bottomY - GAP - listTop );
+			pane.setRect( x, listTop, width, listH );
+			dirty = true;
+		}
+
+		private float checkTimer = 0f;
+		private int lastSig = 0;
+		private boolean dirty = true;
+		private int renderedFrom = -1;
+		private int renderedTo = -1;
+
+		private int signature() {
+			int h = 17;
+			for (String id : Currencies.ids( true, false )) {
+				h = h * 31 + id.hashCode();
+				h = h * 31 + Currencies.get( id ).hashCode();
+			}
+			return h * 31 + ( WalletFolders.INSTANCE.allFolders().hashCode() );
+		}
+
+		@Override
+		public void update() {
+			super.update();
+			if ( !visible || !active || content == null ) return;
+			if ( dirty ) {
+				dirty = false;
+				lastSig = signature();
+				checkTimer = 0.5f;
+				build();
+				return;
+			}
+			renderVisible( false );
+			checkTimer -= com.watabou.noosa.Game.elapsed;
+			if ( checkTimer > 0 ) return;
+			checkTimer = 0.5f;
+			if ( signature() != lastSig ) dirty = true;
+		}
+
+		private void refresh() {
+			dirty = true;
+		}
+
+		private boolean flat() {
+			return filter != Filter.ALL || !query.isEmpty();
+		}
+
+		private static boolean matches( String id ) {
+			switch ( filter ) {
+				case NONZERO: if ( Currencies.get( id ).signum() <= 0 ) return false; break;
+				case RUN: if ( Currencies.isPermanent( id ) ) return false; break;
+				case PERM:
+					if ( !Currencies.isPermanent( id ) || BattlePassCurrencies.isBattlePass( id ) || MobCurrency.isMob( id ) || TypeMastery.isMastery( id ) ) return false;
+					break;
+				case PASS: if ( !BattlePassCurrencies.isBattlePass( id ) ) return false; break;
+				case MOB: if ( !MobCurrency.isMob( id ) ) return false; break;
+				case MASTERY: if ( !TypeMastery.isMastery( id ) ) return false; break;
+				default: break;
+			}
+			if ( !query.isEmpty() && !Currencies.displayName( id ).toLowerCase().contains( query.toLowerCase() ) ) return false;
+			return true;
+		}
+
+		private static int rank( String id ) {
+			if ( !Currencies.isPermanent( id ) ) return 0;
+			if ( BattlePassCurrencies.isBattlePass( id ) ) return 2;
+			if ( MobCurrency.isMob( id ) ) return 3;
+			if ( TypeMastery.isMastery( id ) ) return 4;
+			return 1;
+		}
+
+		private void build() {
+			if ( content == null || pane == null ) return;
+			final WalletFolders wf = WalletFolders.INSTANCE;
+			ArrayList<String> every = Currencies.ids( true, false );
+			if ( !cur.isEmpty() && !Folders.exists( wf.allFolders(), cur ) ) cur = "";
+			rowSubs.clear();
+			rowIds.clear();
+			boolean flat = flat();
+			if ( !flat ) rowSubs.addAll( Folders.children( wf.allFolders(), cur ) );
+			for (String id : every) {
+				if ( !matches( id ) ) continue;
+				if ( !flat && !wf.folderOf( id ).equals( cur ) ) continue;
+				rowIds.add( id );
+			}
+			final HashMap<String, String> names = new HashMap<>();
+			for (String id : rowIds) names.put( id, Currencies.displayName( id ) );
+			final HashMap<String, BigInteger> amounts = new HashMap<>();
+			for (String id : rowIds) amounts.put( id, Currencies.get( id ) );
+			Collections.sort( rowIds, new Comparator<String>() {
+				@Override
+				public int compare( String a, String b ) {
+					if ( sort == Sort.AMOUNT ) {
+						int c = amounts.get( b ).compareTo( amounts.get( a ) );
+						if ( c != 0 ) return c;
+					} else if ( sort == Sort.TYPE ) {
+						int c = rank( a ) - rank( b );
+						if ( c != 0 ) return c;
+					}
+					return names.get( a ).compareToIgnoreCase( names.get( b ) );
+				}
+			} );
+
+			filterBtn.text( Messages.get( WndWallet.class, "filter_btn", Messages.get( WndWallet.class, "filter_" + filter.name().toLowerCase() ) ) );
+			sortBtn.text( Messages.get( WndWallet.class, "sort_btn", Messages.get( WndWallet.class, "sort_" + sort.name().toLowerCase() ) ) );
+			moveBtn.text( Messages.get( WndWallet.class, moveMode ? "move_on" : "move_off" ) );
+			upBtn.enable( !cur.isEmpty() && !flat );
+			folderBtn.enable( !flat );
+			moveBtn.enable( !flat );
+			searchBtn.text( query.isEmpty() ? Messages.get( WndWallet.class, "search" ) : Messages.get( WndWallet.class, "search_on", query ) );
+			info.text( Messages.get( WndWallet.class, "count", rowIds.size(), every.size() ) + ( flat ? "" : "  " + Folders.label( cur ) ) );
+
+			scrollYKeep = content.camera != null ? content.camera.scroll.y : 0;
+			rowCount = rowSubs.size() + rowIds.size();
+			subCounts.clear();
+			for (String sub : rowSubs) subCounts.put( sub, wf.countIn( sub, every ) );
+			content.setSize( width, Math.max( ROW, Math.max( 1, rowCount ) * ROW ) );
+			pane.setSize( width, listH );
+			pane.scrollTo( 0, scrollYKeep );
+			renderVisible( true );
+		}
+
+		private float scrollYKeep = 0;
+		private int rowCount = 0;
+		private final java.util.HashMap<String, Integer> subCounts = new java.util.HashMap<>();
+
+		private void renderVisible( boolean force ) {
+			if ( content == null || pane == null || width <= 0 ) return;
+			float scrollY = content.camera != null ? content.camera.scroll.y : 0;
+			int vf = Math.max( 0, (int) ( scrollY / ROW ) );
+			int vl = (int) ( ( scrollY + listH ) / ROW );
+			if ( !force && renderedFrom >= 0 && vf >= renderedFrom && vl <= renderedTo ) return;
+			int from = Math.max( 0, vf - 5 );
+			int to = Math.min( rowCount - 1, vl + 5 );
+			renderedFrom = from;
+			renderedTo = to;
+			ListRefresh.clear( content );
+			final WalletFolders wf = WalletFolders.INSTANCE;
+			if ( rowCount == 0 ) {
+				RenderedTextBlock none = PixelScene.renderTextBlock( Messages.get( WndWallet.class, "none" ), 6 );
+				none.maxWidth( (int) width );
+				none.hardlight( 0x808080 );
+				none.setPos( 0, 2 );
+				content.add( none );
+				return;
+			}
+			for (int row = from; row <= to; row++) {
+				float top = row * ROW;
+				if ( row < rowSubs.size() ) {
+					String sub = rowSubs.get( row );
+					ColorBlock bg = new ColorBlock( width, ROW - 2, moveMode ? 0x99524A1A : 0x99404A52 );
+					bg.x = 0;
+					bg.y = top;
+					content.add( bg );
+					Integer n = subCounts.get( sub );
+					RenderedTextBlock name = PixelScene.renderTextBlock( "[+] " + Folders.leaf( sub ) + " (" + ( n == null ? 0 : n ) + ")", 7 );
+					name.setPos( 3, top + ( ROW - 2 - name.height() ) / 2f );
+					content.add( name );
+					continue;
+				}
+				String id = rowIds.get( row - rowSubs.size() );
+				int rgb = Currencies.color( id );
+				ColorBlock bg = new ColorBlock( width, ROW - 2, moveMode ? 0x99524A1A : 0x9953564D );
+				bg.x = 0;
+				bg.y = top;
+				content.add( bg );
+				ColorBlock swatch = new ColorBlock( 3, ROW - 2, 0xFF000000 | rgb );
+				swatch.x = 0;
+				swatch.y = top;
+				content.add( swatch );
+				RenderedTextBlock amount = PixelScene.renderTextBlock( Big.fmt( Currencies.get( id ) ), 6 );
+				amount.setPos( width - amount.width() - 2, top + ( ROW - 2 - amount.height() ) / 2f );
+				content.add( amount );
+				RenderedTextBlock name = PixelScene.renderTextBlock( Currencies.displayName( id ), 6 );
+				name.hardlight( rgb );
+				name.maxWidth( (int) Math.max( 20, width - amount.width() - 12 ) );
+				name.setPos( 6, top + 2 );
+				content.add( name );
+				boolean perm = Currencies.isPermanent( id );
+				int tier = RunReward.tierOf( id );
+				RenderedTextBlock tag = PixelScene.renderTextBlock( tagFor( id ), 5 );
+				tag.hardlight( perm ? ( tier >= 0 ? RunReward.tierColor( tier ) : 0xFFCC44 ) : 0x888888 );
+				tag.setPos( 6, top + 11 );
+				content.add( tag );
+			}
+		}
+
+		private String tagFor( String id ) {
+			boolean perm = Currencies.isPermanent( id );
+			int tier = RunReward.tierOf( id );
+			if ( BattlePassCurrencies.isBattlePass( id ) ) return Messages.get( WndWallet.class, "tag_battlepass" );
+			if ( MobCurrency.isMob( id ) ) return Messages.get( WndWallet.class, "tag_mob" );
+			if ( TypeMastery.isMastery( id ) ) return Messages.get( WndWallet.class, "tag_mastery" );
+			if ( !perm ) return Messages.get( WndWallet.class, "tag_run" );
+			if ( tier >= 0 ) return Messages.get( WndWallet.class, "tag_permanent_tier", Messages.get( RunReward.class, "tier_" + tier ) );
+			return Messages.get( WndWallet.class, "tag_permanent" );
+		}
+
+		private void close() {
+			if ( closer != null ) closer.run();
+		}
+
+		private void onFolder( final String sub ) {
+			final WalletFolders wf = WalletFolders.INSTANCE;
+			if ( moveMode ) {
+				GameScene.show( new WndFolderPick( Messages.get( WndWallet.class, "move_folder" ), wf.allFolders(), Folders.parent( sub ), sub,
+						new WndFolderPick.Callback() {
+							@Override
+							public void onPick( String path ) {
+								WndFolderMenu.moveFolder( wf, sub, path, new WndFolderMenu.Callback() {
+									@Override
+									public void onDone( String newCurrent ) {
+										refresh();
+									}
+								} );
+							}
+						} ) );
+			} else {
+				cur = sub;
+				refresh();
+			}
+		}
+
+		private void onCurrency( final String id ) {
+			final WalletFolders wf = WalletFolders.INSTANCE;
+			if ( moveMode ) {
+				GameScene.show( new WndFolderPick( Messages.get( WndWallet.class, "move_currency" ), wf.allFolders(), wf.folderOf( id ), null,
+						new WndFolderPick.Callback() {
+							@Override
+							public void onPick( String path ) {
+								wf.assign( id, path );
+								refresh();
+							}
+						} ) );
+				return;
+			}
+			if ( Currencies.isBuiltin( id ) ) return;
+			close();
+			GameScene.show( new WndCurrencyActions( id, 0 ) );
+		}
+
+		private void search() {
+			GameScene.show( new WndTextInput( Messages.get( WndWallet.class, "search_title" ), Messages.get( WndWallet.class, "search_body" ),
+					query, 40, false, Messages.get( WndWallet.class, "search_ok" ), Messages.get( WndWallet.class, "close" ) ) {
+				@Override
+				public void onSelect( boolean positive, String text ) {
+					if ( !positive ) return;
+					query = text == null ? "" : text.trim();
+					refresh();
+				}
+			} );
+		}
+
+		private void more() {
+			GameScene.show( new WndOptions( Messages.get( WndWallet.class, "more" ), Messages.get( WndWallet.class, "more_body" ),
+					Messages.get( WndWallet.class, "log" ), Messages.get( WndWallet.class, "stocks_run" ), Messages.get( WndWallet.class, "stocks_perm" ),
+					Messages.get( WndWallet.class, "shop_perm" ), Messages.get( WndWallet.class, "shop_temp" ) ) {
+				@Override
+				protected void onSelect( int index ) {
+					switch ( index ) {
+						case 0: close(); GameScene.show( new WndCurrencyLog( null, 0 ) ); break;
+						case 1: close(); GameScene.show( new WndStocks( StockMarket.RUN ) ); break;
+						case 2: close(); GameScene.show( new WndStocks( StockMarket.PERM ) ); break;
+						case 3: close(); GameScene.show( new WndCurrencyShop( CurrencyShop.PERMANENT ) ); break;
+						default:
+							if ( Dungeon.hero != null ) {
+								close();
+								GameScene.show( new WndCurrencyShop( CurrencyShop.TEMPORARY ) );
+							}
+					}
+				}
+			} );
+		}
+	}
 }

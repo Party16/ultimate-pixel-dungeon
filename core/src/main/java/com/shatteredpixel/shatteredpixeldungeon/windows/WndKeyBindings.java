@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -30,11 +33,7 @@ import com.shatteredpixel.shatteredpixeldungeon.ui.RedButton;
 import com.shatteredpixel.shatteredpixeldungeon.ui.RenderedTextBlock;
 import com.shatteredpixel.shatteredpixeldungeon.ui.ScrollPane;
 import com.shatteredpixel.shatteredpixeldungeon.ui.Window;
-import com.watabou.input.ControllerHandler;
-import com.watabou.input.GameAction;
-import com.watabou.input.KeyBindings;
-import com.watabou.input.KeyEvent;
-import com.watabou.input.PointerEvent;
+import com.watabou.input.*;
 import com.watabou.noosa.ColorBlock;
 import com.watabou.noosa.ui.Component;
 import com.watabou.utils.PointF;
@@ -168,7 +167,7 @@ public class WndKeyBindings extends Window {
 
 		RedButton btnDefaults = new RedButton(Messages.get(this, "default"), 9){
 			@Override
-			protected void onClick() {
+            public void onClick() {
 				changedBindings = controller ? SPDAction.getControllerDefaults() : SPDAction.getDefaults();
 				for (BindingItem i : listItems){
 					int key1 = 0;
@@ -190,7 +189,7 @@ public class WndKeyBindings extends Window {
 
 		RedButton btnConfirm = new RedButton(Messages.get(this, "confirm"), 9){
 			@Override
-			protected void onClick() {
+            public void onClick() {
 				if (controller) KeyBindings.setAllControllerBindings(changedBindings);
 				else            KeyBindings.setAllBindings(changedBindings);
 				SPDAction.saveBindings();
@@ -202,7 +201,7 @@ public class WndKeyBindings extends Window {
 
 		RedButton btnCancel = new RedButton(Messages.get(this, "cancel"), 9){
 			@Override
-			protected void onClick() {
+            public void onClick() {
 				hide(); //close and don't save
 			}
 		};
@@ -428,7 +427,7 @@ public class WndKeyBindings extends Window {
 
 			btnUnbind = new RedButton(Messages.get(this, "unbind"), 9){
 				@Override
-				protected void onClick() {
+                public void onClick() {
 					if (action == GameAction.LEFT_CLICK && listItem.key2 == 0 && listItem.key3 == 0){
 						ShatteredPixelDungeon.scene().addToFront(new WndMessage(Messages.get(WndChangeBinding.class, "cant_unbind")));
 					} else {
@@ -441,7 +440,7 @@ public class WndKeyBindings extends Window {
 
 			btnConfirm = new RedButton(Messages.get(this, "confirm"), 9){
 				@Override
-				protected void onClick() {
+                public void onClick() {
 					if (changedKeyCode != -1){
 
 						changedBindings.remove(changedKeyCode);
@@ -486,7 +485,7 @@ public class WndKeyBindings extends Window {
 
 			btnCancel = new RedButton(Messages.get(this, "cancel"), 9){
 				@Override
-				protected void onClick() {
+                public void onClick() {
 					hide();
 				}
 			};
@@ -509,9 +508,7 @@ public class WndKeyBindings extends Window {
 			}
 
 			//ignore controller buttons on key bindings, and vice-versa
-			if (controller && !ControllerHandler.icControllerKey(event.code)){
-				return true;
-			} else if (!controller && !KeyEvent.isKeyboardKey(event.code)){
+			if (ControllerHandler.icControllerKey(event.code) != controller){
 				return true;
 			}
 

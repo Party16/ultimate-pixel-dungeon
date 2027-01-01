@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -21,9 +24,12 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.windows;
 
+
+import java.math.BigInteger;
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Badges;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
+import com.shatteredpixel.shatteredpixeldungeon.Statistics;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Belongings;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
@@ -34,14 +40,17 @@ import com.shatteredpixel.shatteredpixeldungeon.items.Gold;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.Armor;
 import com.shatteredpixel.shatteredpixeldungeon.items.bags.Bag;
+import com.shatteredpixel.shatteredpixeldungeon.items.fishingrods.FishingRod;
 import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfUpgrade;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.Weapon;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.MeleeWeapon;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.MissileWeapon;
 import com.shatteredpixel.shatteredpixeldungeon.journal.Catalog;
 import com.shatteredpixel.shatteredpixeldungeon.journal.Notes;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.PixelScene;
+import com.shatteredpixel.shatteredpixeldungeon.sprites.CharSprite;
 import com.shatteredpixel.shatteredpixeldungeon.ui.ItemButton;
 import com.shatteredpixel.shatteredpixeldungeon.ui.RedButton;
 import com.shatteredpixel.shatteredpixeldungeon.ui.RenderedTextBlock;
@@ -76,10 +85,10 @@ public class WndBlacksmith extends Window {
 
 		ArrayList<RedButton> buttons = new ArrayList<>();
 
-		int pickaxeCost = Blacksmith.Quest.freePickaxe ? 0 : 250;
+		int pickaxeCost = Statistics.questScores[2] >= 2500 ? 0 : 250;
 		RedButton pickaxe = new RedButton(Messages.get(this, "pickaxe", pickaxeCost), 6){
 			@Override
-			protected void onClick() {
+            public void onClick() {
 				GameScene.show(new WndOptions(
 						troll.sprite(),
 						Messages.titleCase( troll.name() ),
@@ -110,39 +119,39 @@ public class WndBlacksmith extends Window {
 		pickaxe.enable(Blacksmith.Quest.pickaxe != null && Blacksmith.Quest.favor >= pickaxeCost);
 		buttons.add(pickaxe);
 
-		int reforgecost = 500 + 1000*Blacksmith.Quest.reforges;
+		int reforgecost = (int) (100 * Math.pow(1.5, Blacksmith.Quest.reforges));
 		RedButton reforge = new RedButton(Messages.get(this, "reforge", reforgecost), 6){
 			@Override
-			protected void onClick() {
+            public void onClick() {
 				GameScene.show(new WndReforge(troll, WndBlacksmith.this));
 			}
 		};
 		reforge.enable(Blacksmith.Quest.favor >= reforgecost);
 		buttons.add(reforge);
 
-		int hardenCost = 500 + 1000*Blacksmith.Quest.hardens;
+		int hardenCost = (int) (400 * Math.pow(1.5, Blacksmith.Quest.hardens));
 		RedButton harden = new RedButton(Messages.get(this, "harden", hardenCost), 6){
 			@Override
-			protected void onClick() {
+            public void onClick() {
 				GameScene.selectItem(new HardenSelector());
 			}
 		};
 		harden.enable(Blacksmith.Quest.favor >= hardenCost);
 		buttons.add(harden);
 
-		int upgradeCost = 1000 + 1000*Blacksmith.Quest.upgrades;
+		int upgradeCost = (int) (400 * Math.pow(1.5, Blacksmith.Quest.upgrades));
 		RedButton upgrade = new RedButton(Messages.get(this, "upgrade", upgradeCost), 6){
 			@Override
-			protected void onClick() {
+            public void onClick() {
 				GameScene.selectItem(new UpgradeSelector());
 			}
 		};
 		upgrade.enable(Blacksmith.Quest.favor >= upgradeCost);
 		buttons.add(upgrade);
 
-		RedButton smith = new RedButton(Messages.get(this, "smith", 2000), 6){
+		RedButton smith = new RedButton(Messages.get(this, "smith", 2500), 6){
 			@Override
-			protected void onClick() {
+            public void onClick() {
 				GameScene.show(new WndOptions(
 						troll.sprite(),
 						Messages.titleCase( troll.name() ),
@@ -153,7 +162,7 @@ public class WndBlacksmith extends Window {
 					@Override
 					protected void onSelect(int index) {
 						if (index == 0){
-							Blacksmith.Quest.favor -= 2000;
+							Blacksmith.Quest.favor -= 2500;
 							Blacksmith.Quest.smiths++;
 							WndBlacksmith.this.hide();
 							GameScene.show(new WndSmith(troll, hero));
@@ -162,23 +171,25 @@ public class WndBlacksmith extends Window {
 				});
 			}
 		};
-		smith.enable(Blacksmith.Quest.favor >= 2000);
+		smith.enable(Blacksmith.Quest.favor >= 2500);
 		buttons.add(smith);
 
-		RedButton cashOut = new RedButton(Messages.get(this, "cashout"), 6){
+		int cashOutModifier = (int) Math.pow(Dungeon.cycle + 1, 5);
+
+		RedButton cashOut = new RedButton(Messages.get(this, "cashout", cashOutModifier), 6){
 			@Override
-			protected void onClick() {
+            public void onClick() {
 				GameScene.show(new WndOptions(
 						troll.sprite(),
 						Messages.titleCase( troll.name() ),
-						Messages.get(WndBlacksmith.class, "cashout_verify", Blacksmith.Quest.favor),
+						Messages.get(WndBlacksmith.class, "cashout_verify", Blacksmith.Quest.favor*cashOutModifier),
 						Messages.get(WndBlacksmith.class, "cashout_yes"),
 						Messages.get(WndBlacksmith.class, "cashout_no")
 				){
 					@Override
 					protected void onSelect(int index) {
 						if (index == 0){
-							new Gold(Blacksmith.Quest.favor).doPickUp(Dungeon.hero, Dungeon.hero.pos);
+							new Gold(BigInteger.valueOf(Blacksmith.Quest.favor*cashOutModifier)).doPickUp(Dungeon.hero, Dungeon.hero.pos);
 							Blacksmith.Quest.favor = 0;
 							WndBlacksmith.this.hide();
 						}
@@ -204,7 +215,8 @@ public class WndBlacksmith extends Window {
 
 	}
 
-	protected static class WndReforge extends Window {
+	//public so that it can be directly called for pre-v2.2.0 quest completions
+	public static class WndReforge extends Window {
 
 		private static final int WIDTH		= 120;
 
@@ -254,13 +266,18 @@ public class WndBlacksmith extends Window {
 
 			btnReforge = new RedButton( Messages.get(this, "reforge") ) {
 				@Override
-				protected void onClick() {
+                public void onClick() {
 
 					Item first, second;
-					if (btnItem1.item().trueLevel() >= btnItem2.item().trueLevel()) {
-						first = btnItem1.item();
-						second = btnItem2.item();
-					} else {
+					first = btnItem1.item();
+					second = btnItem2.item();
+					if (btnItem1.item() instanceof EquipableItem.Tierable && btnItem2.item() instanceof EquipableItem.Tierable){
+						if (((EquipableItem.Tierable) btnItem1.item()).tier() < ((EquipableItem.Tierable) btnItem2.item()).tier()) {
+							first = btnItem2.item();
+							second = btnItem1.item();
+						}
+					}
+					if ((btnItem1.item().trueLevel().compareTo(btnItem2.item().trueLevel()) < 0) && !(btnItem1.item() instanceof FishingRod)) {
 						first = btnItem2.item();
 						second = btnItem1.item();
 					}
@@ -281,21 +298,23 @@ public class WndBlacksmith extends Window {
 						}
 					} else if (second instanceof MissileWeapon){
 						Buff.affect(Dungeon.hero, MissileWeapon.UpgradedSetTracker.class)
-								.levelThresholds.put(((MissileWeapon) second).setID, Integer.MAX_VALUE);
+								.levelThresholds.put(((MissileWeapon) second).setID, BigInteger.valueOf(Long.MAX_VALUE));
+					}
+					if (first instanceof MissileWeapon && (first.quantity().compareTo(BigInteger.ONE) > 0)){
+						first = first.split(BigInteger.ONE);
 					}
 
-					//preserves enchant/glyphs if present
-					if (first instanceof Weapon && ((Weapon) first).hasGoodEnchant()){
-						((Weapon) first).upgrade(true);
-					} else if (first instanceof Armor && ((Armor) first).hasGoodGlyph()){
-						((Armor) first).upgrade(true);
-					} else {
-						first.upgrade();
+					BigInteger level = first.trueLevel();
+					first.level(level.add(second.trueLevel()).add(BigInteger.ONE)); //prevents on-upgrade effects like enchant/glyph removal
+					if (first instanceof MissileWeapon && !Dungeon.hero.belongings.contains(first)) {
+						if (!first.collect()){
+							Dungeon.level.drop( first, Dungeon.hero.pos );
+						}
 					}
 					Badges.validateItemLevelAquired( first );
 					Item.updateQuickslot();
 
-					Blacksmith.Quest.favor -= 500 + 1000*Blacksmith.Quest.reforges;
+					Blacksmith.Quest.favor -= (int) (100 * Math.pow(1.5, Blacksmith.Quest.reforges));
 					Blacksmith.Quest.reforges++;
 
 					if (!Blacksmith.Quest.rewardsAvailable()){
@@ -345,11 +364,6 @@ public class WndBlacksmith extends Window {
 					if (item1 == null || item2 == null) {
 						btnReforge.enable(false);
 
-					//both of the same type
-					} else if (item1.getClass() != item2.getClass()) {
-						btnReforge.enable(false);
-
-					//and not the literal same item
 					} else if (item1 == item2) {
 						btnReforge.enable(false);
 
@@ -391,7 +405,8 @@ public class WndBlacksmith extends Window {
 					((Armor) item).glyphHardened = true;
 				}
 
-				Blacksmith.Quest.favor -= 500 + 1000*Blacksmith.Quest.hardens;
+				int hardenCost = (int) (500 * Math.pow(1.5, Blacksmith.Quest.hardens));
+				Blacksmith.Quest.favor -= hardenCost;
 				Blacksmith.Quest.hardens++;
 
 				WndBlacksmith.this.hide();
@@ -423,24 +438,31 @@ public class WndBlacksmith extends Window {
 			return item.isUpgradable()
 					&& item.isIdentified()
 					&& !item.cursed
-					&& item.level() < 2;
+					&& (item.level().compareTo(BigInteger.ZERO) > 0);
 		}
 
 		@Override
 		public void onSelect(Item item) {
 			if (item != null) {
-				item.upgrade();
-				int upgradeCost = 1000 + 1000*Blacksmith.Quest.upgrades;
+				int upgradeCost = (int) (500 * Math.pow(1.5, Blacksmith.Quest.upgrades));
 				Blacksmith.Quest.favor -= upgradeCost;
 				Blacksmith.Quest.upgrades++;
+
+				ScrollOfUpgrade upgrades = new ScrollOfUpgrade();
+				BigInteger trueLevel = item.trueLevel();
+				upgrades.quantity(trueLevel);
+				if (!upgrades.doPickUp(Dungeon.hero, Dungeon.hero.pos, 0f)) {
+					Dungeon.level.drop(upgrades, Dungeon.hero.pos).sprite.drop();
+				} else {
+					GLog.i(Messages.get(Hero.class, "you_now_have", upgrades.name()));
+				}
+				item.level(BigInteger.ZERO);
 
 				WndBlacksmith.this.hide();
 
 				Sample.INSTANCE.play(Assets.Sounds.EVOKE);
-				ScrollOfUpgrade.upgrade( Dungeon.hero );
 				Item.evoke( Dungeon.hero );
-
-				Badges.validateItemLevelAquired( item );
+				Dungeon.hero.sprite.showStatus(CharSprite.POSITIVE, "+" + trueLevel);
 
 				if (!Blacksmith.Quest.rewardsAvailable()){
 					Notes.remove( Notes.Landmark.TROLL );
@@ -453,9 +475,9 @@ public class WndBlacksmith extends Window {
 
 	public static class WndSmith extends Window {
 
-		private static final int WIDTH      = 128;
-		private static final int BTN_SIZE	= 28;
-		private static final int BTN_GAP	= 4;
+		private static final int WIDTH      = 120;
+		private static final int BTN_SIZE	= 32;
+		private static final int BTN_GAP	= 5;
 		private static final int GAP		= 2;
 
 		public WndSmith( Blacksmith troll, Hero hero ){
@@ -488,9 +510,7 @@ public class WndBlacksmith extends Window {
 					}
 				};
 				btnReward.item( i );
-				btnReward.setRect( count*(WIDTH - BTN_GAP) / Blacksmith.Quest.smithRewards.size() - BTN_SIZE,
-						message.top() + message.height() + BTN_GAP,
-						BTN_SIZE, BTN_SIZE );
+				btnReward.setRect( count*(WIDTH - BTN_GAP) / 2 - BTN_SIZE, message.top() + message.height() + BTN_GAP, BTN_SIZE, BTN_SIZE );
 				add( btnReward );
 
 			}
@@ -511,7 +531,7 @@ public class WndBlacksmith extends Window {
 
 				RedButton btnConfirm = new RedButton(Messages.get(WndSadGhost.class, "confirm")){
 					@Override
-					protected void onClick() {
+                    public void onClick() {
 						RewardWindow.this.hide();
 
 						if (item instanceof Weapon && Blacksmith.Quest.smithEnchant != null){
@@ -541,7 +561,7 @@ public class WndBlacksmith extends Window {
 
 				RedButton btnCancel = new RedButton(Messages.get(WndSadGhost.class, "cancel")){
 					@Override
-					protected void onClick() {
+                    public void onClick() {
 						RewardWindow.this.hide();
 					}
 				};

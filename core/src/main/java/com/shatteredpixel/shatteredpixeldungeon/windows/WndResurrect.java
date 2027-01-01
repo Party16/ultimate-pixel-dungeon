@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -97,7 +100,7 @@ public class WndResurrect extends Window {
 		
 		btnContinue = new RedButton( Messages.get(this, "confirm") ) {
 			@Override
-			protected void onClick() {
+            public void onClick() {
 				if (btnItem1.item() == null || btnItem2.item() == null){
 					GameScene.show(new WndOptions(Icons.WARNING.get(),
 							Messages.get(WndResurrect.class, "warn_title"),

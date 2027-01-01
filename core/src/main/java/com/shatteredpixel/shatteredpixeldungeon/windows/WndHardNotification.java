@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -47,8 +50,7 @@ public class WndHardNotification extends WndTitledMessage{
 
 		btnOkay = new RedButton(btnMessage + " (" + time +")"){
 			@Override
-			protected void onClick() {
-				buttonPressed();
+            public void onClick() {
 				hide();
 			}
 		};
@@ -64,6 +66,7 @@ public class WndHardNotification extends WndTitledMessage{
 	@Override
 	public void update() {
 		super.update();
+		if (isDestroyed()) return;
 
 		incTime += Game.elapsed;
 		if (timeLeft <= 0 && !btnOkay.active){
@@ -76,10 +79,6 @@ public class WndHardNotification extends WndTitledMessage{
 			btnOkay.enable(false);
 		}
 
-	}
-
-	public void buttonPressed(){
-		//nothing by default
 	}
 
 	@Override

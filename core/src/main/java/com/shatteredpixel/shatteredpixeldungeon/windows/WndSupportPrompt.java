@@ -3,7 +3,7 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -59,7 +59,7 @@ public class WndSupportPrompt extends Window {
 
 		RedButton link = new RedButton(Messages.get(SupporterScene.class, "supporter_link")){
 			@Override
-			protected void onClick() {
+            public void onClick() {
 				super.onClick();
 				String link = "https://www.patreon.com/ShatteredPixel";
 				//tracking codes, so that the website knows where this pageview came from
@@ -76,7 +76,7 @@ public class WndSupportPrompt extends Window {
 
 		RedButton close = new RedButton(Messages.get(this, "close")){
 			@Override
-			protected void onClick() {
+            public void onClick() {
 				super.onClick();
 				SPDSettings.supportNagged(true);
 				WndSupportPrompt.super.hide();

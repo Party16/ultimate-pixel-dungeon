@@ -3,7 +3,7 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -21,17 +21,19 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.windows;
 
+
+import java.math.BigInteger;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
-import com.shatteredpixel.shatteredpixeldungeon.ShatteredPixelDungeon;
+import com.shatteredpixel.shatteredpixeldungeon.Modifiers;
 import com.shatteredpixel.shatteredpixeldungeon.Statistics;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.PixelScene;
 import com.shatteredpixel.shatteredpixeldungeon.ui.Icons;
 import com.shatteredpixel.shatteredpixeldungeon.ui.RenderedTextBlock;
 import com.shatteredpixel.shatteredpixeldungeon.ui.Window;
+import com.shatteredpixel.shatteredpixeldungeon.utils.Big;
 import com.watabou.noosa.Group;
 
-import java.text.NumberFormat;
 
 public class WndScoreBreakdown extends Window {
 
@@ -47,41 +49,59 @@ public class WndScoreBreakdown extends Window {
 
 		float pos = title.bottom()+2;
 
-		NumberFormat num = NumberFormat.getInstance(Messages.locale());
-		if (Dungeon.initialVersion > ShatteredPixelDungeon.v1_2_3) {
+		if (Statistics.scoreV2) {
+			String[] keys = { "progress", "depth", "kills", "treasure", "explore", "bosses", "quests" };
+			for (int i = 0; i < keys.length; i++) {
+				pos = statSlot(this, Messages.get(this, "v2_" + keys[i] + "_title"),
+						f(Statistics.v2Parts[i]), pos, false);
+				pos = addInfo(this, Messages.get(this, "v2_" + keys[i] + "_desc"), pos);
+			}
+		} else if (Dungeon.initialVersion > 453) {
 			pos = statSlot(this, Messages.get(this, "progress_title"),
-					num.format(Statistics.progressScore), pos, Statistics.progressScore >= 50_000);
+					f(Statistics.progressScore), pos, Statistics.progressScore >= 250_000);
 			pos = addInfo(this, Messages.get(this, "progress_desc"), pos);
 			pos = statSlot(this, Messages.get(this, "treasure_title"),
-					num.format(Statistics.treasureScore), pos, Statistics.treasureScore >= 20_000);
+					f(Statistics.treasureScore), pos, (Statistics.treasureScore.compareTo(BigInteger.valueOf(100_000)) >= 0));
 			pos = addInfo(this, Messages.get(this, "treasure_desc"), pos);
 			pos = statSlot(this, Messages.get(this, "explore_title"),
-					num.format(Statistics.exploreScore), pos, Statistics.exploreScore >= 20_000);
+					f(Statistics.exploreScore), pos, Statistics.exploreScore >= 20_000);
 			pos = addInfo(this, Messages.get(this, "explore_desc"), pos);
 			pos = statSlot(this, Messages.get(this, "bosses_title"),
-					num.format(Statistics.totalBossScore), pos, Statistics.totalBossScore >= 15_000);
+					f(Statistics.totalBossScore), pos, Statistics.totalBossScore >= 15_000);
 			pos = addInfo(this, Messages.get(this, "bosses_desc"), pos);
 			pos = statSlot(this, Messages.get(this, "quests_title"),
-					num.format(Statistics.totalQuestScore), pos, Statistics.totalQuestScore >= 10_000);
+					f(Statistics.totalQuestScore), pos, Statistics.totalQuestScore >= 10_000);
 			pos = addInfo(this, Messages.get(this, "quests_desc"), pos);
 		} else {
 			pos = statSlot(this, Messages.get(this, "progress_title"),
-					num.format(Statistics.progressScore), pos, Statistics.progressScore >= 78_000);
+					f(Statistics.progressScore), pos, Statistics.progressScore >= 78_000);
 			pos = addInfo(this, Messages.get(this, "progress_desc"), pos);
 			pos = statSlot(this, Messages.get(this, "treasure_title"),
-					num.format(Statistics.treasureScore), pos, Statistics.treasureScore >= 30_000);
+					f(Statistics.treasureScore), pos, (Statistics.treasureScore.compareTo(BigInteger.valueOf(30_000)) >= 0));
 			pos = addInfo(this, Messages.get(this, "treasure_desc_old"), pos);
 		}
 
 		if (Statistics.winMultiplier > 1) {
-			pos = statSlot(this, Messages.get(this, "win_multiplier"), Messages.decimalFormat("#.##", Statistics.winMultiplier) + "x", pos, false);
+			pos = statSlot(this, Messages.get(this, "win_multiplier"), Statistics.winMultiplier + "x", pos, false);
 		}
 		if (Statistics.chalMultiplier > 1) {
-			pos = statSlot(this, Messages.get(this, "challenge_multiplier"), Messages.decimalFormat("#.##", Statistics.chalMultiplier) + "x", pos, false);
+			pos = statSlot(this, Messages.get(this, "challenge_multiplier"), Statistics.chalMultiplier + "x", pos, false);
 		}
-		pos = statSlot(this, Messages.get(this, "total"), num.format(Statistics.totalScore), pos, false);
+		if (Statistics.cycleMultiplier > 1) {
+			pos = statSlot(this, Messages.get(this, "cycle_multiplier"), Statistics.cycleMultiplier + "x", pos, false);
+		}
+        if (Statistics.monthlyMultiplier > 1) {
+            pos = statSlot(this, Messages.get(this, "monthly_multiplier"), Statistics.monthlyMultiplier + "x", pos, false);
+        }
+        if (Statistics.weeklyMultiplier > 1) {
+            pos = statSlot(this, Messages.get(this, "weekly_multiplier"), Statistics.weeklyMultiplier + "x", pos, false);
+        }
+		if (Modifiers.anyActive()) {
+			pos = statSlot(this, Messages.get(this, "modifier_multiplier"), Modifiers.multiplierText(), pos, false);
+		}
+		pos = statSlot(this, Messages.get(this, "total"), f(Statistics.totalScore), pos, false);
 
-		if (Dungeon.initialVersion <= ShatteredPixelDungeon.v1_2_3){
+		if (!Statistics.scoreV2 && Dungeon.initialVersion <= 453){
 			pos = addInfo(this, Messages.get(this, "old_score_desc"), pos);
 		}
 
@@ -118,4 +138,12 @@ public class WndScoreBreakdown extends Window {
 	}
 
 
+
+	private static String f( BigInteger v ) {
+		return Big.fmt( v == null ? BigInteger.ZERO : v );
+	}
+
+	private static String f( long v ) {
+		return Big.fmt( BigInteger.valueOf( v ) );
+	}
 }

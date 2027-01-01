@@ -3,7 +3,7 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -56,7 +56,7 @@ public class WndMonkAbilities extends Window {
 			String text = "_" + Messages.titleCase(abil.name()) + " " + Messages.get(this, "energycost", abil.energyCost()) + ":_ " + abil.desc();
 			RedButton moveBtn = new RedButton(text, 6){
 				@Override
-				protected void onClick() {
+                public void onClick() {
 					super.onClick();
 					hide();
 					if (abil.targetingPrompt() != null) {

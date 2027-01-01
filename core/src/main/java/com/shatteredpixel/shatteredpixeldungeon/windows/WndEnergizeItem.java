@@ -3,7 +3,7 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -21,13 +21,14 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.windows;
 
+
+import java.math.BigInteger;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.ShatteredPixelDungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.items.EnergyCrystal;
 import com.shatteredpixel.shatteredpixeldungeon.items.EquipableItem;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
-import com.shatteredpixel.shatteredpixeldungeon.items.trinkets.Trinket;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.AlchemyScene;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
@@ -35,7 +36,6 @@ import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSprite;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSpriteSheet;
 import com.shatteredpixel.shatteredpixeldungeon.ui.RedButton;
 import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
-import com.watabou.noosa.Game;
 
 public class WndEnergizeItem extends WndInfoItem {
 
@@ -51,35 +51,13 @@ public class WndEnergizeItem extends WndInfoItem {
 
 		float pos = height;
 
-		if (item.quantity() == 1) {
+		if ((item.quantity().compareTo(BigInteger.ONE) == 0)) {
 
 			RedButton btnEnergize = new RedButton( Messages.get(this, "energize", item.energyVal()) ) {
 				@Override
-				protected void onClick() {
-					if (item instanceof Trinket){
-						Game.scene().addToFront(new WndOptions(new ItemSprite(item), Messages.titleCase(item.name()),
-								Messages.get(WndEnergizeItem.class, "trinket_warn"),
-								Messages.get(WndEnergizeItem.class, "trinket_yes"),
-								Messages.get(WndEnergizeItem.class, "trinket_no")){
-
-							@Override
-							protected void onSelect(int index) {
-								if (index == 0) {
-									energizeAll(item);
-								}
-								openItemSelector();
-							}
-
-							@Override
-							public void hide() {
-								super.hide();
-								WndEnergizeItem.this.hide();
-							}
-						});
-					} else {
-						energizeAll(item);
-						hide();
-					}
+                public void onClick() {
+					energizeAll( item );
+					hide();
 				}
 			};
 			btnEnergize.setRect( 0, pos + GAP, width, BTN_HEIGHT );
@@ -90,10 +68,10 @@ public class WndEnergizeItem extends WndInfoItem {
 
 		} else {
 
-			int energyAll = item.energyVal();
-			RedButton btnEnergize1 = new RedButton( Messages.get(this, "energize_1", energyAll / item.quantity()) ) {
+			BigInteger energyAll = item.energyVal();
+			RedButton btnEnergize1 = new RedButton( Messages.get(this, "energize_1", energyAll.divide(item.quantity())) ) {
 				@Override
-				protected void onClick() {
+                public void onClick() {
 					energizeOne( item );
 					hide();
 				}
@@ -103,7 +81,7 @@ public class WndEnergizeItem extends WndInfoItem {
 			add( btnEnergize1 );
 			RedButton btnEnergizeAll = new RedButton( Messages.get(this, "energize_all", energyAll ) ) {
 				@Override
-				protected void onClick() {
+                public void onClick() {
 					energizeAll( item );
 					hide();
 				}
@@ -142,7 +120,7 @@ public class WndEnergizeItem extends WndInfoItem {
 
 	public static void energizeOne( Item item ) {
 
-		if (item.quantity() <= 1) {
+		if ((item.quantity().compareTo(BigInteger.ONE) <= 0)) {
 			energizeAll( item );
 		} else {
 			energize(item.detach( Dungeon.hero.belongings.backpack ));
@@ -154,7 +132,7 @@ public class WndEnergizeItem extends WndInfoItem {
 
 		if (ShatteredPixelDungeon.scene() instanceof AlchemyScene){
 
-			Dungeon.energy += item.energyVal();
+			Dungeon.energy = Dungeon.energy.add(item.energyVal());
 			((AlchemyScene) ShatteredPixelDungeon.scene()).createEnergy();
 			if (!item.isIdentified()){
 				((AlchemyScene) ShatteredPixelDungeon.scene()).showIdentify(item);
@@ -189,7 +167,7 @@ public class WndEnergizeItem extends WndInfoItem {
 
 		@Override
 		public boolean itemSelectable(Item item) {
-			return item.energyVal() > 0;
+			return (item.energyVal().compareTo(BigInteger.ZERO) > 0);
 		}
 
 		@Override

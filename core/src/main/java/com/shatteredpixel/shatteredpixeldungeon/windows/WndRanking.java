@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -21,56 +24,36 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.windows;
 
-import com.shatteredpixel.shatteredpixeldungeon.Assets;
-import com.shatteredpixel.shatteredpixeldungeon.Badges;
-import com.shatteredpixel.shatteredpixeldungeon.Challenges;
-import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
-import com.shatteredpixel.shatteredpixeldungeon.QuickSlot;
-import com.shatteredpixel.shatteredpixeldungeon.Rankings;
-import com.shatteredpixel.shatteredpixeldungeon.SPDSettings;
-import com.shatteredpixel.shatteredpixeldungeon.ShatteredPixelDungeon;
-import com.shatteredpixel.shatteredpixeldungeon.Statistics;
+
+import java.math.BigInteger;
+import com.shatteredpixel.shatteredpixeldungeon.*;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Belongings;
-import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroSubClass;
-import com.shatteredpixel.shatteredpixeldungeon.items.EquipableItem;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
-import com.shatteredpixel.shatteredpixeldungeon.items.quest.EscapeCrystal;
 import com.shatteredpixel.shatteredpixeldungeon.items.trinkets.Trinket;
-import com.shatteredpixel.shatteredpixeldungeon.items.wands.Wand;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.PixelScene;
+import com.shatteredpixel.shatteredpixeldungeon.scenes.RankingsScene;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.HeroSprite;
-import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSprite;
-import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSpriteSheet;
-import com.shatteredpixel.shatteredpixeldungeon.ui.BadgesGrid;
-import com.shatteredpixel.shatteredpixeldungeon.ui.BadgesList;
-import com.shatteredpixel.shatteredpixeldungeon.ui.Button;
-import com.shatteredpixel.shatteredpixeldungeon.ui.CheckBox;
-import com.shatteredpixel.shatteredpixeldungeon.ui.IconButton;
-import com.shatteredpixel.shatteredpixeldungeon.ui.Icons;
-import com.shatteredpixel.shatteredpixeldungeon.ui.ItemSlot;
-import com.shatteredpixel.shatteredpixeldungeon.ui.RedButton;
-import com.shatteredpixel.shatteredpixeldungeon.ui.RenderedTextBlock;
-import com.shatteredpixel.shatteredpixeldungeon.ui.TalentButton;
-import com.shatteredpixel.shatteredpixeldungeon.ui.TalentsPane;
-import com.shatteredpixel.shatteredpixeldungeon.ui.Window;
+import com.shatteredpixel.shatteredpixeldungeon.ui.*;
 import com.shatteredpixel.shatteredpixeldungeon.utils.DungeonSeed;
 import com.watabou.noosa.ColorBlock;
 import com.watabou.noosa.Game;
+import com.watabou.noosa.Gizmo;
 import com.watabou.noosa.Group;
 import com.watabou.noosa.Image;
 import com.watabou.noosa.audio.Sample;
 import com.watabou.noosa.ui.Component;
-import com.watabou.utils.Bundle;
 import com.watabou.utils.DeviceCompat;
 
 import java.text.NumberFormat;
+import java.util.ArrayList;
 import java.util.Locale;
+import java.util.stream.IntStream;
 
 public class WndRanking extends WndTabbed {
 	
 	private static final int WIDTH			= 115;
-	private static final int HEIGHT			= 144;
+	private static int HEIGHT			= 144;
 	
 	private static WndRanking INSTANCE;
 	
@@ -80,6 +63,10 @@ public class WndRanking extends WndTabbed {
 	public WndRanking( final Rankings.Record rec ) {
 		
 		super();
+		int whereNow = Rankings.INSTANCE.locate( rec );
+		if (whereNow != 0) {
+			HEIGHT = 144 + 16 * (1 + ((!rec.daily && !rec.weekly) ? 1 : 0) + (whereNow == 2 ? 1 : 0));
+		}
 		resize( WIDTH, HEIGHT );
 
 		if (INSTANCE != null){
@@ -113,11 +100,11 @@ public class WndRanking extends WndTabbed {
 
 		if (Dungeon.hero != null) {
 			Icons[] icons =
-					{Icons.RANKINGS, Icons.TALENT, Icons.BACKPACK_LRG, Icons.BADGES, Icons.CHALLENGE_COLOR};
+					{Icons.RANKINGS, Icons.BACKPACK_LRG, Icons.BADGES, Icons.CHALLENGE_COLOR};
 			Group[] pages =
-					{new StatsTab(), new TalentsTab(), new ItemsTab(), new BadgesTab(), null};
+					{new StatsTab(), new ItemsTab(), new BadgesTab(), null};
 
-			if (Dungeon.challenges != 0) pages[4] = new ChallengesTab();
+			if (IntStream.range(0, Dungeon.challenges.length).anyMatch(i -> Dungeon.challenges[i])) pages[3] = new ChallengesTab();
 
 			for (int i = 0; i < pages.length; i++) {
 
@@ -173,7 +160,8 @@ public class WndRanking extends WndTabbed {
 			
 			IconTitle title = new IconTitle();
 			title.icon( HeroSprite.avatar( record.heroClass, record.armorTier ) );
-			title.label( Messages.get(this, "title", record.herolevel, heroClass ).toUpperCase( Locale.ENGLISH ) );
+			String rankingTitle = com.shatteredpixel.shatteredpixeldungeon.Achievements.recordTitle( record.gameID );
+			title.label( Messages.get(this, "title", record.herolevel, heroClass ).toUpperCase( Locale.ENGLISH ) + ( rankingTitle == null ? "" : "\n" + rankingTitle.toUpperCase( Locale.ENGLISH ) ) );
 			title.color(Window.TITLE_COLOR);
 			title.setRect( 0, 0, WIDTH, 0 );
 			add( title );
@@ -194,9 +182,14 @@ public class WndRanking extends WndTabbed {
 			version.setPos(WIDTH-version.width(), pos);
 			add(version);
 
-			pos = date.bottom()+5;
+            RenderedTextBlock id = PixelScene.renderTextBlock(record.gameID, 4);
+            id.hardlight(0xCCCCCC);
+            id.setPos(0, 8 + pos); // ahh yes this is hardcoded
+            add(id);
 
-			NumberFormat num = NumberFormat.getInstance(Messages.locale());
+			pos = id.bottom()+5;
+
+			NumberFormat num = NumberFormat.getInstance(Locale.US);
 
 			if (Dungeon.hero == null){
 				pos = statSlot( this, Messages.get(this, "score"), num.format( record.score ), pos );
@@ -217,7 +210,7 @@ public class WndRanking extends WndTabbed {
 
 				IconButton scoreInfo = new IconButton(Icons.get(Icons.INFO)) {
 					@Override
-					protected void onClick() {
+                    public void onClick() {
 						super.onClick();
 						ShatteredPixelDungeon.scene().addToFront(new WndScoreBreakdown());
 					}
@@ -242,7 +235,19 @@ public class WndRanking extends WndTabbed {
 					pos = statSlot(this, Messages.get(this, "ascent"), num.format(Statistics.highestAscent), pos);
 				}
 				if (Dungeon.seed != -1) {
-					if (Dungeon.daily) {
+					if (Dungeon.monthly) {
+						if (Dungeon.monthlyReplay) {
+							pos = statSlot(this, "_Monthly Replay For_", "_" + Dungeon.customSeedText + "_", pos);
+						} else {
+							pos = statSlot(this, "_Monthly For_", "_" + Dungeon.customSeedText + "_", pos);
+						}
+					} else if (Dungeon.weekly) {
+                        if (Dungeon.weeklyReplay) {
+                            pos = statSlot(this, "_Weekly Replay For_", "_" + Dungeon.customSeedText + "_", pos);
+                        } else {
+                            pos = statSlot(this, "_Weekly For_", "_" + Dungeon.customSeedText + "_", pos);
+                        }
+                    } else if (Dungeon.daily) {
 						if (Dungeon.dailyReplay) {
 							pos = statSlot(this, Messages.get(this, "replay_for"), "_" + Dungeon.customSeedText + "_", pos);
 						} else {
@@ -265,20 +270,24 @@ public class WndRanking extends WndTabbed {
 				pos = statSlot(this, Messages.get(this, "alchemy"), num.format(Statistics.itemsCrafted), pos);
 			}
 
-			int buttontop = HEIGHT - 16;
+			final Rankings.Record target = WndRanking.this.record;
+			final int where = target == null ? 0 : Rankings.INSTANCE.locate(target);
+			final boolean notesOk = where != 0 && !target.daily && !target.weekly;
+			final boolean inHall = where == 2;
+			int rows = where == 0 ? 0 : 1 + (notesOk ? 1 : 0) + (inHall ? 1 : 0);
+			float buttontop = HEIGHT - 16 * (rows + 1);
 
-			if (Dungeon.hero != null && Dungeon.seed != -1 && !Dungeon.daily &&
-					(DeviceCompat.isDebug() || Badges.isUnlocked(Badges.Badge.VICTORY))){
+			if (Dungeon.hero != null && Dungeon.seed != -1 && !Dungeon.daily && !Dungeon.weekly){
 				final Image icon = Icons.get(Icons.SEED);
 				RedButton btnSeed = new RedButton(Messages.get(this, "copy_seed")){
 					@Override
-					protected void onClick() {
+                    public void onClick() {
 						super.onClick();
 						ShatteredPixelDungeon.scene().addToFront(new WndOptions(new Image(icon),
-								Messages.get(WndRanking.StatsTab.this, "copy_seed"),
-								Messages.get(WndRanking.StatsTab.this, "copy_seed_desc"),
-								Messages.get(WndRanking.StatsTab.this, "copy_seed_copy"),
-								Messages.get(WndRanking.StatsTab.this, "copy_seed_cancel")){
+								Messages.get(StatsTab.this, "copy_seed"),
+								Messages.get(StatsTab.this, "copy_seed_desc"),
+								Messages.get(StatsTab.this, "copy_seed_copy"),
+								Messages.get(StatsTab.this, "copy_seed_cancel")){
 							@Override
 							protected void onSelect(int index) {
 								super.onSelect(index);
@@ -290,7 +299,7 @@ public class WndRanking extends WndTabbed {
 						});
 					}
 				};
-				if (DungeonSeed.convertFromText(SPDSettings.customSeed()) == Dungeon.seed){
+				if ((DungeonSeed.convertFromText(SPDSettings.customSeed()) == Dungeon.seed)){
 					icon.hardlight(1f, 1.5f, 0.67f);
 				}
 				btnSeed.icon(icon);
@@ -298,26 +307,109 @@ public class WndRanking extends WndTabbed {
 				add(btnSeed);
 			}
 
+			if (target != null && where != 0) {
+				float rowTop = buttontop + 16;
+
+				if (notesOk) {
+					final boolean hasNote = target.note != null && !target.note.isEmpty();
+					RedButton btnNotes = new RedButton(Messages.get(WndRanking.class, hasNote ? "notes_filled" : "notes")){
+						@Override
+						public void onClick() {
+							super.onClick();
+							ShatteredPixelDungeon.scene().addToFront(new WndTextInput(
+									Messages.get(WndRanking.class, "notes_title"),
+									"",
+									target.note == null ? "" : target.note,
+									500,
+									true,
+									Messages.get(WndRanking.class, "notes_save"),
+									Messages.get(WndRanking.class, "hall_no")){
+								@Override
+								public void onSelect(boolean positive, String text) {
+									if (positive) {
+										target.note = text.trim();
+										Rankings.INSTANCE.save();
+										WndRanking.this.hide();
+										ShatteredPixelDungeon.scene().addToFront(new WndRanking(target));
+									}
+								}
+							});
+						}
+					};
+					btnNotes.setRect(0, rowTop, 115, 16);
+					add(btnNotes);
+					rowTop += 16;
+				}
+
+				RedButton btnHall = new RedButton(Messages.get(WndRanking.class, inHall ? "hall_return" : "hall_move")){
+					@Override
+					public void onClick() {
+						super.onClick();
+						ShatteredPixelDungeon.scene().addToFront(new WndOptions(
+								Icons.get(Icons.BADGES),
+								Messages.get(WndRanking.class, inHall ? "hall_return" : "hall_move"),
+								Messages.get(WndRanking.class, inHall ? "hall_return_desc" : "hall_move_desc"),
+								Messages.get(WndRanking.class, "hall_yes"),
+								Messages.get(WndRanking.class, "hall_no")){
+							@Override
+							protected void onSelect(int index) {
+								if (index == 0){
+									if (inHall) Rankings.INSTANCE.returnFromHall(target);
+									else Rankings.INSTANCE.moveToHall(target);
+									WndRanking.this.hide();
+									ShatteredPixelDungeon.switchNoFade(RankingsScene.class);
+								}
+							}
+						});
+					}
+				};
+				btnHall.setRect(0, rowTop, 115, 16);
+				add(btnHall);
+				rowTop += 16;
+
+				if (inHall) {
+					RedButton btnPage = new RedButton(Messages.get(WndRanking.class, "hall_page")){
+						@Override
+						public void onClick() {
+							super.onClick();
+							final ArrayList<Integer> pages = new ArrayList<>();
+							ArrayList<String> labels = new ArrayList<>();
+							for (int pg = 0; pg < Rankings.INSTANCE.hallPages; pg++) {
+								if (pg == target.hallPage) continue;
+								pages.add(pg);
+								labels.add(Messages.get(WndRanking.class, "hall_page_n", pg + 1));
+							}
+							pages.add(Rankings.INSTANCE.hallPages);
+							labels.add(Messages.get(WndRanking.class, "hall_page_new"));
+							ShatteredPixelDungeon.scene().addToFront(new WndOptions(
+									Icons.get(Icons.BADGES),
+									Messages.get(WndRanking.class, "hall_page"),
+									Messages.get(WndRanking.class, "hall_page_desc", target.hallPage + 1),
+									labels.toArray(new String[0])){
+								@Override
+								protected void onSelect(int index) {
+									Rankings.INSTANCE.setHallPage(target, pages.get(index));
+									WndRanking.this.hide();
+									ShatteredPixelDungeon.switchNoFade(RankingsScene.class);
+								}
+							});
+						}
+					};
+					btnPage.setRect(0, rowTop, 115, 16);
+					add(btnPage);
+				}
+			}
+
 		}
 		
 		private float statSlot( Group parent, String label, String value, float pos ) {
-
-			int size = 7;
-			RenderedTextBlock txt;
-			do {
-				txt = PixelScene.renderTextBlock( label, size );
-				size--;
-			} while (txt.width() >= WIDTH * 0.55f);
-			txt.setPos(0, pos + (6 - txt.height())/2);
-			PixelScene.align(txt);
+			
+			RenderedTextBlock txt = PixelScene.renderTextBlock( label, 7 );
+			txt.setPos(0, pos);
 			parent.add( txt );
-
-			size = 7;
-			do {
-				txt = PixelScene.renderTextBlock( value, size );
-				size--;
-			} while (txt.width() >= WIDTH * 0.45f);
-			txt.setPos(WIDTH * 0.55f, pos + (6 - txt.height())/2);
+			
+			txt = PixelScene.renderTextBlock( value, 7 );
+			txt.setPos(WIDTH * 0.6f, pos);
 			PixelScene.align(txt);
 			parent.add( txt );
 			
@@ -325,124 +417,93 @@ public class WndRanking extends WndTabbed {
 		}
 	}
 
-	private class TalentsTab extends Group{
-
-		public TalentsTab(){
-			super();
-
-			camera = WndRanking.this.camera;
-
-			int tiers = 1;
-			if (Dungeon.hero.lvl >= 6) tiers++;
-			if (Dungeon.hero.lvl >= 12 && Dungeon.hero.subClass != HeroSubClass.NONE) tiers++;
-			if (Dungeon.hero.lvl >= 20 && Dungeon.hero.armorAbility != null) tiers++;
-			while (Dungeon.hero.talents.size() > tiers){
-				Dungeon.hero.talents.remove(Dungeon.hero.talents.size()-1);
-			}
-
-			TalentsPane p = new TalentsPane(TalentButton.Mode.INFO);
-			add(p);
-			p.setPos(0, 0);
-			p.setSize(WIDTH, HEIGHT);
-			p.setPos(0, 0);
-
-		}
-
-	}
-
 	private class ItemsTab extends Group {
 		
 		private float pos;
+        private ScrollPane scrollpane = new ScrollPane(new Component()) {
+            @Override
+            public void onClick(float x, float y) {
+                for (ItemButton item : itemButton) {
+                    if (item.onClick(x, y)) break;
+                }
+            }
+        };
+        private Component items = scrollpane.content();
+        private ArrayList<ItemButton> itemButton;
 		
 		public ItemsTab() {
 			super();
-			
+
+
+            camera = WndRanking.this.camera;
+            itemButton = new ArrayList<>();
+
+            add(scrollpane);
+            items.clear();
+
 			Belongings stuff = Dungeon.hero.belongings;
+            Trinket trinket = stuff.getItem(Trinket.class);
+
+            for (int i = -1; i < QuickSlot.SIZE; i++){
+                Item item = null;
+                if (i == -1){
+                    item = trinket;
+                } else if (Dungeon.quickslot.isNonePlaceholder(i)) {
+                    item = Dungeon.quickslot.getItem(i);
+                }
+                if (item != null){
+                    addItem(item);
+                }
+            }
+
 			if (stuff.weapon != null) {
 				addItem( stuff.weapon );
 			}
 			if (stuff.armor != null) {
 				addItem( stuff.armor );
 			}
-			if (stuff.artifact != null) {
-				addItem( stuff.artifact );
-			}
-			if (stuff.misc != null) {
-				addItem( stuff.misc );
-			}
-			if (stuff.ring != null) {
-				addItem( stuff.ring );
-			}
+
+			stuff.artifacts.forEach(this::addItem);
+			stuff.miscs.forEach(this::addItem);
+			stuff.rings.forEach(this::addItem);
 
 			pos = 0;
 
-			int slotsActive = 0;
-			for (int i = 0; i < QuickSlot.SIZE; i++){
-				if (Dungeon.quickslot.isNonePlaceholder(i)){
-					slotsActive++;
-				}
-			}
+			//int slotsActive = 0;
+			//for (int i = 0; i < QuickSlot.SIZE; i++){
+			//	if (Dungeon.quickslot.isNonePlaceholder(i)){
+			//		slotsActive++;
+			//	}
+			//}
 
-			Trinket trinket = stuff.getItem(Trinket.class);
-			if (trinket != null){
-				slotsActive++;
-			}
 
-			float slotWidth = Math.min(28, ((WIDTH - slotsActive + 1) / (float)slotsActive));
+			//if (trinket != null){
+			//	slotsActive++;
+			//}
 
-			for (int i = -1; i < QuickSlot.SIZE; i++){
-				Item item = null;
-				if (i == -1){
-					item = trinket;
-				} else if (Dungeon.quickslot.isNonePlaceholder(i)) {
-					item = Dungeon.quickslot.getItem(i);
-				}
-				if (item != null){
-					QuickSlotButton slot = new QuickSlotButton(item);
+			//float slotWidth = Math.min(28, ((WIDTH - slotsActive + 1) / (float)slotsActive));
 
-					slot.setRect( pos, 120, slotWidth, 23 );
-					PixelScene.align(slot);
+            scrollpane.setRect(0, 0, WIDTH, HEIGHT);
+            scrollpane.scrollTo(0, 0);
 
-					add(slot);
-
-					pos += slotWidth + 1;
-
-				}
-			}
-
-			EscapeCrystal crystal = Dungeon.hero.belongings.getItem(EscapeCrystal.class);
-			if (crystal != null){
-				IconButton vaultInv = new IconButton(new ItemSprite(ItemSpriteSheet.ESCAPE)){
-					@Override
-					protected void onClick() {
-						Bundle items = crystal.storedItems;
-						crystal.restoreHeroBelongings(Dungeon.hero, null);
-						crystal.storedItems = items; //want to preserve this
-						ShatteredPixelDungeon.scene().addToFront(new WndVaultItems());
-					}
-				};
-				vaultInv.setRect(width-16, 2, 16, 16);
-				add(vaultInv);
-			}
 		}
 		
-		private void addItem( Item item ) {
-			ItemButton slot = new ItemButton( item );
+		private void addItem(Item item) {
+			ItemButton slot = new ItemButton( item ){
+                @Override
+                protected void layout() {
+                    super.layout();
+                    hotArea.y = -5000;
+                }
+            };
 			slot.setRect( 0, pos, width, ItemButton.HEIGHT );
 			add( slot );
+            items.add( slot );
+            itemButton.add( slot );
+            items.setSize(WIDTH - ItemButton.HEIGHT, pos);
 			
 			pos += slot.height() + 1;
 		}
-	}
-
-	private class WndVaultItems extends Window {
-
-		public WndVaultItems(){
-			resize(WIDTH, HEIGHT);
-
-			add(new ItemsTab());
-		}
-
 	}
 	
 	private class BadgesTab extends Group {
@@ -472,12 +533,18 @@ public class WndRanking extends WndTabbed {
 
 			float pos = 0;
 
-			for (int i=0; i < Challenges.NAME_IDS.length; i++) {
+            ScrollPane scrollpane = new ScrollPane( new Component() );
+            add(scrollpane);
 
-				final String challenge = Challenges.NAME_IDS[i];
+            Component challenges = scrollpane.content();
+            challenges.clear();
+
+			for (int i=0; i < Challenges.values().length; i++) {
+
+				final String challenge = Challenges.values()[i].nameId;
 
 				CheckBox cb = new CheckBox( Messages.titleCase(Messages.get(Challenges.class, challenge)) );
-				cb.checked( (Dungeon.challenges & Challenges.MASKS[i]) != 0 );
+				cb.checked( Dungeon.challenges[i]);
 				cb.active = false;
 
 				if (i > 0) {
@@ -486,10 +553,11 @@ public class WndRanking extends WndTabbed {
 				cb.setRect( 0, pos, WIDTH-16, 15 );
 
 				add( cb );
+                challenges.add( cb );
 
 				IconButton info = new IconButton(Icons.get(Icons.INFO)){
 					@Override
-					protected void onClick() {
+                    public void onClick() {
 						super.onClick();
 						ShatteredPixelDungeon.scene().add(
 								new WndMessage(Messages.get(Challenges.class, challenge+"_desc"))
@@ -498,9 +566,14 @@ public class WndRanking extends WndTabbed {
 				};
 				info.setRect(cb.right(), pos, 16, 15);
 				add(info);
+                challenges.add( info );
 
 				pos = cb.bottom();
 			}
+
+            challenges.setSize(WIDTH-16, pos);
+            scrollpane.setRect(0, 0, WIDTH, HEIGHT);
+            scrollpane.scrollTo(0, 0);
 		}
 
 	}
@@ -523,17 +596,11 @@ public class WndRanking extends WndTabbed {
 			
 			slot.item( item );
 			if (item.cursed && item.cursedKnown) {
-				bg.ra = +0.3f;
-				bg.ga = -0.15f;
-				bg.ba = -0.15f;
+				bg.ra = +0.2f;
+				bg.ga = -0.1f;
 			} else if (!item.isIdentified()) {
-				if ((item instanceof EquipableItem || item instanceof Wand) && item.cursedKnown){
-					bg.ba = +0.3f;
-					bg.ra = -0.1f;
-				} else {
-					bg.ra = +0.35f;
-					bg.ba = +0.35f;
-				}
+				bg.ra = 0.1f;
+				bg.ba = 0.1f;
 			}
 		}
 		
@@ -567,6 +634,7 @@ public class WndRanking extends WndTabbed {
 					y + (height - name.height()) / 2
 			);
 			PixelScene.align(name);
+            hotArea.width = hotArea.height = 0;
 			
 			super.layout();
 		}
@@ -580,9 +648,16 @@ public class WndRanking extends WndTabbed {
 		protected void onPointerUp() {
 			bg.brightness( 1.0f );
 		}
-		
+
+        protected boolean onClick(float x, float y) {
+            if (!inside(x, y)) return false;
+            Sample.INSTANCE.play(Assets.Sounds.CLICK);
+            onClick();
+            return true;
+        }
+
 		@Override
-		protected void onClick() {
+        public void onClick() {
 			Game.scene().add( new WndInfoItem( item ) );
 		}
 	}
@@ -634,7 +709,7 @@ public class WndRanking extends WndTabbed {
 		}
 
 		@Override
-		protected void onClick() {
+        public void onClick() {
 			Game.scene().add(new WndInfoItem(item));
 		}
 	}

@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -21,6 +24,8 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.windows;
 
+
+import java.math.BigInteger;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.GamesInProgress;
 import com.shatteredpixel.shatteredpixeldungeon.ShatteredPixelDungeon;
@@ -31,15 +36,12 @@ import com.shatteredpixel.shatteredpixeldungeon.scenes.InterlevelScene;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.PixelScene;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.StartScene;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.HeroSprite;
-import com.shatteredpixel.shatteredpixeldungeon.ui.ActionIndicator;
-import com.shatteredpixel.shatteredpixeldungeon.ui.Icons;
-import com.shatteredpixel.shatteredpixeldungeon.ui.RedButton;
-import com.shatteredpixel.shatteredpixeldungeon.ui.RenderedTextBlock;
-import com.shatteredpixel.shatteredpixeldungeon.ui.Window;
+import com.shatteredpixel.shatteredpixeldungeon.ui.*;
 import com.shatteredpixel.shatteredpixeldungeon.utils.DungeonSeed;
 import com.watabou.noosa.Game;
 
 import java.util.Locale;
+import java.util.stream.IntStream;
 
 public class WndGameInProgress extends Window {
 	
@@ -53,12 +55,16 @@ public class WndGameInProgress extends Window {
 		
 		final GamesInProgress.Info info = GamesInProgress.check(slot);
 		
-		String className = null;
+		String className;
 		if (info.subClass != HeroSubClass.NONE){
 			className = info.subClass.title();
 		} else {
 			className = info.heroClass.title();
 		}
+
+        if (!info.customHeroName.isEmpty()) {
+            className = info.customHeroName;
+        }
 		
 		IconTitle title = new IconTitle();
 		title.icon( HeroSprite.avatar(info.heroClass, info.armorTier) );
@@ -67,14 +73,14 @@ public class WndGameInProgress extends Window {
 		title.setRect( 0, 0, WIDTH, 0 );
 		add(title);
 		
-		if (info.challenges > 0) GAP -= 2;
+		if (IntStream.range(0, info.challenges.length).anyMatch(i -> info.challenges[i])) GAP -= 2;
 		
 		pos = title.bottom() + GAP;
 		
-		if (info.challenges > 0) {
+		if (IntStream.range(0, info.challenges.length).anyMatch(i -> info.challenges[i])) {
 			RedButton btnChallenges = new RedButton( Messages.get(this, "challenges") ) {
 				@Override
-				protected void onClick() {
+                public void onClick() {
 					Game.scene().add( new WndChallenges( info.challenges, false ) );
 				}
 			};
@@ -91,15 +97,33 @@ public class WndGameInProgress extends Window {
 		int strBonus = info.strBonus;
 		if (strBonus > 0)           statSlot( Messages.get(this, "str"), info.str + " + " + strBonus );
 		else if (strBonus < 0)      statSlot( Messages.get(this, "str"), info.str + " - " + -strBonus );
-		else                        statSlot( Messages.get(this, "str"), info.str );
-		if (info.shld > 0)  statSlot( Messages.get(this, "health"), info.hp + "+" + info.shld + "/" + info.ht );
+		else                        statSlot( Messages.get(this, "str"), BigInteger.valueOf(info.str) );
+		if ((info.shld.compareTo(BigInteger.ZERO) > 0))  statSlot( Messages.get(this, "health"), info.hp + "+" + info.shld + "/" + info.ht );
 		else                statSlot( Messages.get(this, "health"), (info.hp) + "/" + info.ht );
 		statSlot( Messages.get(this, "exp"), info.exp + "/" + Hero.maxExp(info.level) );
 		
 		pos += GAP;
 		statSlot( Messages.get(this, "gold"), info.goldCollected );
-		statSlot( Messages.get(this, "depth"), info.maxDepth );
-		if (info.daily) {
+		if (info.cycle != 0){
+			statSlot(Messages.get(this, "depth"), (info.maxDepth) + " " + Messages.get(this, "cycle", info.cycle));
+		} else {
+			statSlot(Messages.get(this, "depth"), BigInteger.valueOf(info.maxDepth));
+		}
+		if (info.monthly) {
+			if (info.monthlyReplay) {
+				statSlot(Messages.get(this, "monthly_replay_for"), "_" + info.customSeed + "_");
+			} else {
+				statSlot(Messages.get(this, "monthly_for"), "_" + info.customSeed + "_");
+			}
+		} else if (info.weekly) {
+            if (info.weeklyReplay) {
+                statSlot("_Weekly Replay For_", "_" + info.customSeed + "_");
+            } else {
+                statSlot("_Weekly For_", "_" + info.customSeed + "_");
+            }
+        } else if (info.practice) {
+			statSlot(Messages.get(this, "practice_mode"), "_" + Messages.get(this, "practice_value") + "_");
+        } else if (info.daily) {
 			if (info.dailyReplay) {
 				statSlot(Messages.get(this, "replay_for"), "_" + info.customSeed + "_");
 			} else {
@@ -115,14 +139,17 @@ public class WndGameInProgress extends Window {
 		
 		RedButton cont = new RedButton(Messages.get(this, "continue")){
 			@Override
-			protected void onClick() {
+            public void onClick() {
 				super.onClick();
 				
 				GamesInProgress.curSlot = slot;
 				
 				Dungeon.hero = null;
 				Dungeon.daily = Dungeon.dailyReplay = false;
-				ActionIndicator.clearAction();
+				Dungeon.practice = false;
+                Dungeon.weekly = Dungeon.weeklyReplay = false;
+				Dungeon.monthly = Dungeon.monthlyReplay = false;
+				ActionIndicator.action = null;
 				InterlevelScene.mode = InterlevelScene.Mode.CONTINUE;
 				ShatteredPixelDungeon.switchScene(InterlevelScene.class);
 			}
@@ -130,7 +157,7 @@ public class WndGameInProgress extends Window {
 		
 		RedButton erase = new RedButton( Messages.get(this, "erase")){
 			@Override
-			protected void onClick() {
+            public void onClick() {
 				super.onClick();
 				
 				ShatteredPixelDungeon.scene().add(new WndOptions(Icons.get(Icons.WARNING),
@@ -161,22 +188,15 @@ public class WndGameInProgress extends Window {
 	}
 	
 	private void statSlot( String label, String value ) {
-
-		int size = 8;
-		RenderedTextBlock txt;
-		do {
-			txt = PixelScene.renderTextBlock( label, size );
-			size--;
-		} while (txt.width() >= WIDTH * 0.55f);
-		txt.setPos(0, pos + (6 - txt.height())/2);
-		PixelScene.align(txt);
+		
+		RenderedTextBlock txt = PixelScene.renderTextBlock( label, 8 );
+		txt.setPos(0, pos);
 		add( txt );
 
-		size = 8;
-		do {
-			txt = PixelScene.renderTextBlock( value, size );
-			size--;
-		} while (txt.width() >= WIDTH * 0.45f);
+		int size = 8;
+		if (value.length() >= 14) size -=2;
+		if (value.length() >= 18) size -=1;
+		txt = PixelScene.renderTextBlock( value, size );
 		txt.setPos(WIDTH * 0.55f, pos + (6 - txt.height())/2);
 		PixelScene.align(txt);
 		add( txt );
@@ -184,7 +204,7 @@ public class WndGameInProgress extends Window {
 		pos += GAP + txt.height();
 	}
 	
-	private void statSlot( String label, int value ) {
-		statSlot( label, Integer.toString( value ) );
+	private void statSlot(String label, BigInteger value ) {
+		statSlot( label, value.toString() );
 	}
 }

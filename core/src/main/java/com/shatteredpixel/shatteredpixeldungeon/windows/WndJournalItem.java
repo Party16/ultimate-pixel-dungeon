@@ -3,7 +3,7 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -21,7 +21,11 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.windows;
 
+import com.shatteredpixel.shatteredpixeldungeon.ShatteredPixelDungeon;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.typemastery.TypeMastery;
+import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.PixelScene;
+import com.shatteredpixel.shatteredpixeldungeon.ui.RedButton;
 import com.watabou.input.PointerEvent;
 import com.watabou.noosa.Image;
 import com.watabou.noosa.PointerArea;
@@ -29,6 +33,10 @@ import com.watabou.noosa.PointerArea;
 public class WndJournalItem extends WndTitledMessage {
 
 	public WndJournalItem(Image icon, String title, String message ) {
+		this( icon, title, message, null );
+	}
+
+	public WndJournalItem(Image icon, String title, String message, Class<?> itemClass ) {
 		super( icon, title, message);
 
 		PointerArea blocker = new PointerArea( 0, 0, PixelScene.uiCamera.width, PixelScene.uiCamera.height ) {
@@ -39,6 +47,21 @@ public class WndJournalItem extends WndTitledMessage {
 		};
 		blocker.camera = PixelScene.uiCamera;
 		add(blocker);
+
+		if (itemClass != null && !"???".equals( title ) && TypeMastery.isMastered( itemClass )) {
+			float by = text.bottom() + 4;
+			final Class<?> cls = itemClass;
+			RedButton btn = new RedButton( Messages.get( WndJournalItem.class, "mastery" ) ) {
+				@Override
+				public void onClick() {
+					ShatteredPixelDungeon.scene().addToFront( new WndWeaponMastery( cls ) );
+				}
+			};
+			btn.setRect( 0, by, width, 16 );
+			add( btn );
+			resize( (int) width, (int) (by + 16 + 2) );
+			btn.setRect( 0, by, width, 16 );
+		}
 
 	}
 

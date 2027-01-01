@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -21,94 +24,145 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.windows;
 
-import com.shatteredpixel.shatteredpixeldungeon.Challenges;
-import com.shatteredpixel.shatteredpixeldungeon.SPDSettings;
-import com.shatteredpixel.shatteredpixeldungeon.ShatteredPixelDungeon;
+import com.badlogic.gdx.utils.Array;
+import com.badlogic.gdx.utils.ObjectMap;
+import com.badlogic.gdx.utils.OrderedMap;
+import com.shatteredpixel.shatteredpixeldungeon.*;
+import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.PixelScene;
-import com.shatteredpixel.shatteredpixeldungeon.ui.CheckBox;
-import com.shatteredpixel.shatteredpixeldungeon.ui.IconButton;
-import com.shatteredpixel.shatteredpixeldungeon.ui.Icons;
-import com.shatteredpixel.shatteredpixeldungeon.ui.RenderedTextBlock;
-import com.shatteredpixel.shatteredpixeldungeon.ui.Window;
+import com.shatteredpixel.shatteredpixeldungeon.ui.*;
+import com.watabou.noosa.audio.Sample;
+import com.watabou.noosa.ui.Component;
 
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
 
 public class WndChallenges extends Window {
 
-	private static final int WIDTH		= 120;
+	private final int WIDTH = 120;
 	private static final int TTL_HEIGHT = 16;
 	private static final int BTN_HEIGHT = 16;
-	private static final int GAP        = 1;
+	private static final int GAP = 1;
 
 	private boolean editable;
-	private ArrayList<CheckBox> boxes;
+	private ArrayList<IconButton> infos = new ArrayList<>();
+	private ArrayList<ConduitBox> boxes;
 
-	public WndChallenges( int checked, boolean editable ) {
-
+	public WndChallenges(boolean[] checked, boolean editable) {
 		super();
 
 		this.editable = editable;
 
-		RenderedTextBlock title = PixelScene.renderTextBlock( Messages.get(this, "title"), 12 );
-		title.hardlight( TITLE_COLOR );
+		int height = Math.min((Challenges.values().length + 1) * (BTN_HEIGHT + GAP),
+				(int) (PixelScene.uiCamera.height * 0.9))/4*3;
+		resize(WIDTH, height);
+
+		RenderedTextBlock title = PixelScene.renderTextBlock(Messages.get(this, "title"), 12);
+		title.hardlight(TITLE_COLOR);
 		title.setPos(
 				(WIDTH - title.width()) / 2,
-				(TTL_HEIGHT - title.height()) / 2
-		);
+				(TTL_HEIGHT - title.height()) / 2);
 		PixelScene.align(title);
-		add( title );
+		add(title);
 
 		boxes = new ArrayList<>();
+		float pos = 2;
+		int i = 0;
 
-		float pos = TTL_HEIGHT;
-		for (int i=0; i < Challenges.NAME_IDS.length; i++) {
+		ScrollPane pane = new ScrollPane(new Component()) {
+			@Override
+			public void onClick(float x, float y) {
+				if (editable) {
+					for (ConduitBox box : boxes) {
+						if (box.onClick(x, y)) break;
+					}
+				}
+				for (int j = 0; j < infos.size(); j++) {
+					if (infos.get(j).inside(x, y)) {
+						String challenge = Challenges.values()[j].nameId;
+						ShatteredPixelDungeon.scene().add(
+								new WndTitledMessage(Icons.get(Icons.CHALLENGE_ON),
+										Messages.titleCase(Messages.get(Challenges.class, challenge)),
+										Messages.get(Challenges.class, challenge + "_desc"))
+						);
+						break;
+					}
+				}
+			}
+		};
+		add(pane);
+		pane.setRect(0, title.bottom() + 2, WIDTH, height - title.bottom() - 2);
+		Component content = pane.content();
 
-			final String challenge = Challenges.NAME_IDS[i];
-			
-			CheckBox cb = new CheckBox( Messages.titleCase(Messages.get(Challenges.class, challenge)) );
-			cb.checked( (checked & Challenges.MASKS[i]) != 0 );
+		for (Challenges chal : Challenges.values()) {
+			final String challenge = chal.nameId;
+			String chaltitle = Messages.titleCase(Messages.get(Challenges.class, challenge));
+
+			ConduitBox cb = new ConduitBox(chaltitle);
+			cb.checked(checked[chal.ordinal()]);
 			cb.active = editable;
 
-			if (i > 0) {
+			if (++i > 0) {
 				pos += GAP;
 			}
-			cb.setRect( 0, pos, WIDTH-16, BTN_HEIGHT );
+			cb.setRect(0, pos, WIDTH - 16, BTN_HEIGHT);
 
-			add( cb );
-			boxes.add( cb );
-			
-			IconButton info = new IconButton(Icons.get(Icons.INFO)){
+			content.add(cb);
+			boxes.add(cb);
+
+			IconButton info = new IconButton(Icons.get(Icons.INFO)) {
 				@Override
-				protected void onClick() {
-					super.onClick();
-					ShatteredPixelDungeon.scene().add(
-							new WndMessage(Messages.get(Challenges.class, challenge+"_desc"))
-					);
+				protected void layout() {
+					super.layout();
+					hotArea.y = -5000;
 				}
 			};
 			info.setRect(cb.right(), pos, 16, BTN_HEIGHT);
-			add(info);
-			
+			content.add(info);
+			infos.add(info);
+
 			pos = cb.bottom();
 		}
 
-		resize( WIDTH, (int)pos );
+		content.setSize(WIDTH, pos);
 	}
 
 	@Override
 	public void onBackPressed() {
-
 		if (editable) {
-			int value = 0;
-			for (int i=0; i < boxes.size(); i++) {
-				if (boxes.get( i ).checked()) {
-					value |= Challenges.MASKS[i];
-				}
+			boolean[] value = new boolean[Challenges.values().length];
+			for (int i = 0; i < boxes.size(); i++) {
+				value[i] = boxes.get(i).checked();
 			}
-			SPDSettings.challenges( value );
+			SPDSettings.challenges(value);
+		}
+		super.onBackPressed();
+	}
+
+	public class ConduitBox extends CheckBox {
+		public ConduitBox(String label) {
+			super(label);
 		}
 
-		super.onBackPressed();
+		@Override
+        public void onClick() {
+			super.onClick();
+		}
+
+		protected boolean onClick(float x, float y) {
+			if (!inside(x, y)) return false;
+			Sample.INSTANCE.play(Assets.Sounds.CLICK);
+			onClick();
+			return true;
+		}
+
+		@Override
+		protected void layout() {
+			super.layout();
+			hotArea.width = hotArea.height = 0;
+		}
 	}
 }
