@@ -1,12 +1,8 @@
 hi, i have no idea how to code and how the real world works
 
-i just wanted to mesh together my favorite features of the different pd variations and remove the features i dislike
+just wanted to mesh together some pd variations and whatnot
 
-apologies for the incoherent/maybe suspicious? mess this is
-
----
-
-i thought of naming this "ultimate pd" but that's too cheesy, maybe
+apologies for the incoherent mess this is
 
 ---
 
