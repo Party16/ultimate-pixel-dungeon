@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -21,6 +24,8 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.levels.traps;
 
+
+import java.math.BigInteger;
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
@@ -56,7 +61,7 @@ public class GuardianTrap extends Trap {
 
 		Sample.INSTANCE.play( Assets.Sounds.ALERT );
 
-		for (int i = 0; i < (scalingDepth() - 5)/5; i++){
+		for (int i = 0; (BigInteger.valueOf(i).compareTo(BigInteger.valueOf(20).min((scalingDepth().subtract(BigInteger.valueOf(5))).divide(BigInteger.valueOf(5)))) < 0); i++){
 			Guardian guardian = new Guardian();
 			guardian.createWeapon(false);
 			guardian.state = guardian.WANDERING;
@@ -74,7 +79,7 @@ public class GuardianTrap extends Trap {
 		{
 			spriteClass = GuardianSprite.class;
 
-			EXP = 0;
+			EXP = BigInteger.ZERO;
 			state = WANDERING;
 
 			levelGenStatue = false;
@@ -85,7 +90,7 @@ public class GuardianTrap extends Trap {
 			weapon = (MeleeWeapon) Generator.randomUsingDefaults(Generator.Category.WEAPON);
 			weapon.cursed = false;
 			weapon.enchant(null);
-			weapon.level(0);
+			weapon.level(BigInteger.ZERO);
 		}
 
 		@Override

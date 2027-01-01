@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -21,15 +24,15 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.levels.traps;
 
+
+import java.math.BigInteger;
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Badges;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.ShatteredPixelDungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
-import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
-import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
 import com.shatteredpixel.shatteredpixeldungeon.effects.Beam;
 import com.shatteredpixel.shatteredpixeldungeon.items.Heap;
 import com.shatteredpixel.shatteredpixeldungeon.mechanics.Ballistica;
@@ -46,7 +49,7 @@ public class DisintegrationTrap extends Trap {
 		shape = CROSSHAIR;
 		
 		canBeHidden = false;
-		avoidsClosedSpaces = true;
+		avoidsHallways = true;
 	}
 
 	@Override
@@ -55,8 +58,7 @@ public class DisintegrationTrap extends Trap {
 
 		//find the closest char that can be aimed at
 		//can't target beyond view distance, with a min of 6 (torch range)
-		//add 0.5 for better consistency with vision radius shape
-		float range = Math.max(6, Dungeon.level.viewDistance)+0.5f;
+		int range = Math.max(6, Dungeon.level.viewDistance);
 		if (target == null){
 			float closestDist = Float.MAX_VALUE;
 			for (Char ch : Actor.chars()){
@@ -80,15 +82,11 @@ public class DisintegrationTrap extends Trap {
 		if (heap != null) heap.explode();
 		
 		if (target != null) {
-			if (target instanceof Mob){
-				Buff.prolong(target, Trap.HazardAssistTracker.class, HazardAssistTracker.DURATION);
-			}
 			if (Dungeon.level.heroFOV[pos] || Dungeon.level.heroFOV[target.pos]) {
 				Sample.INSTANCE.play(Assets.Sounds.RAY);
 				ShatteredPixelDungeon.scene().add(new Beam.DeathRay(DungeonTilemap.tileCenterToWorld(pos), target.sprite.center()));
-				Sample.INSTANCE.play( Assets.Sounds.RAY );
 			}
-			target.damage( Random.NormalIntRange(30, 50) + scalingDepth(), this );
+			target.damage( BigInteger.valueOf(Random.NormalIntRange(30, 50)).add(scalingDepth()), this );
 			if (target == Dungeon.hero){
 				Hero hero = (Hero)target;
 				if (!hero.isAlive()){

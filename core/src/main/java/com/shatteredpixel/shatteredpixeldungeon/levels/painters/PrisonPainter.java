@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -63,30 +66,30 @@ public class PrisonPainter extends RegularPainter {
 			}
 		}
 
-		for (Room r : rooms){
-			if (r instanceof SpecialRoom){
-				continue;
-			}
-			int chance = 15; //1/15 by default, some rooms can be more common though
-			if (r instanceof FissureRoom){
-				chance = 3;
-			} else if (r instanceof ChasmBridgeRoom){
-				chance = 5;
-			}
+        for (Room r : rooms){
+            if (r instanceof SpecialRoom){
+                continue;
+            }
+            int chance = 15; //1/15 by default, some rooms can be more common though
+            if (r instanceof FissureRoom){
+                chance = 3;
+            } else if (r instanceof ChasmBridgeRoom){
+                chance = 5;
+            }
 
-			int cell;
-			for (int y = r.bottom-1; y > r.top; y--){
-				cell = r.left+1 + level.width()*y;
-				for (int x = r.left+1; x < r.right; x++){
-					if (level.map[cell] == Terrain.CHASM && level.map[cell-level.width()] == Terrain.CHASM){
-						if (Random.Int(chance) == 0){
-							level.map[cell] = Terrain.REGION_DECO_ALT;
-						}
-					}
-					cell++;
-				}
-			}
-		}
+            int cell;
+            for (int y = r.bottom-1; y > r.top; y--){
+                cell = r.left+1 + level.width()*y;
+                for (int x = r.left+1; x < r.right; x++){
+                    if (level.map[cell] == Terrain.CHASM && level.map[cell-level.width()] == Terrain.CHASM){
+                        if (Random.Int(chance) == 0){
+                            level.map[cell] = Terrain.REGION_DECO_ALT;
+                        }
+                    }
+                    cell++;
+                }
+            }
+        }
 		
 		for (int i=0; i < w; i++) {
 			if (map[i] == Terrain.WALL &&

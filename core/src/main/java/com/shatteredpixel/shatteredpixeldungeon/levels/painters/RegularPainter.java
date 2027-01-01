@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -21,10 +24,10 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.levels.painters;
 
+import com.shatteredpixel.shatteredpixeldungeon.Modifiers;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.SPDSettings;
 import com.shatteredpixel.shatteredpixeldungeon.ShatteredPixelDungeon;
-import com.shatteredpixel.shatteredpixeldungeon.items.trinkets.TrapMechanism;
 import com.shatteredpixel.shatteredpixeldungeon.journal.Document;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Level;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Patch;
@@ -35,12 +38,7 @@ import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.special.SpecialRoom
 import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard.StandardRoom;
 import com.shatteredpixel.shatteredpixeldungeon.levels.traps.Trap;
 import com.watabou.noosa.Game;
-import com.watabou.utils.Graph;
-import com.watabou.utils.PathFinder;
-import com.watabou.utils.Point;
-import com.watabou.utils.Random;
-import com.watabou.utils.Rect;
-import com.watabou.utils.Reflection;
+import com.watabou.utils.*;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -51,7 +49,7 @@ public abstract class RegularPainter extends Painter {
 	private int waterSmoothness;
 	
 	public RegularPainter setWater(float fill, int smoothness){
-		waterFill = fill;
+		waterFill = Modifiers.areaFill(fill, Modifiers.WATER);
 		waterSmoothness = smoothness;
 		return this;
 	}
@@ -60,7 +58,7 @@ public abstract class RegularPainter extends Painter {
 	private int grassSmoothness;
 	
 	public RegularPainter setGrass(float fill, int smoothness){
-		grassFill = fill;
+		grassFill = Modifiers.areaFill(fill, Modifiers.GRASS);
 		grassSmoothness = smoothness;
 		return this;
 	}
@@ -182,8 +180,9 @@ public abstract class RegularPainter extends Painter {
 			}
 		}
 	}
+	
+	protected void paintDoors( Level l, ArrayList<Room> rooms ) {
 
-	public float hiddenDoorChance( Level l ){
 		float hiddenDoorChance = 0;
 		if (Dungeon.depth > 1){
 			//chance for a hidden door scales from 2/20 on floor 2 to 20/20 on floor 20
@@ -193,12 +192,6 @@ public abstract class RegularPainter extends Painter {
 			//pull the value of extra secret doors toward 50% on secrets level feel
 			hiddenDoorChance = (0.5f + hiddenDoorChance)/2f;
 		}
-		return hiddenDoorChance;
-	}
-	
-	protected void paintDoors( Level l, ArrayList<Room> rooms ) {
-
-		float hiddenDoorChance = hiddenDoorChance(l);
 
 		HashMap<Room, Room> roomMerges = new HashMap<>();
 
@@ -219,7 +212,7 @@ public abstract class RegularPainter extends Painter {
 				int door = d.x + d.y * l.width();
 				
 				if (d.type == Room.Door.Type.REGULAR){
-					if (Random.Float() < hiddenDoorChance) {
+					if (Random.Float() < Modifiers.hiddenDoors(hiddenDoorChance)) {
 						d.type = Room.Door.Type.HIDDEN;
 						//all standard rooms must have an unbroken path to all other standard rooms
 						if (l.feeling != Level.Feeling.SECRETS){
@@ -263,17 +256,16 @@ public abstract class RegularPainter extends Painter {
 						d.type = Room.Door.Type.UNLOCKED;
 					}
 
-				}
-
-				//unlocked entrance doors on floor 1 are hidden during tutorial
-				//unlocked entrance doors on floor 2 are hidden if the player hasn't picked up 2nd guidebook page
-				if (d.type == Room.Door.Type.UNLOCKED && (r.isEntrance() || n.isEntrance())){
-					if ((Dungeon.depth == 1 && SPDSettings.intro())
+					//entrance doors on floor 1 are hidden during tutorial
+					//entrance doors on floor 2 are hidden if the player hasn't picked up 2nd guidebook page
+					if (r.isEntrance() || n.isEntrance()){
+						if ((Dungeon.depth == 1 && SPDSettings.intro())
 							|| (Dungeon.depth == 2 && !Document.ADVENTURERS_GUIDE.isPageFound(Document.GUIDE_SEARCHING))) {
-						d.type = Room.Door.Type.HIDDEN;
+							d.type = Room.Door.Type.HIDDEN;
+						}
 					}
 				}
-
+				
 				switch (d.type) {
 					case EMPTY:
 						l.map[door] = Terrain.EMPTY;
@@ -449,59 +441,62 @@ public abstract class RegularPainter extends Painter {
 		//no more than one trap every 5 valid tiles.
 		nTraps = Math.min(nTraps, validCells.size()/5);
 
-		//for traps that want to avoid being in enclosed spaces
-		ArrayList<Integer> validOpenSpace = new ArrayList<>();
+		//for traps that want to avoid being in hallways
+		ArrayList<Integer> validNonHallways = new ArrayList<>();
 
 		//temporarily use the passable array for the next step
 		for (int i = 0; i < l.length(); i++){
 			l.passable[i] = (Terrain.flags[l.map[i]] & Terrain.PASSABLE) != 0;
 		}
 
-		//basically an open space calculation
 		for (int i : validCells){
 			if ((l.passable[i+PathFinder.CIRCLE4[0]] || l.passable[i+PathFinder.CIRCLE4[2]])
 					&& (l.passable[i+PathFinder.CIRCLE4[1]] || l.passable[i+PathFinder.CIRCLE4[3]])){
-				validOpenSpace.add(i);
+				validNonHallways.add(i);
 			}
 		}
 
 		//no more than one trap every 5 valid tiles.
 		nTraps = Math.min(nTraps, validCells.size()/5);
 
-		float revealedChance = TrapMechanism.revealHiddenTrapChance();
-		float revealInc = 0;
-
 		//5x traps on traps level feeling, but the extra traps are all visible
 		for (int i = 0; i < (l.feeling == Level.Feeling.TRAPS ? 5*nTraps : nTraps); i++) {
 
 			Trap trap = Reflection.newInstance(trapClasses[Random.chances( trapChances )]);
 
-			Integer trapPos;
-			if (trap.avoidsClosedSpaces && !validOpenSpace.isEmpty()){
-				trapPos = Random.element(validOpenSpace);
+			Integer trapPos = 0;
+			if (trap.avoidsHallways && !validNonHallways.isEmpty()){
+				trapPos = Random.element(validNonHallways);
 			} else {
 				trapPos = Random.element(validCells);
 			}
 			//removes the integer object, not at the index
 			validCells.remove(trapPos);
-			validOpenSpace.remove(trapPos);
+			validNonHallways.remove(trapPos);
 
-			//open space traps cannot be adjacent
-			for (int j = 0; j < PathFinder.CIRCLE4.length; j++) {
-				validOpenSpace.remove((Integer) (trapPos + PathFinder.CIRCLE4[j]));
-			}
-
-			revealInc += revealedChance;
-			if (i >= nTraps || revealInc >= 1) {
-				trap.reveal();
-				revealInc--;
-			} else {
-				trap.hide();
-			}
+			if (i < nTraps || Modifiers.hiddenTraps()) trap.hide();
+			else            trap.reveal();
 
 			l.setTrap( trap, trapPos );
 			//some traps will not be hidden
 			l.map[trapPos] = trap.visible ? Terrain.TRAP : Terrain.SECRET_TRAP;
+		}
+
+		//4x regular trap count of visible traps on traps level feeling
+		if (l.feeling == Level.Feeling.TRAPS){
+			for (int i = 0; i < 4*nTraps; i++) {
+
+				Integer trapPos = Random.element(validCells);
+				validCells.remove(trapPos); //removes the integer object, not at the index
+
+				if (trapPos != null) {
+
+					Trap trap = Reflection.newInstance(trapClasses[Random.chances(trapChances)]).reveal();
+					l.setTrap(trap, trapPos);
+					//some traps will not be hidden
+					l.map[trapPos] = trap.visible ? Terrain.TRAP : Terrain.SECRET_TRAP;
+				}
+			}
 		}
 	}
 	

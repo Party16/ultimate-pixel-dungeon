@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -52,22 +55,21 @@ public class HallsPainter extends RegularPainter {
 					map[i] = Terrain.EMPTY_DECO;
 				}
 				
-			} else
-			if (map[i] == Terrain.WALL &&
+			} else if (map[i] == Terrain.WALL &&
 					map[i-1] != Terrain.WALL_DECO && map[i-w] != Terrain.WALL_DECO &&
 					Random.Int( 20 ) == 0) {
 				
 				map[i] = Terrain.WALL_DECO;
 				
-			} else if (map[i] == Terrain.REGION_DECO && Random.Int(2) == 0){
-				map[i] = Terrain.REGION_DECO_ALT;
-			}
+			} else if (map[i] == Terrain.REGION_DECO && Random.Int(2) == 0) {
+                map[i] = Terrain.REGION_DECO_ALT;
+            }
 		}
 
 		for (Room r : rooms) {
 			for (Room n : r.neigbours) {
 				if (!r.connected.containsKey( n )) {
-					mergeRooms(level, r, n, null, Random.Int(3) == 0 ? Terrain.REGION_DECO : Terrain.CHASM);
+                    mergeRooms(level, r, n, null, Random.Int(3) == 0 ? Terrain.REGION_DECO : Terrain.CHASM);
 				}
 			}
 		}

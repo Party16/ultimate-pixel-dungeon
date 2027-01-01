@@ -3,7 +3,7 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -21,6 +21,8 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.levels.painters;
 
+
+import java.math.BigInteger;
 import com.shatteredpixel.shatteredpixeldungeon.items.Heap;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.items.quest.DarkGold;
@@ -43,10 +45,10 @@ public class MiningLevelPainter extends CavesPainter {
 		return 3;
 	}
 
-	private int goldToAdd = 0;
+	private BigInteger goldToAdd = BigInteger.ZERO;
 
 	public RegularPainter setGold(int amount){
-		goldToAdd = amount;
+		goldToAdd = BigInteger.valueOf(amount);
 		return this;
 	}
 
@@ -55,12 +57,12 @@ public class MiningLevelPainter extends CavesPainter {
 		//we start by counting all the gold purposefully made by rooms
 		for (int i = 0; i < level.length(); i++){
 			if (level.map[i] == Terrain.WALL_DECO) {
-				goldToAdd--;
+				goldToAdd = goldToAdd.subtract(BigInteger.ONE);
 			}
 		}
 		for (Heap h : level.heaps.valueList()){
 			for (Item i : h.items){
-				if (i instanceof DarkGold) goldToAdd -= i.quantity();
+				if (i instanceof DarkGold) goldToAdd = goldToAdd.subtract(i.quantity());
 			}
 		}
 
@@ -75,37 +77,34 @@ public class MiningLevelPainter extends CavesPainter {
 				for (Point p : r.getPoints()){
 					int i = level.pointToCell(p);
 
-					if (level.insideMap(i) && goldToAdd > 0 && map[i] == Terrain.WALL){
+					if (level.insideMap(i) && (goldToAdd.compareTo(BigInteger.ZERO) > 0) && map[i] == Terrain.WALL){
 
 						for (int j : PathFinder.NEIGHBOURS4){
 							if (level.insideMap(i+j) && map[i+j] != Terrain.WALL){
-								Point o = level.cellToPoint(i+j);
-								if (r.inside(o)) {
-									goldPosCandidates.add(i);
-									break;
-								}
+								goldPosCandidates.add(i);
+								break;
 							}
 						}
 					}
 				}
 
-				if (goldToAdd > 0 && !goldPosCandidates.isEmpty()){
+				if ((goldToAdd.compareTo(BigInteger.ZERO) > 0) && !goldPosCandidates.isEmpty()){
 					int pos = Random.element(goldPosCandidates);
 
 					map[pos] = Terrain.WALL_DECO;
-					goldToAdd--;
+					goldToAdd = goldToAdd.subtract(BigInteger.ONE);
 
-					if (goldToAdd > 0){
+					if ((goldToAdd.compareTo(BigInteger.ZERO) > 0)){
 						int i = PathFinder.NEIGHBOURS4[Random.Int(4)];
 						if (level.insideMap(pos+i) && map[pos+i] == Terrain.WALL){
 							map[pos+i] = Terrain.WALL_DECO;
-							goldToAdd--;
+							goldToAdd = goldToAdd.subtract(BigInteger.ONE);
 						}
 						if (Random.Int(2) == 0){
 							i = PathFinder.NEIGHBOURS4[Random.Int(4)];
 							if (level.insideMap(pos+i) && map[pos+i] == Terrain.WALL){
 								map[pos+i] = Terrain.WALL_DECO;
-								goldToAdd--;
+								goldToAdd = goldToAdd.subtract(BigInteger.ONE);
 							}
 						}
 					}
@@ -113,7 +112,7 @@ public class MiningLevelPainter extends CavesPainter {
 				}
 
 			}
-		} while (goldToAdd > 0);
+		} while ((goldToAdd.compareTo(BigInteger.ZERO) > 0));
 
 	}
 
