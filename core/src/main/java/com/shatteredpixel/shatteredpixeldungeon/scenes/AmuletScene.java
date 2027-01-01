@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -36,13 +39,13 @@ import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSpriteSheet;
 import com.shatteredpixel.shatteredpixeldungeon.ui.Icons;
 import com.shatteredpixel.shatteredpixeldungeon.ui.RenderedTextBlock;
 import com.shatteredpixel.shatteredpixeldungeon.ui.StyledButton;
+import com.shatteredpixel.shatteredpixeldungeon.windows.WndKeepItem;
 import com.watabou.noosa.Camera;
 import com.watabou.noosa.Game;
 import com.watabou.noosa.Image;
 import com.watabou.noosa.audio.Music;
 import com.watabou.noosa.tweeners.Delayer;
 import com.watabou.utils.Random;
-import com.watabou.utils.RectF;
 
 public class AmuletScene extends PixelScene {
 	
@@ -77,32 +80,39 @@ public class AmuletScene extends PixelScene {
 
 		btnExit = new StyledButton(Chrome.Type.GREY_BUTTON_TR, Messages.get(this, "exit") ) {
 			@Override
-			protected void onClick() {
-				Dungeon.win( Amulet.class );
-				Dungeon.deleteGame( GamesInProgress.curSlot, true );
-				Badges.saveGlobal();
+            public void onClick() {
 				btnExit.enable(false);
 				btnStay.enable(false);
 
-				AmuletScene.this.add(new Delayer(0.1f){
+				WndKeepItem.offer(new Runnable() {
 					@Override
-					protected void onComplete() {
-						if (BadgeBanner.isShowingBadges()){
-							AmuletScene.this.add(new Delayer(3f){
-								@Override
-								protected void onComplete() {
+					public void run() {
+						Dungeon.win( Amulet.class );
+						Dungeon.deleteGame( GamesInProgress.curSlot, true );
+						Badges.saveGlobal();
+
+						AmuletScene.this.add(new Delayer(0.1f){
+							@Override
+							protected void onComplete() {
+								if (BadgeBanner.isShowingBadges()){
+									AmuletScene.this.add(new Delayer(3f){
+										@Override
+										protected void onComplete() {
+											Game.switchScene( RankingsScene.class );
+										}
+									});
+								} else {
 									Game.switchScene( RankingsScene.class );
 								}
-							});
-						} else {
-							Game.switchScene( RankingsScene.class );
-						}
+							}
+						});
+
+						Music.INSTANCE.playTracks(
+								new String[]{Assets.Music.THEME_2, Assets.Music.THEME_1},
+								new float[]{1, 1},
+								false);
 					}
 				});
-				Music.INSTANCE.playTracks(
-						new String[]{Assets.Music.THEME_2, Assets.Music.THEME_1},
-						new float[]{1, 1},
-						false);
 			}
 		};
 		btnExit.icon(new ItemSprite(ItemSpriteSheet.AMULET));
@@ -111,7 +121,7 @@ public class AmuletScene extends PixelScene {
 		
 		btnStay = new StyledButton(Chrome.Type.GREY_BUTTON_TR, Messages.get(this, "stay") ) {
 			@Override
-			protected void onClick() {
+            public void onClick() {
 				onBackPressed();
 				btnExit.enable(false);
 				btnStay.enable(false);
@@ -120,34 +130,30 @@ public class AmuletScene extends PixelScene {
 		btnStay.icon(Icons.CLOSE.get());
 		btnStay.setSize( WIDTH, BTN_HEIGHT );
 		add( btnStay );
-
-		RectF insets = getCommonInsets();
-		int w = (int) (Camera.main.width - insets.left + insets.right);
-		int h = (int) (Camera.main.height - insets.top + insets.bottom);
-
+		
 		float height;
 		if (noText) {
 			height = amulet.height + LARGE_GAP + btnExit.height() + SMALL_GAP + btnStay.height();
 			
-			amulet.x = insets.left + (w - amulet.width) / 2;
-			amulet.y = insets.top + (h - height) / 2;
+			amulet.x = (Camera.main.width - amulet.width) / 2;
+			amulet.y = (Camera.main.height - height) / 2;
 			align(amulet);
 
-			btnExit.setPos( insets.left + (w - btnExit.width()) / 2, amulet.y + amulet.height + LARGE_GAP );
+			btnExit.setPos( (Camera.main.width - btnExit.width()) / 2, amulet.y + amulet.height + LARGE_GAP );
 			btnStay.setPos( btnExit.left(), btnExit.bottom() + SMALL_GAP );
 			
 		} else {
 			height = amulet.height + LARGE_GAP + text.height() + LARGE_GAP + btnExit.height() + SMALL_GAP + btnStay.height();
-
-			amulet.x = insets.left + (w - amulet.width) / 2;
-			amulet.y = insets.top + (h - height) / 2;
+			
+			amulet.x = (Camera.main.width - amulet.width) / 2;
+			amulet.y = (Camera.main.height - height) / 2;
 			align(amulet);
 
-			text.setPos(insets.left + (w - text.width()) / 2, amulet.y + amulet.height + LARGE_GAP);
+			text.setPos((Camera.main.width - text.width()) / 2, amulet.y + amulet.height + LARGE_GAP);
 			align(text);
 			add(text);
-
-			btnExit.setPos( insets.left + (w - btnExit.width()) / 2, text.top() + text.height() + LARGE_GAP );
+			
+			btnExit.setPos( (Camera.main.width - btnExit.width()) / 2, text.top() + text.height() + LARGE_GAP );
 			btnStay.setPos( btnExit.left(), btnExit.bottom() + SMALL_GAP );
 		}
 

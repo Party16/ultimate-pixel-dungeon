@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -21,42 +24,37 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.scenes;
 
+
+
+import com.shatteredpixel.shatteredpixeldungeon.utils.Big;
+import java.math.BigInteger;
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
+import com.shatteredpixel.shatteredpixeldungeon.Badges;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
+import com.shatteredpixel.shatteredpixeldungeon.GamesInProgress;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroClass;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.Ratmogrify;
+import com.shatteredpixel.shatteredpixeldungeon.items.Amulet;
 import com.shatteredpixel.shatteredpixeldungeon.items.artifacts.DriedRose;
 import com.shatteredpixel.shatteredpixeldungeon.items.remains.RemainsItem;
 import com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfLivingEarth;
 import com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfWarding;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.MagesStaff;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
-import com.shatteredpixel.shatteredpixeldungeon.sprites.CharSprite;
-import com.shatteredpixel.shatteredpixeldungeon.sprites.EarthGuardianSprite;
-import com.shatteredpixel.shatteredpixeldungeon.sprites.GhostSprite;
-import com.shatteredpixel.shatteredpixeldungeon.sprites.RatSprite;
-import com.shatteredpixel.shatteredpixeldungeon.sprites.WardSprite;
-import com.shatteredpixel.shatteredpixeldungeon.ui.TitleBackground;
+import com.shatteredpixel.shatteredpixeldungeon.sprites.*;
+import com.shatteredpixel.shatteredpixeldungeon.ui.Archs;
 import com.shatteredpixel.shatteredpixeldungeon.ui.RedButton;
+import com.shatteredpixel.shatteredpixeldungeon.windows.WndKeepItem;
 import com.watabou.gltextures.SmartTexture;
 import com.watabou.gltextures.TextureCache;
 import com.watabou.glwrap.Matrix;
 import com.watabou.glwrap.Quad;
 import com.watabou.input.PointerEvent;
-import com.watabou.noosa.Camera;
-import com.watabou.noosa.ColorBlock;
-import com.watabou.noosa.Game;
-import com.watabou.noosa.Group;
-import com.watabou.noosa.Image;
-import com.watabou.noosa.NoosaScript;
-import com.watabou.noosa.PointerArea;
-import com.watabou.noosa.TextureFilm;
-import com.watabou.noosa.Visual;
+import com.watabou.noosa.*;
 import com.watabou.noosa.audio.Music;
 import com.watabou.utils.Point;
 import com.watabou.utils.PointF;
 import com.watabou.utils.Random;
-import com.watabou.utils.RectF;
 
 import java.nio.Buffer;
 import java.nio.FloatBuffer;
@@ -96,17 +94,14 @@ public class SurfaceScene extends PixelScene {
 		
 		int w = Camera.main.width;
 		int h = Camera.main.height;
+		
+		Archs archs = new Archs();
+		archs.reversed = true;
+		archs.setSize( w, h );
+		add( archs );
 
-		RectF insets = getCommonInsets();
-
-		TitleBackground BG = new TitleBackground(w, h);
-		add( BG );
-
-		w -= insets.left + insets.right;
-		h -= insets.top + insets.bottom;
-
-		float vx = align(insets.left + (w - SKY_WIDTH) / 2f);
-		float vy = align(insets.top + (h - SKY_HEIGHT - BUTTON_HEIGHT) / 2f);
+		float vx = align((w - SKY_WIDTH) / 2f);
+		float vy = align((h - SKY_HEIGHT - BUTTON_HEIGHT) / 2f);
 
 		Point s = Camera.main.cameraToScreen( vx, vy );
 		viewport = new Camera( s.x, s.y, SKY_WIDTH, SKY_HEIGHT, defaultZoom );
@@ -179,38 +174,38 @@ public class SurfaceScene extends PixelScene {
 		CharSprite allySprite = null;
 		
 		//picks the highest between ghost's weapon, armor, and rose level/2
-		int roseLevel = 0;
+		BigInteger roseLevel = BigInteger.ZERO;
 		DriedRose rose = Dungeon.hero.belongings.getItem(DriedRose.class);
 		if (rose != null){
-			roseLevel = rose.level()/2;
+			roseLevel = rose.level().divide(BigInteger.valueOf(2));
 			if (rose.ghostWeapon() != null){
-				roseLevel = Math.max(roseLevel, rose.ghostWeapon().level());
+				roseLevel = roseLevel.max(rose.ghostWeapon().level());
 			}
 			if (rose.ghostArmor() != null){
-				roseLevel = Math.max(roseLevel, rose.ghostArmor().level());
+				roseLevel = roseLevel.max(rose.ghostArmor().level());
 			}
 		}
 		
-		int earthLevel = Dungeon.hero.belongings.getItem(WandOfLivingEarth.class) == null ? 0 : Dungeon.hero.belongings.getItem(WandOfLivingEarth.class).level();
-		int wardLevel = Dungeon.hero.belongings.getItem(WandOfWarding.class) == null ? 0 : Dungeon.hero.belongings.getItem(WandOfWarding.class).level();
+		BigInteger earthLevel = Dungeon.hero.belongings.getItem(WandOfLivingEarth.class) == null ? BigInteger.ZERO : Dungeon.hero.belongings.getItem(WandOfLivingEarth.class).level();
+		BigInteger wardLevel = Dungeon.hero.belongings.getItem(WandOfWarding.class) == null ? BigInteger.ZERO : Dungeon.hero.belongings.getItem(WandOfWarding.class).level();
 		
 		MagesStaff staff = Dungeon.hero.belongings.getItem(MagesStaff.class);
 		if (staff != null){
 			if (staff.wandClass() == WandOfLivingEarth.class){
-				earthLevel = Math.max(earthLevel, staff.level());
+				earthLevel = earthLevel.max(staff.level());
 			} else if (staff.wandClass() == WandOfWarding.class){
-				wardLevel = Math.max(wardLevel, staff.level());
+				wardLevel = wardLevel.max(staff.level());
 			}
 		}
 		
-		if (roseLevel >= 3 && roseLevel >= earthLevel && roseLevel >= wardLevel){
+		if ((roseLevel.compareTo(BigInteger.valueOf(3)) >= 0) && (roseLevel.compareTo(earthLevel) >= 0) && (roseLevel.compareTo(wardLevel) >= 0)){
 			allySprite = new GhostSprite();
 			if (dayTime) allySprite.alpha(0.4f);
-		} else if (earthLevel >= 3 && earthLevel >= wardLevel){
+		} else if ((earthLevel.compareTo(BigInteger.valueOf(3)) >= 0) && (earthLevel.compareTo(wardLevel) >= 0)){
 			allySprite = new EarthGuardianSprite();
-		} else if (wardLevel >= 3){
+		} else if ((wardLevel.compareTo(BigInteger.valueOf(3)) >= 0)){
 			allySprite = new WardSprite();
-			((WardSprite) allySprite).updateTier(Math.min(wardLevel+2, 6));
+			((WardSprite) allySprite).updateTier(Big.toInt(wardLevel.add(BigInteger.valueOf(2)).min(BigInteger.valueOf(6))));
 		}
 		
 		if (allySprite != null){
@@ -260,14 +255,19 @@ public class SurfaceScene extends PixelScene {
 		}
 
 		RedButton gameOver = new RedButton( Messages.get(this, "exit") ) {
-			protected void onClick() {
+			public void onClick() {
 				Game.switchScene( RankingsScene.class );
 			}
 		};
 		gameOver.setSize( SKY_WIDTH - FRAME_MARGIN_X * 2, BUTTON_HEIGHT );
 		gameOver.setPos( frame.x + FRAME_MARGIN_X * 2, frame.y + frame.height + 4 );
 		add( gameOver );
-		
+
+		Badges.validateHappyEnd();
+		Dungeon.win( Amulet.class );
+		Dungeon.deleteGame( GamesInProgress.curSlot, true );
+		Badges.saveGlobal();
+		WndKeepItem.offer(null);
 		fadeIn();
 	}
 
@@ -416,8 +416,15 @@ public class SurfaceScene extends PixelScene {
 		private static final int HEIGHT	= 32;
 		
 		public Avatar( HeroClass cl ) {
-			super( Assets.Sprites.AVATARS );
-			frame( new TextureFilm( texture, WIDTH, HEIGHT ).get( cl.ordinal() ) );
+			if (cl == HeroClass.RAT_KING) {
+				// FIXME do I want this animated?
+				copy(HeroSprite.avatar(cl, 0));
+				scale.set(WIDTH/width(),HEIGHT/height());
+			}
+			else {
+				texture(Assets.Sprites.AVATARS);
+				frame( new TextureFilm( texture, WIDTH, HEIGHT ).get( cl.ordinal() ) );
+			}
 		}
 	}
 	

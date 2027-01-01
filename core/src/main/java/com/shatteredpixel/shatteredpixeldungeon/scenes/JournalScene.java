@@ -3,7 +3,7 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -23,28 +23,29 @@ package com.shatteredpixel.shatteredpixeldungeon.scenes;
 
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Badges;
+import com.shatteredpixel.shatteredpixeldungeon.Challenges;
 import com.shatteredpixel.shatteredpixeldungeon.Chrome;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.ShatteredPixelDungeon;
 import com.shatteredpixel.shatteredpixeldungeon.items.potions.Potion;
 import com.shatteredpixel.shatteredpixeldungeon.items.rings.Ring;
 import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.Scroll;
+import com.shatteredpixel.shatteredpixeldungeon.items.test_tubes.Tubes;
 import com.shatteredpixel.shatteredpixeldungeon.journal.Journal;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSprite;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSpriteSheet;
 import com.shatteredpixel.shatteredpixeldungeon.tiles.TerrainFeaturesTilemap;
+import com.shatteredpixel.shatteredpixeldungeon.ui.Archs;
 import com.shatteredpixel.shatteredpixeldungeon.ui.ExitButton;
 import com.shatteredpixel.shatteredpixeldungeon.ui.IconButton;
 import com.shatteredpixel.shatteredpixeldungeon.ui.Icons;
-import com.shatteredpixel.shatteredpixeldungeon.ui.TitleBackground;
 import com.shatteredpixel.shatteredpixeldungeon.ui.StyledButton;
 import com.shatteredpixel.shatteredpixeldungeon.windows.IconTitle;
 import com.shatteredpixel.shatteredpixeldungeon.windows.WndJournal;
 import com.watabou.noosa.Camera;
 import com.watabou.noosa.NinePatch;
 import com.watabou.noosa.audio.Music;
-import com.watabou.utils.RectF;
 import com.watabou.utils.SparseArray;
 
 public class JournalScene extends PixelScene {
@@ -65,6 +66,7 @@ public class JournalScene extends PixelScene {
 
 		Potion.clearColors();
 		Scroll.clearLabels();
+        Tubes.clearColors();
 		Ring.clearGems();
 
 		//need to re-initialize the texture here, as it may be invalid
@@ -80,21 +82,13 @@ public class JournalScene extends PixelScene {
 		int w = Camera.main.width;
 		int h = Camera.main.height;
 
-		RectF insets = getCommonInsets();
-
-		TitleBackground BG = new TitleBackground(w, h);
-		//BG added later
-
-		w -= insets.left + insets.right;
-		h -= insets.top + insets.bottom;
-
 		float top = 20;
 
 		IconTitle title = new IconTitle( Icons.JOURNAL.get(), Messages.get(this, "title") );
 		title.setSize(200, 0);
 		title.setPos(
-				insets.left + (w - title.reqWidth()) / 2f,
-				insets.top + (top - title.height()) / 2f
+				(w - title.reqWidth()) / 2f,
+				(top - title.height()) / 2f
 		);
 		align(title);
 		add(title);
@@ -105,8 +99,8 @@ public class JournalScene extends PixelScene {
 		int ph = h - 50 + panel.marginVer();
 
 		panel.size(pw, ph);
-		panel.x = insets.left + (w - pw) / 2f;
-		panel.y = insets.top + top;
+		panel.x = (w - pw) / 2f;
+		panel.y = top;
 		add(panel);
 
 		switch (lastIDX){
@@ -144,11 +138,29 @@ public class JournalScene extends PixelScene {
 						panel.width() - panel.marginHor(),
 						panel.height() - panel.marginVer());
 				break;
+			case 4:
+				WndJournal.GlobalNotesTab globalNotes = new WndJournal.GlobalNotesTab();
+				add(globalNotes);
+				globalNotes.setRect(panel.x + panel.marginLeft(),
+						panel.y + panel.marginTop(),
+						panel.width() - panel.marginHor(),
+						panel.height() - panel.marginVer());
+				globalNotes.updateList();
+				break;
+			case 5:
+				WndJournal.WikiTab wiki = new WndJournal.WikiTab();
+				add(wiki);
+				wiki.setRect(panel.x + panel.marginLeft(),
+						panel.y + panel.marginTop(),
+						panel.width() - panel.marginHor(),
+						panel.height() - panel.marginVer());
+				wiki.updateList();
+				break;
 		}
 
 		StyledButton btnBadges =  new StyledButton(Chrome.Type.GREY_BUTTON_TR, ""){
 			@Override
-			protected void onClick() {
+            public void onClick() {
 				if (lastIDX != 0) {
 					lastIDX = 0;
 				}
@@ -162,14 +174,14 @@ public class JournalScene extends PixelScene {
 			}
 		};
 		btnBadges.icon(Icons.BADGES.get());
-		btnBadges.setRect(panel.x, panel.y + ph - 3, pw/4f + 1.5f, lastIDX == 0 ? 25 : 20);
+		btnBadges.setRect(panel.x, panel.y + ph - 3, pw/6f + 1.5f, lastIDX == 0 ? 25 : 20);
 		align(btnBadges);
 		if (lastIDX != 0) btnBadges.icon().brightness(0.6f);
 		addToBack(btnBadges);
 
 		StyledButton btnCatalog =  new StyledButton(Chrome.Type.GREY_BUTTON_TR, ""){
 			@Override
-			protected void onClick() {
+            public void onClick() {
 				if (lastIDX != 1) {
 					lastIDX = 1;
 				}
@@ -182,14 +194,14 @@ public class JournalScene extends PixelScene {
 			}
 		};
 		btnCatalog.icon(Icons.CATALOG.get());
-		btnCatalog.setRect(btnBadges.right()-2, btnBadges.top(), pw/4f + 1.5f, lastIDX == 1 ? 25 : 20);
+		btnCatalog.setRect(btnBadges.right()-2, btnBadges.top(), pw/6f + 1.5f, lastIDX == 1 ? 25 : 20);
 		align(btnCatalog);
 		if (lastIDX != 1) btnCatalog.icon().brightness(0.6f);
 		addToBack(btnCatalog);
 
 		StyledButton btnGuide =  new StyledButton(Chrome.Type.GREY_BUTTON_TR, ""){
 			@Override
-			protected void onClick() {
+            public void onClick() {
 				if (lastIDX != 2) {
 					lastIDX = 2;
 				}
@@ -202,14 +214,14 @@ public class JournalScene extends PixelScene {
 			}
 		};
 		btnGuide.icon(new ItemSprite(ItemSpriteSheet.MASTERY));
-		btnGuide.setRect(btnCatalog.right()-2, btnBadges.top(), pw/4f + 1.5f, lastIDX == 2 ? 25 : 20);
+		btnGuide.setRect(btnCatalog.right()-2, btnBadges.top(), pw/6f + 1.5f, lastIDX == 2 ? 25 : 20);
 		align(btnGuide);
 		if (lastIDX != 2) btnGuide.icon().brightness(0.6f);
 		addToBack(btnGuide);
 
 		StyledButton btnAlchemy =  new StyledButton(Chrome.Type.GREY_BUTTON_TR, ""){
 			@Override
-			protected void onClick() {
+            public void onClick() {
 				if (lastIDX != 3) {
 					lastIDX = 3;
 				}
@@ -222,15 +234,57 @@ public class JournalScene extends PixelScene {
 			}
 		};
 		btnAlchemy.icon(Icons.ALCHEMY.get());
-		btnAlchemy.setRect(btnGuide.right()-2, btnBadges.top(), pw/4f + 1.5f, lastIDX == 3 ? 25 : 20);
+		btnAlchemy.setRect(btnGuide.right()-2, btnBadges.top(), pw/6f + 1.5f, lastIDX == 3 ? 25 : 20);
 		align(btnAlchemy);
 		if (lastIDX != 3) btnAlchemy.icon().brightness(0.6f);
 		addToBack(btnAlchemy);
 
-		addToBack(BG);
+		StyledButton btnGlobalNotes =  new StyledButton(Chrome.Type.GREY_BUTTON_TR, ""){
+			@Override
+            public void onClick() {
+				if (lastIDX != 4) {
+					lastIDX = 4;
+				}
+				ShatteredPixelDungeon.seamlessResetScene();
+				super.onClick();
+			}
+			@Override
+			protected String hoverText() {
+				return Messages.get(WndJournal.GlobalNotesTab.class, "title");
+			}
+		};
+		btnGlobalNotes.icon(Icons.NEWS.get());
+		btnGlobalNotes.setRect(btnAlchemy.right()-2, btnBadges.top(), pw/6f + 1.5f, lastIDX == 4 ? 25 : 20);
+		align(btnGlobalNotes);
+		if (lastIDX != 4) btnGlobalNotes.icon().brightness(0.6f);
+		addToBack(btnGlobalNotes);
+
+		StyledButton btnWiki =  new StyledButton(Chrome.Type.GREY_BUTTON_TR, ""){
+			@Override
+            public void onClick() {
+				if (lastIDX != 5) {
+					lastIDX = 5;
+				}
+				ShatteredPixelDungeon.seamlessResetScene();
+				super.onClick();
+			}
+			@Override
+			protected String hoverText() {
+				return Messages.get(WndJournal.WikiTab.class, "title");
+			}
+		};
+		btnWiki.icon(Icons.MAGNIFY.get());
+		btnWiki.setRect(btnGlobalNotes.right()-2, btnBadges.top(), pw/6f + 1.5f, lastIDX == 5 ? 25 : 20);
+		align(btnWiki);
+		if (lastIDX != 5) btnWiki.icon().brightness(0.6f);
+		addToBack(btnWiki);
+
+		Archs archs = new Archs();
+		archs.setSize( w, h );
+		addToBack( archs );
 
 		ExitButton btnExit = new ExitButton();
-		btnExit.setPos( insets.left + w - btnExit.width(), insets.top );
+		btnExit.setPos( Camera.main.width - btnExit.width(), 0 );
 		add( btnExit );
 
 		fadeIn();

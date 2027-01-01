@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -90,9 +93,9 @@ public abstract class DungeonTilemap extends Tilemap {
 
 		int cell = (int)p.x + (int)p.y * Dungeon.level.width();
 
-		//wall assist is used to make raised perspective tapping a bit easier.
-		// If the pressed tile is a wall tile, the tap can be 'bumped' down into a none-wall tile.
-		// currently this happens if the bottom 1/4 of the wall tile is pressed.
+        //wall assist is used to make raised perspective tapping a bit easier.
+        // If the pressed tile is a wall tile, the tap can be 'bumped' down into a none-wall tile.
+        // currently this happens if the bottom 1/4 of the wall tile is pressed.
 		if (wallAssist
 				&& map != null
 				&& isWallAssistable(cell)){
@@ -108,23 +111,23 @@ public abstract class DungeonTilemap extends Tilemap {
 		return cell;
 	}
 
-	private boolean isWallAssistable(int cell){
-		if (map == null || cell >= size){
-			return false;
-		}
+    private boolean isWallAssistable(int cell){
+        if (map == null || cell >= size){
+            return false;
+        }
 
-		if (DungeonTileSheet.wallStitcheable(map[cell])){
-			return true;
-		}
+        if (DungeonTileSheet.wallStitcheable(map[cell])){
+            return true;
+        }
 
-		//caves region deco is very wall-like, so it counts
-		if (Dungeon.depth >= 10 && Dungeon.depth <= 15
-				&& (map[cell] == Terrain.REGION_DECO || map[cell] == Terrain.REGION_DECO_ALT)) {
-			return true;
-		}
+        //caves region deco is very wall-like, so it counts
+        if (Dungeon.depth >= 10 && Dungeon.depth <= 15
+                && (map[cell] == Terrain.REGION_DECO || map[cell] == Terrain.REGION_DECO_ALT)) {
+            return true;
+        }
 
-		return false;
-	}
+        return false;
+    }
 	
 	@Override
 	public boolean overlapsPoint( float x, float y ) {
@@ -164,10 +167,6 @@ public abstract class DungeonTilemap extends Tilemap {
 		return new PointF(
 				(pos % Dungeon.level.width() + 0.5f) * SIZE,
 				(pos / Dungeon.level.width() + 0.1f) * SIZE );
-	}
-
-	public static int worldToTile( float x, float y, int width){
-		return (int)(x / SIZE) + ((int)(y / SIZE) * width);
 	}
 	
 	@Override

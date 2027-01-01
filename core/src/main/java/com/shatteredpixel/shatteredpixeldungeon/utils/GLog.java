@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -66,5 +69,25 @@ public class GLog {
 	
 	public static void h( String text, Object... args ) {
 		i( HIGHLIGHT + text, args );
+	}
+
+	public static void cc( String text, String color, Object... args ) {
+		i( "["+ color +"]" + text + "[]", args);
+	}
+
+	public static void rainbow( String text, Object... args ) {
+		i( "[rainbow]" + text + "[]", args);
+	}
+
+	public static void flickering( String text, Object... args ) {
+		i( "[flicker]" + text + "[]", args);
+	}
+
+	public static void glinted( String text, String color, Object... args ) {
+		i( "[rainbow+"+ color +"]" + text + "[]", args);
+	}
+
+	public static void particle( String text, String color, Object... args ) {
+		i( "[particle+"+ color +"]" + text + "[]", args);
 	}
 }
