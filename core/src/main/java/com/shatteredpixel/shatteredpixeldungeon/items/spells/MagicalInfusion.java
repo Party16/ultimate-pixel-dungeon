@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -21,6 +24,8 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.items.spells;
 
+
+import java.math.BigInteger;
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Badges;
 import com.shatteredpixel.shatteredpixeldungeon.Statistics;
@@ -37,7 +42,6 @@ import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSpriteSheet;
 import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
-import com.shatteredpixel.shatteredpixeldungeon.windows.WndBag;
 import com.shatteredpixel.shatteredpixeldungeon.windows.WndUpgrade;
 import com.watabou.noosa.audio.Sample;
 import com.watabou.utils.Random;
@@ -69,11 +73,6 @@ public class MagicalInfusion extends InventorySpell {
 		GameScene.selectItem(itemSelector);
 	}
 
-	public WndBag.ItemSelector getSelector(){
-		curItem = this;
-		return itemSelector;
-	}
-
 	public void useAnimation(){
 		curUser.spend(1f);
 		curUser.busy();
@@ -84,7 +83,7 @@ public class MagicalInfusion extends InventorySpell {
 
 		Catalog.countUse(curItem.getClass());
 		if (Random.Float() < ((Spell) curItem).talentChance) {
-			Talent.onScrollUsed(curUser, curUser.pos, ((Spell) curItem).talentFactor, getClass());
+			Talent.onScrollUsed(curUser, curUser.pos, ((Spell) curItem).talentFactor);
 		}
 	}
 
@@ -109,20 +108,21 @@ public class MagicalInfusion extends InventorySpell {
 		Badges.validateItemLevelAquired(item);
 
 		Catalog.countUse(item.getClass());
+		Catalog.countUse(getClass());
 
-		Statistics.upgradesUsed++;
+		Statistics.upgradesUsed = Statistics.upgradesUsed.add(BigInteger.ONE);
 
 		return item;
 	}
 	
 	@Override
-	public int value() {
-		return 60 * quantity;
+	public BigInteger value() {
+		return BigInteger.valueOf(60).multiply(quantity);
 	}
 
 	@Override
-	public int energyVal() {
-		return 12 * quantity;
+	public BigInteger energyVal() {
+		return BigInteger.valueOf(12).multiply(quantity);
 	}
 	
 	public static class Recipe extends com.shatteredpixel.shatteredpixeldungeon.items.Recipe.SimpleRecipe {

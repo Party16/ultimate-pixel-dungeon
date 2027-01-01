@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -21,9 +24,13 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.items.scrolls;
 
+
+
+import com.shatteredpixel.shatteredpixeldungeon.items.spells.RarityAscension;
+import com.shatteredpixel.shatteredpixeldungeon.utils.Big;
+import java.math.BigInteger;
 import com.shatteredpixel.shatteredpixeldungeon.Challenges;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
-import com.shatteredpixel.shatteredpixeldungeon.Statistics;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
 import com.shatteredpixel.shatteredpixeldungeon.effects.Speck;
 import com.shatteredpixel.shatteredpixeldungeon.effects.Transmuting;
@@ -57,6 +64,12 @@ import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSpriteSheet;
 import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
 import com.watabou.utils.Reflection;
 
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+
+import static com.shatteredpixel.shatteredpixeldungeon.Dungeon.hero;
+
 public class ScrollOfTransmutation extends InventoryScroll {
 	
 	{
@@ -81,18 +94,15 @@ public class ScrollOfTransmutation extends InventoryScroll {
 		} else if (item instanceof Potion){
 			return !(item instanceof Elixir || item instanceof Brew);
 
-		//all regular or exotic scrolls, except itself (unless un-ided, in which case it was already consumed)
-		} else if (item instanceof Scroll) {
-			return item != this || item.quantity() > 1 || identifiedByUse;
+		//all regular or exotic scrolls, except itself
+		} else if (item instanceof Scroll){
+			return item != this || (item.quantity().compareTo(BigInteger.ONE) > 0);
 
-		//all non-unique artifacts (no holy tome or cloak of shadows, basically)
-		} else if (item instanceof Artifact) {
-			return !item.unique;
-
-		//all rings, wands, trinkets, seeds, and runestones
+		//all rings, wands, artifacts, trinkets, seeds, and runestones
 		} else {
-			return item instanceof Ring || item instanceof Wand || item instanceof Trinket
-					|| item instanceof Plant.Seed || item instanceof Runestone;
+			return item instanceof Ring || item instanceof Wand || item instanceof Artifact
+					|| item instanceof Trinket || item instanceof Plant.Seed
+					|| item instanceof Runestone;
 		}
 	}
 	
@@ -108,7 +118,7 @@ public class ScrollOfTransmutation extends InventoryScroll {
 		} else {
 			if (result != item) {
 				int slot = Dungeon.quickslot.getSlot(item);
-				if (item.isEquipped(Dungeon.hero)) {
+				if (item.isEquipped(hero)) {
 					item.cursed = false; //to allow it to be unequipped
 					if (item instanceof Artifact && result instanceof Ring){
 						//if we turned an equipped artifact into a ring, ring goes into inventory
@@ -116,16 +126,16 @@ public class ScrollOfTransmutation extends InventoryScroll {
 						if (!result.collect()){
 							Dungeon.level.drop(result, curUser.pos).sprite.drop();
 						}
-					} else if (item instanceof KindOfWeapon && Dungeon.hero.belongings.secondWep() == item){
-						((EquipableItem) item).doUnequip(Dungeon.hero, false);
-						((KindOfWeapon) result).equipSecondary(Dungeon.hero);
+					} else if (item instanceof KindOfWeapon && hero.belongings.secondWep() == item){
+						((EquipableItem) item).doUnequip(hero, false);
+						((KindOfWeapon) result).equipSecondary(hero);
 					} else {
-						((EquipableItem) item).doUnequip(Dungeon.hero, false);
-						((EquipableItem) result).doEquip(Dungeon.hero);
+						((EquipableItem) item).doUnequip(hero, false);
+						((EquipableItem) result).doEquip(hero);
 					}
-					Dungeon.hero.spend(-Dungeon.hero.cooldown()); //cancel equip/unequip time
+					hero.spend(-hero.cooldown()); //cancel equip/unequip time
 				} else {
-					if (item instanceof MissileWeapon && !(item instanceof TippedDart)){
+					if (item instanceof MissileWeapon){
 						item.detachAll(Dungeon.hero.belongings.backpack);
 					} else {
 						item.detach(Dungeon.hero.belongings.backpack);
@@ -139,13 +149,12 @@ public class ScrollOfTransmutation extends InventoryScroll {
 				if (slot != -1
 						&& result.defaultAction() != null
 						&& !Dungeon.quickslot.isNonePlaceholder(slot)
-						&& Dungeon.hero.belongings.contains(result)){
+						&& hero.belongings.contains(result)){
 					Dungeon.quickslot.setSlot(slot, result);
 				}
 			}
 			if (result.isIdentified()){
 				Catalog.setSeen(result.getClass());
-				Statistics.itemTypesDiscovered.add(result.getClass());
 			}
 			Transmuting.show(curUser, item, result);
 			curUser.sprite.emitter().start(Speck.factory(Speck.CHANGE), 0.2f, 10);
@@ -182,12 +191,12 @@ public class ScrollOfTransmutation extends InventoryScroll {
 				result.levelKnown = item.levelKnown;
 				result.cursed = item.cursed;
 				result.cursedKnown = item.cursedKnown;
-				if (item.visiblyUpgraded() == 10){
-					result.level(2);
-				} else if (item.visiblyUpgraded() >= 5){
-					result.level(1);
+				if ((item.visiblyUpgraded().compareTo(BigInteger.TEN) == 0)){
+					result.level(BigInteger.valueOf(2));
+				} else if ((item.visiblyUpgraded().compareTo(BigInteger.valueOf(5)) >= 0)){
+					result.level(BigInteger.ONE);
 				} else {
-					result.level(0);
+					result.level(BigInteger.ZERO);
 				}
 				return result;
 			} else {
@@ -210,8 +219,7 @@ public class ScrollOfTransmutation extends InventoryScroll {
 			do {
 				n = (Wand) Generator.randomUsingDefaults(Generator.Category.WAND);
 			} while (Challenges.isItemBlocked(n) || n.getClass() == wandClass);
-			n.cursed = false;
-			n.level(0);
+			n.level(BigInteger.ZERO);
 			n.identify();
 			staff.imbueWand(n, null);
 		}
@@ -232,22 +240,24 @@ public class ScrollOfTransmutation extends InventoryScroll {
 		Weapon n;
 		Generator.Category c;
 		if (w instanceof MeleeWeapon) {
-			c = Generator.wepTiers[((MeleeWeapon)w).tier - 1];
+			c = Generator.wepTiers[w.internalTier-1];
 		} else {
-			c = Generator.misTiers[((MissileWeapon)w).tier - 1];
+			c = Generator.misTiers[w.internalTier-1];
 		}
 		
 		do {
 			n = (Weapon)Generator.randomUsingDefaults(c);
+			if (w.tier > 5)
+				n.tier += Dungeon.cycle * 5;
 		} while (Challenges.isItemBlocked(n) || n.getClass() == w.getClass());
 
-		n.level(0);
+		n.level(BigInteger.ZERO);
 		n.quantity(w.quantity());
-		int level = w.trueLevel();
-		if (level > 0) {
-			n.upgrade( level );
-		} else if (level < 0) {
-			n.degrade( -level );
+		BigInteger level = w.trueLevel();
+		if ((level.compareTo(BigInteger.ZERO) > 0)) {
+			n.upgrade( (level) );
+		} else if ((level.compareTo(BigInteger.ZERO) < 0)) {
+			n.degrade( (level.negate()) );
 		}
 		
 		n.enchantment = w.enchantment;
@@ -258,14 +268,16 @@ public class ScrollOfTransmutation extends InventoryScroll {
 		n.cursed = w.cursed;
 		n.augment = w.augment;
 		n.enchantHardened = w.enchantHardened;
+        n.rarity = w.rarity;
+		RarityAscension.carry(w, n);
 
 		//technically a new set, ensure old one is destroyed (except for darts)
 		if (w instanceof MissileWeapon && w.isUpgradable()){
-			Buff.affect(Dungeon.hero, MissileWeapon.UpgradedSetTracker.class).levelThresholds.put(((MissileWeapon) w).setID, Integer.MAX_VALUE);
-			//also extra missile weapon properties
-			((MissileWeapon) n).damage(100 - ((MissileWeapon)w).durabilityLeft());
+			Buff.affect(Dungeon.hero, MissileWeapon.UpgradedSetTracker.class).levelThresholds.put(((MissileWeapon) w).setID, BigInteger.valueOf(Long.MAX_VALUE));
 		}
-		
+
+		n.quantity(w.quantity());
+
 		return n;
 		
 	}
@@ -276,43 +288,63 @@ public class ScrollOfTransmutation extends InventoryScroll {
 			n = (Ring)Generator.randomUsingDefaults( Generator.Category.RING );
 		} while (Challenges.isItemBlocked(n) || n.getClass() == r.getClass());
 		
-		n.level(0);
+		n.level(BigInteger.ZERO);
 		
-		int level = r.level();
-		if (level > 0) {
-			n.upgrade( level );
-		} else if (level < 0) {
-			n.degrade( -level );
+		BigInteger level = r.level();
+		if ((level.compareTo(BigInteger.ZERO) > 0)) {
+			n.upgrade( (level) );
+		} else if ((level.compareTo(BigInteger.ZERO) < 0)) {
+			n.degrade( (level.negate()) );
 		}
 		
 		n.levelKnown = r.levelKnown;
 		n.cursedKnown = r.cursedKnown;
 		n.cursed = r.cursed;
-		
-		return n;
+        n.rarity = r.rarity;
+		RarityAscension.carry(r, n);
+
+        return n;
 	}
 	
 	private static Artifact changeArtifact( Artifact a ) {
-		Artifact n;
+		Artifact n = null;
+		List<Class<?>> m = new ArrayList<>();
+		if (a.isEquipped(hero)){
+
+			//for(Artifact artifact : (Artifact[]) Arrays.stream(hero.belongings.getMiscsArray()).filter(kindofMisc -> kindofMisc != a && kindofMisc instanceof Artifact).toArray()){
+			//	m.add(artifact.getClass());
+			//}
+
+            for(Artifact artifact : Arrays.stream(hero.belongings.getMiscsArray())
+                    .filter(kindofMisc -> kindofMisc != a && kindofMisc instanceof Artifact)
+                    .map(misc -> (Artifact) misc)
+                    .toArray(Artifact[]::new)){
+                m.add(artifact.getClass());
+            }
+
+		}
+
 		do {
 			n = Generator.randomArtifact();
-		} while ( n != null && (Challenges.isItemBlocked(n) || n.getClass() == a.getClass()));
+		} while ( n != null && (Challenges.isItemBlocked(n) || n.getClass() == a.getClass()) );
 		
 		if (n != null){
 
 			if (a instanceof DriedRose){
 				if (((DriedRose) a).ghostWeapon() != null){
-					Dungeon.level.drop(((DriedRose) a).ghostWeapon(), Dungeon.hero.pos);
+					Dungeon.level.drop(((DriedRose) a).ghostWeapon(), hero.pos);
 				}
 				if (((DriedRose) a).ghostArmor() != null){
-					Dungeon.level.drop(((DriedRose) a).ghostArmor(), Dungeon.hero.pos);
+					Dungeon.level.drop(((DriedRose) a).ghostArmor(), hero.pos);
 				}
 			}
 
 			n.cursedKnown = a.cursedKnown;
 			n.cursed = a.cursed;
 			n.levelKnown = a.levelKnown;
-			n.transferUpgrade(a.visiblyUpgraded());
+            n.rarity = a.rarity;
+            n.upgrade((a.level()));
+			RarityAscension.carry(a, n);
 			return n;
 		}
 		
@@ -325,23 +357,24 @@ public class ScrollOfTransmutation extends InventoryScroll {
 			n = (Trinket)Generator.random(Generator.Category.TRINKET);
 		} while ( Challenges.isItemBlocked(n) || n.getClass() == t.getClass());
 
-		n.level(t.trueLevel());
+		n.level(((t.trueLevel().compareTo(n.maxUpgrade()) > 0)) ? n.maxUpgrade().min(t.trueLevel()) : t.trueLevel());
 		n.levelKnown = t.levelKnown;
 		n.cursedKnown = t.cursedKnown;
 		n.cursed = t.cursed;
+        n.rarity = t.rarity;
 
-		return n;
+        return n;
 	}
-	
+
 	private static Wand changeWand( Wand w ) {
 		Wand n;
 		do {
 			n = (Wand)Generator.randomUsingDefaults( Generator.Category.WAND );
 		} while ( Challenges.isItemBlocked(n) || n.getClass() == w.getClass());
 		
-		n.level( 0 );
-		int level = w.trueLevel();
-		n.upgrade( level );
+		n.level( BigInteger.ZERO );
+		BigInteger level = w.trueLevel();
+		n.upgrade( (level) );
 
 		n.levelKnown = w.levelKnown;
 		n.curChargeKnown = w.curChargeKnown;
@@ -349,8 +382,10 @@ public class ScrollOfTransmutation extends InventoryScroll {
 		n.cursed = w.cursed;
 		n.curseInfusionBonus = w.curseInfusionBonus;
 		n.resinBonus = w.resinBonus;
+        n.rarity = w.rarity;
+		RarityAscension.carry(w, n);
 
-		n.curCharges =  w.curCharges;
+        n.curCharges =  w.curCharges;
 		n.updateLevel();
 		
 		return n;
@@ -393,12 +428,12 @@ public class ScrollOfTransmutation extends InventoryScroll {
 	}
 	
 	@Override
-	public int value() {
-		return isKnown() ? 50 * quantity : super.value();
+	public BigInteger value() {
+		return isKnown() ? BigInteger.valueOf(50).multiply(quantity) : super.value();
 	}
 
 	@Override
-	public int energyVal() {
-		return isKnown() ? 10 * quantity : super.energyVal();
+	public BigInteger energyVal() {
+		return isKnown() ? BigInteger.TEN.multiply(quantity) : super.energyVal();
 	}
 }

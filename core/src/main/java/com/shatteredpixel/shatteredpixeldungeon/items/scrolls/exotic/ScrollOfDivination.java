@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -22,6 +25,7 @@
 package com.shatteredpixel.shatteredpixeldungeon.items.scrolls.exotic;
 
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
+import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.effects.Identification;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.items.potions.Potion;
@@ -52,11 +56,24 @@ public class ScrollOfDivination extends ExoticScroll {
 	@Override
 	public void doRead() {
 
+		detach(curUser.belongings.backpack);
+		curUser.sprite.parent.add( new Identification( curUser.sprite.center().offset( 0, -16 ) ) );
+
+		Sample.INSTANCE.play( Assets.Sounds.READ );
+		
 		HashSet<Class<? extends Potion>> potions = Potion.getUnknown();
 		HashSet<Class<? extends Scroll>> scrolls = Scroll.getUnknown();
 		HashSet<Class<? extends Ring>> rings = Ring.getUnknown();
 		
 		int total = potions.size() + scrolls.size() + rings.size();
+		
+		if (total == 0){
+			GLog.w( Messages.get(this, "nothing_left") );
+			for (Item item : Dungeon.hero.belongings){
+				if (Random.Int(4) == 0) item.identify();
+			}
+			return;
+		}
 		
 		ArrayList<Item> IDed = new ArrayList<>();
 		int left = 4;
@@ -65,7 +82,7 @@ public class ScrollOfDivination extends ExoticScroll {
 		float[] probs = baseProbs.clone();
 		
 		while (left > 0 && total > 0) {
-			switch (Random.chances(probs)) {
+			switch (Dungeon.chances(probs)) {
 				default:
 					probs = baseProbs.clone();
 					continue;
@@ -110,15 +127,11 @@ public class ScrollOfDivination extends ExoticScroll {
 		if (left == 4){
 			GLog.n( Messages.get(this, "nothing_left") );
 		} else {
-			detach(curUser.belongings.backpack);
-			curUser.sprite.parent.add( new Identification( curUser.sprite.center().offset( 0, -16 ) ) );
-
-			Sample.INSTANCE.play( Assets.Sounds.READ );
-
 			GameScene.show(new WndDivination(IDed));
-			readAnimation();
-			identify();
 		}
+
+		readAnimation();
+		identify();
 	}
 	
 	private class WndDivination extends Window {

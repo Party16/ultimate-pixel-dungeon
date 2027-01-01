@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -21,8 +24,9 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.items.scrolls;
 
+
+import java.math.BigInteger;
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
-import com.shatteredpixel.shatteredpixeldungeon.Badges;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Degrade;
@@ -34,8 +38,10 @@ import com.shatteredpixel.shatteredpixeldungeon.effects.particles.ShadowParticle
 import com.shatteredpixel.shatteredpixeldungeon.items.EquipableItem;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.Armor;
+import com.shatteredpixel.shatteredpixeldungeon.items.quest.CorpseDust;
 import com.shatteredpixel.shatteredpixeldungeon.items.wands.Wand;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.Weapon;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.blacksmith.RegrowingSlasher;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSpriteSheet;
 import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
@@ -58,7 +64,7 @@ public class ScrollOfRemoveCurse extends InventoryScroll {
 				spirit = (TormentedSpirit) Actor.findChar(curUser.pos+i);
 			}
 		}
-		if (spirit != null){
+		if (spirit != null && !(spirit instanceof RegrowingSlasher.RegrowthSpirit)){
 			identify();
 			Sample.INSTANCE.play( Assets.Sounds.READ );
 			readAnimation();
@@ -91,6 +97,8 @@ public class ScrollOfRemoveCurse extends InventoryScroll {
 			return ((Weapon)item).hasCurseEnchant();
 		} else if (item instanceof Armor){
 			return ((Armor)item).hasCurseGlyph();
+		} else if (item instanceof CorpseDust){
+			return true;
 		} else {
 			return false;
 		}
@@ -142,23 +150,24 @@ public class ScrollOfRemoveCurse extends InventoryScroll {
 			if (item instanceof Wand){
 				((Wand) item).updateLevel();
 			}
+			if (item instanceof CorpseDust){
+				item.detach( hero.belongings.backpack );
+				hero.sprite.emitter().start( ShadowParticle.UP, 0.01f, 100 );
+				procced = true;
+			}
 		}
 		
-		if (procced) {
-			if (hero != null) {
-				hero.sprite.emitter().start(ShadowParticle.UP, 0.05f, 10);
-				hero.updateHT(false); //for ring of might
-				updateQuickslot();
-			}
-
-			Badges.validateClericUnlock();
+		if (procced && hero != null) {
+			hero.sprite.emitter().start( ShadowParticle.UP, 0.05f, 10 );
+			hero.updateHT( false ); //for ring of might
+			updateQuickslot();
 		}
 		
 		return procced;
 	}
 	
 	@Override
-	public int value() {
-		return isKnown() ? 30 * quantity : super.value();
+	public BigInteger value() {
+		return isKnown() ? BigInteger.valueOf(30).multiply(quantity) : super.value();
 	}
 }

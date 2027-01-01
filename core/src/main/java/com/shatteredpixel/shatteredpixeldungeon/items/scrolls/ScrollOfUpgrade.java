@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -21,16 +24,24 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.items.scrolls;
 
+
+
+import com.shatteredpixel.shatteredpixeldungeon.utils.Big;
+import java.math.BigInteger;
 import com.shatteredpixel.shatteredpixeldungeon.Badges;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.Statistics;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Blindness;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Degrade;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.MagicImmune;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Belongings;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.effects.Speck;
 import com.shatteredpixel.shatteredpixeldungeon.effects.particles.ShadowParticle;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.Armor;
+import com.shatteredpixel.shatteredpixeldungeon.items.artifacts.UnstableSpellbook;
+import com.shatteredpixel.shatteredpixeldungeon.items.bags.Bag;
 import com.shatteredpixel.shatteredpixeldungeon.items.rings.Ring;
 import com.shatteredpixel.shatteredpixeldungeon.items.wands.Wand;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.Weapon;
@@ -40,10 +51,16 @@ import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSpriteSheet;
 import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
 import com.shatteredpixel.shatteredpixeldungeon.windows.WndBag;
+import com.shatteredpixel.shatteredpixeldungeon.windows.WndTextInput;
 import com.shatteredpixel.shatteredpixeldungeon.windows.WndUpgrade;
 
+import java.util.ArrayList;
+
 public class ScrollOfUpgrade extends InventoryScroll {
-	
+
+    public static final String AC_UPGRADE = "UPGRADE";
+	public static final String AC_UPGRADE_AMOUNT = "UPGRADE_AMOUNT";
+
 	{
 		icon = ItemSpriteSheet.Icons.SCROLL_UPGRADE;
 		preferredBag = Belongings.Backpack.class;
@@ -59,27 +76,81 @@ public class ScrollOfUpgrade extends InventoryScroll {
 	}
 
 	@Override
+	public void execute(Hero hero, String action) {
+		super.execute(hero, action);
+
+		if (action.equals(AC_UPGRADE) || action.equals(AC_UPGRADE_AMOUNT)){
+			if (hero.buff(MagicImmune.class) != null){
+				GLog.w( Messages.get(this, "no_magic") );
+			} else if (hero.buff( Blindness.class ) != null) {
+				GLog.w( Messages.get(this, "blinded") );
+			} else if (hero.buff(UnstableSpellbook.bookRecharge.class) != null
+					&& hero.buff(UnstableSpellbook.bookRecharge.class).isCursed()){
+				GLog.n( Messages.get(this, "cursed") );
+			} else {
+				if (action.equals(AC_UPGRADE)) {
+					curUser = hero;
+					curItem = detachAll(hero.belongings.backpack);
+					GameScene.selectItem(itemSelector2);
+				} else {
+					curUser = hero;
+					GameScene.show(new WndTextInput("Enter amount of upgrades to be used:", null, "", Integer.MAX_VALUE, false,
+							"Accept", "Cancel") {
+						@Override public void onSelect(boolean positive, String text) {
+							if(!positive) return;
+							BigInteger number;
+							try {
+								number = BigInteger.valueOf(Long.parseLong(text.trim()));
+							} catch (NumberFormatException e){
+								GLog.w("No valid number was entered.");
+								return;
+							}
+							if ((number.compareTo(BigInteger.ZERO) <= 0)){
+								GLog.w("Enter an amount greater than zero.");
+								return;
+							}
+							if ((number.compareTo(quantity()) >= 0)){
+								curItem = detachAll(hero.belongings.backpack);
+							} else {
+								curItem = split(number);
+								updateQuickslot();
+								if (curItem != null){
+									curItem.onDetach( );
+								}
+							}
+							if (curItem == null) return;
+							GameScene.selectItem(itemSelector2);
+						}
+					});
+				}
+			}
+		}
+	}
+
+	@Override
+	public ArrayList<String> actions(Hero hero) {
+		ArrayList<String> actions = super.actions( hero );
+		if (isIdentified() && !anonymous) {
+			actions.add(AC_UPGRADE);
+			if ((quantity().compareTo(BigInteger.ONE) > 0))
+				actions.add(AC_UPGRADE_AMOUNT);
+		}
+		return actions;
+	}
+
+	@Override
 	protected void onItemSelected( Item item ) {
 
 		GameScene.show(new WndUpgrade(this, item, identifiedByUse));
 
 	}
 
-	public void reShowSelector(boolean force){
+	public void reShowSelector(boolean force, boolean multiUpgrade){
 		identifiedByUse = force;
-		curItem = this;
-		GameScene.selectItem(itemSelector);
+		GameScene.selectItem(multiUpgrade ? itemSelector2 : itemSelector);
 	}
 
-	public WndBag.ItemSelector getSelector(boolean force){
-		identifiedByUse = force;
-		curItem = this;
-		return itemSelector;
-	}
-
-	public Item upgradeItem( Item item ){
-		upgrade( curUser );
-
+	public Item upgradeItem(Item item, BigInteger amount) {
 		Degrade.detach( curUser, Degrade.class );
 
 		//logic for telling the user when item properties change from upgrades
@@ -91,7 +162,7 @@ public class ScrollOfUpgrade extends InventoryScroll {
 			boolean hadCursedEnchant = w.hasCurseEnchant();
 			boolean hadGoodEnchant = w.hasGoodEnchant();
 
-			item = w.upgrade();
+			item = w.upgrade((amount));
 
 			if (w.cursedKnown && hadCursedEnchant && !w.hasCurseEnchant()){
 				removeCurse( Dungeon.hero );
@@ -111,7 +182,7 @@ public class ScrollOfUpgrade extends InventoryScroll {
 			boolean hadCursedGlyph = a.hasCurseGlyph();
 			boolean hadGoodGlyph = a.hasGoodGlyph();
 
-			item = a.upgrade();
+			item = a.upgrade((amount));
 
 			if (a.cursedKnown && hadCursedGlyph && !a.hasCurseGlyph()){
 				removeCurse( Dungeon.hero );
@@ -127,25 +198,26 @@ public class ScrollOfUpgrade extends InventoryScroll {
 		} else if (item instanceof Wand || item instanceof Ring) {
 			boolean wasCursed = item.cursed;
 
-			item = item.upgrade();
+			item = item.upgrade((amount));
 
 			if (item.cursedKnown && wasCursed && !item.cursed){
 				removeCurse( Dungeon.hero );
 			}
 
 		} else {
-			item = item.upgrade();
+			item = item.upgrade((amount));
 		}
 
-		Badges.validateItemLevelAquired( item );
-		Statistics.upgradesUsed++;
+		Badges.validateItemLevelAquired(item);
+		Statistics.upgradesUsed = Statistics.upgradesUsed.add(amount);
 		Badges.validateMageUnlock();
 
 		Catalog.countUse(item.getClass());
+		Catalog.countUses(ScrollOfUpgrade.class, amount);
 
 		return item;
 	}
-	
+
 	public static void upgrade( Hero hero ) {
 		hero.sprite.emitter().start( Speck.factory( Speck.UP ), 0.2f, 3 );
 	}
@@ -158,16 +230,56 @@ public class ScrollOfUpgrade extends InventoryScroll {
 	public static void removeCurse( Hero hero ){
 		GLog.p( Messages.get(ScrollOfUpgrade.class, "remove_curse") );
 		hero.sprite.emitter().start( ShadowParticle.UP, 0.05f, 10 );
-		Badges.validateClericUnlock();
 	}
 	
 	@Override
-	public int value() {
-		return isKnown() ? 50 * quantity : super.value();
+	public BigInteger value() {
+		return isKnown() ? BigInteger.valueOf(50).multiply(quantity) : super.value();
 	}
 
 	@Override
-	public int energyVal() {
-		return isKnown() ? 10 * quantity : super.energyVal();
+	public BigInteger energyVal() {
+		return isKnown() ? BigInteger.TEN.multiply(quantity) : super.energyVal();
 	}
+
+	public WndBag.ItemSelector itemSelector2 = new WndBag.ItemSelector() {
+
+		@Override
+		public String textPrompt() {
+			return inventoryTitle();
+		}
+
+		@Override
+		public Class<? extends Bag> preferredBag() {
+			return preferredBag;
+		}
+
+		@Override
+		public boolean itemSelectable(Item item) {
+			return usableOnItem(item);
+		}
+
+		@Override
+		public void onSelect( Item item ) {
+
+			//FIXME this safety check shouldn't be necessary
+			//it would be better to eliminate the curItem static variable.
+			if (!(curItem instanceof InventoryScroll)){
+				return;
+			}
+
+			if (item != null) {
+				GameScene.show(new WndUpgrade(curItem, item, identifiedByUse, curItem.quantity()));
+
+			} else if (identifiedByUse && !((Scroll)curItem).anonymous) {
+
+				((InventoryScroll)curItem).confirmCancelation();
+
+			} else if (!((Scroll)curItem).anonymous) {
+
+				curItem.collect( curUser.belongings.backpack );
+
+			}
+		}
+	};
 }
