@@ -12,7 +12,7 @@ examples of that would be (note: most of the things here i'll probably remove in
 
 1.integrating both versions as said above
 
-2.remove/rework relics, mostly the sandals and parchment
+2.remove/rework artifacts, mostly the sandals and parchment
 
 3.remove/rework infinite's battlepass
 
