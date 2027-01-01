@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -21,12 +24,16 @@
 
 package com.shatteredpixel.shatteredpixeldungeon;
 
+
+import java.math.BigInteger;
+import com.shatteredpixel.shatteredpixeldungeon.utils.Big;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroClass;
 import com.shatteredpixel.shatteredpixeldungeon.items.Generator;
 import com.shatteredpixel.shatteredpixeldungeon.items.Gold;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.items.artifacts.Artifact;
+import com.shatteredpixel.shatteredpixeldungeon.items.food.CheeseChunk;
 import com.shatteredpixel.shatteredpixeldungeon.items.remains.RemainsItem;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.MissileWeapon;
 import com.watabou.utils.Bundle;
@@ -36,7 +43,9 @@ import com.watabou.utils.Reflection;
 
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Iterator;
+import java.util.stream.IntStream;
 
 public class Bones {
 
@@ -92,13 +101,13 @@ public class Bones {
 			return null;
 		}
 
-		if (Random.Int(3) != 0) {
-			switch (Random.Int(7)) {
+		if (Dungeon.Int(3) != 0) {
+			switch (Dungeon.Int(7)) {
 				case 0:
 					item = hero.belongings.weapon;
 					//if the hero has two weapons (champion), pick the stronger one
 					if (hero.belongings.secondWep != null &&
-							(item == null || hero.belongings.secondWep.trueLevel() > item.trueLevel())){
+							(item == null || (hero.belongings.secondWep.trueLevel().compareTo(item.trueLevel()) > 0))){
 						item = hero.belongings.secondWep;
 						break;
 					}
@@ -107,13 +116,19 @@ public class Bones {
 					item = hero.belongings.armor;
 					break;
 				case 2:
-					item = hero.belongings.artifact;
+					if (!hero.belongings.artifacts.isEmpty()) {
+						item = hero.belongings.artifacts.get(Dungeon.Int(hero.belongings.artifacts.size()));
+					}
 					break;
 				case 3:
-					item = hero.belongings.misc;
+					if (!hero.belongings.miscs.isEmpty()) {
+						item = hero.belongings.miscs.get(Dungeon.Int(hero.belongings.miscs.size()));
+					}
 					break;
 				case 4:
-					item = hero.belongings.ring;
+					if (!hero.belongings.rings.isEmpty()) {
+						item = hero.belongings.rings.get(Dungeon.Int(hero.belongings.rings.size()));
+					}
 					break;
 				case 5: case 6:
 					item = Dungeon.quickslot.randomNonePlaceholder();
@@ -135,12 +150,12 @@ public class Bones {
 			}
 
 			//if there are few items, there is an increasingly high chance of leaving nothing
-			if (Random.Int(3) < items.size()) {
+			if (Dungeon.Int(3) < items.size()) {
 				item = Random.element(items);
 				if (item.stackable){
-					item.quantity(Random.NormalIntRange(1, (item.quantity() + 1) / 2));
-					if (item.quantity() > 3){
-						item.quantity(3);
+					item.quantity(Dungeon.NormalLongRange(BigInteger.ONE, (item.quantity().add(BigInteger.ONE)).divide(BigInteger.valueOf(2))));
+					if ((item.quantity().compareTo(BigInteger.valueOf(3)) > 0)){
+						item.quantity(BigInteger.valueOf(3));
 					}
 				}
 			} else {
@@ -196,7 +211,7 @@ public class Bones {
 				depth = 0;
 
 				//challenged or seeded runs don't get items from prior runs
-				if (Dungeon.challenges != 0 || !Dungeon.customSeedText.isEmpty()){
+				if (IntStream.range(0, Dungeon.challenges.length).anyMatch(i -> Dungeon.challenges[i]) || !Dungeon.customSeedText.isEmpty()){
 					item = null;
 				}
 
@@ -227,8 +242,8 @@ public class Bones {
 
 					if (item.isUpgradable()) {
 						//caps at +3
-						if (item.level() > 3) {
-							item.degrade(item.level() - 3);
+						if ((item.level().compareTo(BigInteger.valueOf(3)) > 0)) {
+							item.degrade((item.level().subtract(BigInteger.valueOf(3))));
 						}
 						//thrown weapons are always IDed, otherwise set unknown
 						item.levelKnown = item instanceof MissileWeapon;
@@ -240,7 +255,10 @@ public class Bones {
 				ArrayList<Item> result = new ArrayList<>();
 
 				if (heroClass != null) {
-					result.add(RemainsItem.get(heroClass));
+					if (heroClass == HeroClass.RAT_KING)
+						result.add(new CheeseChunk());
+					else
+						result.add(RemainsItem.get(heroClass));
 					if (Dungeon.bossLevel()){
 						Statistics.qualifiedForBossRemainsBadge = true;
 					}

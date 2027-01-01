@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -23,18 +26,20 @@ package com.shatteredpixel.shatteredpixeldungeon;
 
 import com.watabou.noosa.NinePatch;
 
+import java.util.Objects;
+
 public class Chrome {
 
 	public enum  Type {
 		TOAST,
 		TOAST_TR,
-		TOAST_TR_HEAVY,
 		TOAST_WHITE,
 		WINDOW,
 		WINDOW_SILVER,
 		RED_BUTTON,
 		GREY_BUTTON,
 		GREY_BUTTON_TR,
+        TOAST_TR_HEAVY,
 		TAG,
 		GEM,
 		SCROLL,
@@ -45,6 +50,26 @@ public class Chrome {
 	}
 	
 	public static NinePatch get( Type type ) {
+		NinePatch patch = base( type );
+		if (patch != null && tinted( type )) {
+			int color = ChromeColors.color();
+			if (color != -1) patch.hardlight( color );
+		}
+		return patch;
+	}
+
+	private static boolean tinted( Type type ) {
+		switch (type) {
+			case RED_BUTTON:
+			case BLANK:
+			case TOAST_WHITE:
+				return false;
+			default:
+				return true;
+		}
+	}
+
+	private static NinePatch base( Type type ) {
 		String Asset = Assets.Interfaces.CHROME;
 		switch (type) {
 		case WINDOW:
@@ -56,8 +81,8 @@ public class Chrome {
 		case TOAST_TR:
 		case GREY_BUTTON_TR:
 			return new NinePatch( Asset, 20, 9, 9, 9, 4 );
-		case TOAST_TR_HEAVY:
-			return new NinePatch( Asset, 29, 9, 9, 9, 4 );
+        case TOAST_TR_HEAVY:
+            return new NinePatch( Asset, 29, 9, 9, 9, 4 );
 		case TOAST_WHITE:
 			return new NinePatch( Asset, 29, 0, 9, 9, 4 );
 		case RED_BUTTON:

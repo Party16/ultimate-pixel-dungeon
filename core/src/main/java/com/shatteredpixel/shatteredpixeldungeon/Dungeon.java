@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -21,6 +24,15 @@
 
 package com.shatteredpixel.shatteredpixeldungeon;
 
+
+
+import com.shatteredpixel.shatteredpixeldungeon.currency.Currencies;
+import com.shatteredpixel.shatteredpixeldungeon.items.KeptItems;
+import com.shatteredpixel.shatteredpixeldungeon.items.Loadout;
+import com.shatteredpixel.shatteredpixeldungeon.items.RubyRewards;
+import com.shatteredpixel.shatteredpixeldungeon.ui.ActionIndicator;
+import com.shatteredpixel.shatteredpixeldungeon.utils.Big;
+import java.math.BigInteger;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Amok;
@@ -33,12 +45,12 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.MindVision;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.RevealedArea;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Terror;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroSubClass;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent;
-import com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.cleric.PowerOfMany;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.huntress.SpiritHawk;
-import com.shatteredpixel.shatteredpixeldungeon.actors.hero.spells.DivineSense;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mimic;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.Bbat;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.Blacksmith;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.Ghost;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.Imp;
@@ -47,18 +59,28 @@ import com.shatteredpixel.shatteredpixeldungeon.items.Amulet;
 import com.shatteredpixel.shatteredpixeldungeon.items.Generator;
 import com.shatteredpixel.shatteredpixeldungeon.items.Heap;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
+import com.shatteredpixel.shatteredpixeldungeon.items.OverloadBeacon;
+import com.shatteredpixel.shatteredpixeldungeon.items.artifacts.ExaminationParchment;
 import com.shatteredpixel.shatteredpixeldungeon.items.artifacts.TalismanOfForesight;
 import com.shatteredpixel.shatteredpixeldungeon.items.potions.Potion;
 import com.shatteredpixel.shatteredpixeldungeon.items.rings.Ring;
+import com.shatteredpixel.shatteredpixeldungeon.items.rings.RingOfWealth;
 import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.Scroll;
+import com.shatteredpixel.shatteredpixeldungeon.items.spells.BeaconOfReturning;
+import com.shatteredpixel.shatteredpixeldungeon.items.test_tubes.Tubes;
 import com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfRegrowth;
 import com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfWarding;
 import com.shatteredpixel.shatteredpixeldungeon.journal.Notes;
+import com.shatteredpixel.shatteredpixeldungeon.levels.ArenaLevel;
+import com.shatteredpixel.shatteredpixeldungeon.levels.BlackMimicLevel;
 import com.shatteredpixel.shatteredpixeldungeon.levels.CavesBossLevel;
 import com.shatteredpixel.shatteredpixeldungeon.levels.CavesLevel;
 import com.shatteredpixel.shatteredpixeldungeon.levels.CityBossLevel;
 import com.shatteredpixel.shatteredpixeldungeon.levels.CityLevel;
 import com.shatteredpixel.shatteredpixeldungeon.levels.DeadEndLevel;
+import com.shatteredpixel.shatteredpixeldungeon.levels.PracticeLevel;
+import com.shatteredpixel.shatteredpixeldungeon.items.VaultStore;
+import com.shatteredpixel.shatteredpixeldungeon.levels.DimensionalLevel;
 import com.shatteredpixel.shatteredpixeldungeon.levels.HallsBossLevel;
 import com.shatteredpixel.shatteredpixeldungeon.levels.HallsLevel;
 import com.shatteredpixel.shatteredpixeldungeon.levels.LastLevel;
@@ -69,12 +91,15 @@ import com.shatteredpixel.shatteredpixeldungeon.levels.PrisonLevel;
 import com.shatteredpixel.shatteredpixeldungeon.levels.RegularLevel;
 import com.shatteredpixel.shatteredpixeldungeon.levels.SewerBossLevel;
 import com.shatteredpixel.shatteredpixeldungeon.levels.SewerLevel;
-import com.shatteredpixel.shatteredpixeldungeon.levels.VaultLevel;
+import com.shatteredpixel.shatteredpixeldungeon.levels.WaveArenaLevel;
 import com.shatteredpixel.shatteredpixeldungeon.levels.features.LevelTransition;
 import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.secret.SecretRoom;
 import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.special.SpecialRoom;
+import com.shatteredpixel.shatteredpixeldungeon.levels.PortableShopLevel;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
+import com.shatteredpixel.shatteredpixeldungeon.scenes.InterlevelScene;
+import com.shatteredpixel.shatteredpixeldungeon.ui.GameLog;
 import com.shatteredpixel.shatteredpixeldungeon.ui.QuickSlotButton;
 import com.shatteredpixel.shatteredpixeldungeon.ui.Toolbar;
 import com.shatteredpixel.shatteredpixeldungeon.utils.DungeonSeed;
@@ -93,9 +118,12 @@ import java.text.DateFormat;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Date;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Locale;
 import java.util.TimeZone;
+
+import static com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroClass.ROGUE;
 
 public class Dungeon {
 
@@ -106,6 +134,7 @@ public class Dungeon {
 		STRENGTH_POTIONS,
 		UPGRADE_SCROLLS,
 		ARCANE_STYLI,
+        BBAT,
 		ENCH_STONE,
 		INT_STONE,
 		TRINKET_CATA,
@@ -130,6 +159,7 @@ public class Dungeon {
 		SHAMAN_WAND,
 		DM200_EQUIP,
 		GOLEM_EQUIP,
+		OOF_DROP,
 
 		//containers
 		VELVET_POUCH,
@@ -137,12 +167,21 @@ public class Dungeon {
 		POTION_BANDOLIER,
 		MAGICAL_HOLSTER,
 
+        TOME_OF_MASTERY,
+        ARMOR_KIT,
+        DM_DROPS,
+        DK_DROPS,
+
 		//lore documents
 		LORE_SEWERS,
 		LORE_PRISON,
 		LORE_CAVES,
 		LORE_CITY,
-		LORE_HALLS;
+		LORE_HALLS,
+		LORE_INFINITY,
+		CHEESY_CHEEST,
+        UTILITY_BAG,
+		RUBY;
 
 		public int count = 0;
 
@@ -175,12 +214,20 @@ public class Dungeon {
 				}
 				
 			}
+
+			//pre-v2.2.0 saves
+			if (Dungeon.version < 750
+					&& Dungeon.isChallenged(Challenges.NO_SCROLLS)
+					&& UPGRADE_SCROLLS.count > 0){
+				//we now count SOU fully, and just don't drop every 2nd one
+				UPGRADE_SCROLLS.count += UPGRADE_SCROLLS.count-1;
+			}
 		}
 
 	}
 
-	public static int challenges;
-	public static float mobsToChampion;
+	public static boolean[] challenges;
+	public static int mobsToChampion;
 
 	public static Hero hero;
 	public static Level level;
@@ -192,13 +239,34 @@ public class Dungeon {
 	// 0 is the default path
 	// 1 is for quest sub-floors
 	public static int branch;
+	public static final int BRANCH_NORMAL = 0;
+	public static final int BRANCH_QUESTS = 1;
+	public static final int BRANCH_ARENA  = 2;
+	public static final int BRANCH_BLACK  = 3;
+    public static final int BRANCH_PORTABLE  = 4;
+	public static final int BRANCH_WAVE_ARENA  = 5;
+
+	public static boolean isAscensionPossible(){
+		return branch != BRANCH_ARENA;
+	}
 
 	//keeps track of what levels the game should try to load instead of creating fresh
 	public static ArrayList<Integer> generatedLevels = new ArrayList<>();
 
-	public static int gold;
-	public static int energy;
-	
+	public static BigInteger gold = BigInteger.ZERO;
+	public static final int MAY_CYCLE = Integer.MAX_VALUE - 1;
+	public static int cycle;
+
+	public static ArrayList<Item> oofedItems = new ArrayList<>();
+
+	public static float respawn_timer;
+	public static int additionalMobs;
+
+	public static double fireDamage;
+	public static int luck;
+	public static BigInteger energy = BigInteger.ZERO;
+	public static double resetDamage;
+
 	public static HashSet<Integer> chapters;
 
 	public static SparseArray<ArrayList<Item>> droppedItems;
@@ -207,11 +275,37 @@ public class Dungeon {
 	public static int initialVersion;
 	public static int version;
 
-	public static boolean daily;
-	public static boolean dailyReplay;
+	public static boolean weekly;
+	public static boolean monthly;
+    public static boolean daily;
+	public static boolean practice;
+	public static VaultStore.Mode practiceVault = VaultStore.Mode.NORMAL;
+	public static int practiceTurns = 0;
+	public static int practiceGen = 0;
+
+	public static void startPractice(VaultStore.Mode vault) {
+		if (hero != null && practice) VaultStore.save();
+		if (hero != null && hero.heroClass != null) GamesInProgress.selectedClass = hero.heroClass;
+		practiceVault = vault;
+		practiceTurns = 0;
+		practiceGen = 0;
+		hero = null;
+		daily = dailyReplay = false;
+		weekly = weeklyReplay = false;
+		monthly = monthlyReplay = false;
+		practice = true;
+		initSeed();
+		ActionIndicator.action = null;
+		InterlevelScene.mode = InterlevelScene.Mode.DESCEND;
+		Game.switchScene( InterlevelScene.class );
+	}
+    public static boolean dailyReplay;
+    public static boolean weeklyReplay;
+	public static boolean monthlyReplay;
 	public static String customSeedText = "";
 	public static long seed;
-	public static long lastPlayed;
+    public static long lastPlayed;
+    public static ExaminationParchment parchment;
 
 	//we initialize the seed separately so that things like interlevelscene can access it early
 	public static void initSeed(){
@@ -221,20 +315,55 @@ public class Dungeon {
 			DateFormat format = new SimpleDateFormat("yyyy-MM-dd", Locale.ROOT);
 			format.setTimeZone(TimeZone.getTimeZone("UTC"));
 			customSeedText = format.format(new Date(SPDSettings.lastDaily()));
-		} else if (!SPDSettings.customSeed().isEmpty()){
+		} else if (weekly) {
+            //Ensures that daily seeds are not in the range of user-enterable seeds
+            seed = SPDSettings.lastWeekly() + DungeonSeed.TOTAL_SEEDS;
+            DateFormat format = new SimpleDateFormat("yyyy-MM/w", Locale.ROOT);
+            format.setTimeZone(TimeZone.getTimeZone("UTC"));
+            customSeedText = format.format(new Date(SPDSettings.lastWeekly()));
+        } else if (monthly) {
+            seed = SPDSettings.lastMonthly() + DungeonSeed.TOTAL_SEEDS;
+            DateFormat format = new SimpleDateFormat("yyyy-MM", Locale.ROOT);
+            format.setTimeZone(TimeZone.getTimeZone("UTC"));
+            customSeedText = format.format(new Date(SPDSettings.lastMonthly()));
+        } else if (!SPDSettings.customSeed().isEmpty()){
 			customSeedText = SPDSettings.customSeed();
 			seed = DungeonSeed.convertFromText(customSeedText);
 		} else {
 			customSeedText = "";
-			seed = DungeonSeed.randomSeed();
+			seed = Random.Int(4) == 0 ? DungeonSeed.randomExtendedSeed() : DungeonSeed.randomSeed();
 		}
 	}
-	
+
+	private static final HashMap<Integer, Bundle> genSnapshots = new HashMap<>();
+	private static final String GENSNAP = "gensnap_";
+	private static final String GENSNAP_KEYS = "gensnap_keys";
+
+	private static Bundle takeGenSnapshot() {
+		Bundle b = new Bundle();
+		Bundle lim = new Bundle();
+		LimitedDrops.store( lim );
+		b.put( LIMDROPS, lim );
+		SpecialRoom.storeRoomsInBundle( b );
+		SecretRoom.storeRoomsInBundle( b );
+		Generator.storeInBundle( b );
+		return b;
+	}
+
+	private static void applyGenSnapshot( Bundle b ) {
+		LimitedDrops.restore( b.getBundle( LIMDROPS ) );
+		SpecialRoom.restoreRoomsFromBundle( b );
+		SecretRoom.restoreRoomsFromBundle( b );
+		Generator.restoreFromBundle( b );
+	}
+
 	public static void init() {
+		genSnapshots.clear();
 
 		initialVersion = version = Game.versionCode;
 		challenges = SPDSettings.challenges();
-		mobsToChampion = 1;
+		Modifiers.loadFromSettings();
+		mobsToChampion = -1;
 
 		Actor.clear();
 		Actor.resetNextID();
@@ -245,6 +374,7 @@ public class Dungeon {
 			Scroll.initLabels();
 			Potion.initColors();
 			Ring.initGems();
+            Tubes.initColors();
 
 			SpecialRoom.initForRun();
 			SecretRoom.initForRun();
@@ -252,6 +382,10 @@ public class Dungeon {
 			Generator.fullReset();
 
 		Random.resetGenerators();
+
+		KeptItems.markPending();
+		Loadout.markPending();
+		MonthlyRun.markPending();
 		
 		Statistics.reset();
 		Notes.reset();
@@ -259,13 +393,22 @@ public class Dungeon {
 		quickslot.reset();
 		QuickSlotButton.reset();
 		Toolbar.swappedQuickslots = false;
-		
+
 		depth = 1;
 		branch = 0;
 		generatedLevels.clear();
+		oofedItems.clear();
 
-		gold = 0;
-		energy = 0;
+		gold = BigInteger.ZERO;
+		cycle = 0;
+		Bbat.level = 1;
+		respawn_timer = 75;
+		additionalMobs = 0;
+		fireDamage = 1d;
+		luck = 1 + Modifiers.luckBonus();
+		energy = BigInteger.ZERO;
+		Currencies.resetRun();
+		resetDamage = 1d;
 
 		droppedItems = new SparseArray<>();
 
@@ -284,23 +427,103 @@ public class Dungeon {
 		Badges.reset();
 		
 		GamesInProgress.selectedClass.initHero( hero );
+		Modifiers.attach( hero );
+		BattlePass.onRunStart();
 	}
 
-	public static boolean isChallenged( int mask ) {
-		return (challenges & mask) != 0;
+	public static void goForNewCycle(){
+        Statistics.deepestFloor = 0;
+        depth = 0;
+        if (Dungeon.cycle < 2) {
+            Ghost.Quest.reset();
+            Wandmaker.Quest.reset();
+        }
+        Blacksmith.Quest.reset();
+        Imp.Quest.reset();
+        droppedItems = new SparseArray<>();
+        for (LimitedDrops a : LimitedDrops.values())
+            if (a != LimitedDrops.BBAT && a != LimitedDrops.CHEESY_CHEEST)  a.count = 0;
+        Notes.reset();
+        if (cycle <= MAY_CYCLE) cycle += 1;
+		Dungeon.resetDamage = 1d + (Dungeon.resetDamage - 1d) * 0.5d;
+        GameLog.wipe();
+		SpecialRoom.initForRun();
+		SecretRoom.initForRun();
+        Generator.generalReset();
+		generatedLevels.clear();
+		genSnapshots.clear();
+		BeaconOfReturning beacon = Dungeon.hero.belongings.getItem(BeaconOfReturning.class);
+		if (beacon != null) beacon.returnDepth = -1;
+		InterlevelScene.curTransition = new LevelTransition(Dungeon.level, -1, LevelTransition.Type.REGULAR_EXIT, 1, Dungeon.branch, null);
+		InterlevelScene.mode = InterlevelScene.Mode.DESCEND;
+        Game.switchScene( InterlevelScene.class );
+        Badges.validateCycleReached();
+    }
+
+	public static BigInteger escalatingDepth(){
+		return escalatingDepth(Dungeon.depth);
 	}
+
+
+	private static int cycleCacheCycle = -1;
+	private static BigInteger cycleCacheMod = null;
+	private static BigInteger cycleCacheFactor = null;
+
+	public static BigInteger getCycleMultiplier( BigInteger baseValue ) {
+		BigInteger modifier = BigInteger.ZERO;
+		if (Dungeon.hero != null) {
+			modifier = Big.of(Math.pow(1.0045, hero.lvl)).min(BigInteger.valueOf(30));
+		}
+		BigInteger factor = cycleCacheFactor;
+		if (factor == null || cycleCacheCycle != cycle || !modifier.equals(cycleCacheMod)) {
+			java.math.BigDecimal base = Big.dec(BigInteger.valueOf(cycle).add(modifier)).add(Big.dec(1.3));
+			double exp = Math.max(0, cycle) * 1.25;
+			int whole = (int) Math.floor(exp);
+			double frac = exp - whole;
+			factor = base.pow(whole, Big.MC).multiply(Big.dec(Math.pow(base.doubleValue(), frac)), Big.MC).toBigInteger();
+			cycleCacheCycle = cycle;
+			cycleCacheMod = modifier;
+			cycleCacheFactor = factor;
+		}
+		return baseValue.multiply(factor);
+	}
+
+	public static int saveParse(BigInteger value) {
+		if ((value.compareTo(BigInteger.valueOf(Integer.MAX_VALUE)) > 0)) {
+			return Integer.MAX_VALUE;
+		} else {
+			return Big.toInt(value);
+		}
+	}
+
+    //as we don't increase depth when cycling, we will return virtual depth difficulty
+    public static BigInteger escalatingDepth(int depth){
+		return getCycleMultiplier(BigInteger.valueOf(depth));
+    }
+
+	public static boolean isChallenged(Challenges challenge) {
+        if (challenges == null) {
+            return false;
+        }
+		int index = challenge.ordinal();
+		if (index >= challenges.length) return false;
+		return challenges[index];
+	}
+
 
 	public static boolean levelHasBeenGenerated(int depth, int branch){
 		return generatedLevels.contains(depth + 1000*branch);
 	}
-	
+
 	public static Level newLevel() {
 		
 		Dungeon.level = null;
 		Actor.clear();
 		
 		Level level;
-		if (branch == 0) {
+		if (practice) {
+			level = new PracticeLevel();
+		} else if (branch == 0) {
 			switch (depth) {
 				case 1:
 				case 2:
@@ -346,12 +569,11 @@ public class Dungeon {
 					break;
 				case 25:
 					level = new HallsBossLevel();
-					break;
-				case 26:
-					level = new LastLevel();
-					break;
-				default:
-					level = new DeadEndLevel();
+			break;
+		case 26:
+			level = new LastLevel();
+			break;
+		default:level = new DeadEndLevel();
 			}
 		} else if (branch == 1) {
 			switch (depth) {
@@ -361,21 +583,54 @@ public class Dungeon {
 				case 14:
 					level = new MiningLevel();
 					break;
-				case 16:
-				case 17:
-				case 18:
-				case 19:
-					level = new VaultLevel();
-					break;
 				default:
 					level = new DeadEndLevel();
 			}
-		} else {
+		} else if (branch == BRANCH_ARENA){
+			if (depth == 28) {
+				level = new ArenaLevel();
+			} else {
+				level = new DeadEndLevel();
+			}
+		} else if (branch == BRANCH_BLACK){
+			if (depth == 27) {
+				level = new BlackMimicLevel();
+			} else {
+				level = new DeadEndLevel();
+			}
+		} else if (branch == BRANCH_PORTABLE){
+            if (depth == 28) {
+                level = new PortableShopLevel();
+            } else {
+                level = new DeadEndLevel();
+            }
+        } else if (branch == BRANCH_WAVE_ARENA){
+			if (depth == 29) {
+				level = new WaveArenaLevel();
+			} else {
+				level = new DeadEndLevel();
+			}
+		} else if (branch == 6){
+			if (depth == 30) {
+				level = new DimensionalLevel();
+			} else {
+				level = new DeadEndLevel();
+			}
+		}
+		else {
 			level = new DeadEndLevel();
 		}
 
 		//dead end levels get cleared, don't count as generated
 		if (!(level instanceof DeadEndLevel)){
+			int snapKey = depth + 1000 * branch;
+			if (!practice) {
+				if (generatedLevels.contains( snapKey ) && genSnapshots.containsKey( snapKey )) {
+					applyGenSnapshot( genSnapshots.get( snapKey ) );
+				} else if (!genSnapshots.containsKey( snapKey )) {
+					genSnapshots.put( snapKey, takeGenSnapshot() );
+				}
+			}
 			//this assumes that we will never have a depth value outside the range 0 to 999
 			// or -500 to 499, etc.
 			if (!generatedLevels.contains(depth + 1000*branch)) {
@@ -399,7 +654,7 @@ public class Dungeon {
 		
 		if (branch == 0) Statistics.qualifiedForNoKilling = !bossLevel();
 		Statistics.qualifiedForBossChallengeBadge = false;
-		
+
 		return level;
 	}
 	
@@ -412,7 +667,7 @@ public class Dungeon {
 	}
 
 	public static long seedCurDepth(){
-		return seedForDepth(depth, branch);
+		return seedForDepth(depth, branch) + (practice ? 7919L * practiceGen : 0L);
 	}
 
 	public static long seedForDepth(int depth, int branch){
@@ -424,10 +679,10 @@ public class Dungeon {
 			for (int i = 0; i < lookAhead; i ++) {
 				Random.Long(); //we don't care about these values, just need to go through them
 			}
-			long result = Random.Long();
+			BigInteger result = BigInteger.valueOf(Random.Long());
 
 		Random.popGenerator();
-		return result;
+		return Big.toLong(result);
 	}
 	
 	public static boolean shopOnLevel() {
@@ -439,28 +694,31 @@ public class Dungeon {
 	}
 	
 	public static boolean bossLevel( int depth ) {
-		return depth == 5 || depth == 10 || depth == 15 || depth == 20 || depth == 25;
+		return depth == 5 || depth == 10 || depth == 15 || depth == 20 || depth == 25 || depth == 27;
 	}
 
 	//value used for scaling of damage values and other effects.
 	//is usually the dungeon depth, but can be set to 26 when ascending
-	public static int scalingDepth(){
+	public static BigInteger scalingDepth(){
 		if (Dungeon.hero != null && Dungeon.hero.buff(AscensionChallenge.class) != null){
-			return 26;
+			return escalatingDepth(26);
 		} else {
-			return depth;
+			return escalatingDepth();
 		}
 	}
 
 	public static boolean interfloorTeleportAllowed(){
+		if (Dungeon.branch == BRANCH_ARENA || Dungeon.branch == BRANCH_BLACK || Dungeon.branch == BRANCH_PORTABLE)
+			//no
+			return false;
 		if (Dungeon.level.locked
-				|| Dungeon.level instanceof MiningLevel || Dungeon.level instanceof VaultLevel
+				|| Dungeon.level instanceof MiningLevel
 				|| (Dungeon.hero != null && Dungeon.hero.belongings.getItem(Amulet.class) != null)){
 			return false;
 		}
 		return true;
 	}
-	
+
 	public static void switchLevel( final Level level, int pos ) {
 
 		//Position of -2 specifically means trying to place the hero the exit
@@ -489,7 +747,26 @@ public class Dungeon {
 		Actor.init();
 
 		level.addRespawner();
-		
+
+		if (!LimitedDrops.BBAT.dropped() && hero.isClass(ROGUE)){
+		    LimitedDrops.BBAT.drop();
+            ArrayList<Integer> respawnPoints = new ArrayList<>();
+
+            for (int i = 0; i < PathFinder.NEIGHBOURS8.length; i++) {
+                int p = hero.pos + PathFinder.NEIGHBOURS8[i];
+                if (Actor.findChar( p ) == null && Dungeon.level.passable[p]) {
+                    respawnPoints.add( p );
+                }
+            }
+            if (respawnPoints.size() > 0) {
+                Bbat bat = new Bbat();
+                bat.pos = respawnPoints.get(Random.index(respawnPoints));
+                bat.state = bat.WANDERING;
+                Dungeon.level.mobs.add( bat );
+                Actor.add( bat );
+            }
+        }
+
 		for(Mob m : level.mobs){
 			if (m.pos == hero.pos && !Char.hasProp(m, Char.Property.IMMOVABLE)){
 				//displace mob
@@ -526,15 +803,27 @@ public class Dungeon {
 		dropped.add( item );
 	}
 
+	public static float getRespawnTimer() {
+		if (Dungeon.hero.buff(OverloadBeacon.TemporaryOverload.class) != null)
+			return 0.25f;
+		return respawn_timer;
+	}
+
+	public static int getAdditionalMobs() {
+		if (Dungeon.hero.buff(OverloadBeacon.TemporaryOverload.class) != null)
+			return 1000;
+		return additionalMobs;
+	}
+
 	public static boolean posNeeded() {
 		//2 POS each floor set
-		int posLeftThisSet = 2 - (LimitedDrops.STRENGTH_POTIONS.count - (depth / 5) * 2);
+		int posLeftThisSet = Math.round(2*Dungeon.hero.getStandardRoomMultiplier()*Dungeon.hero.getRoomMaxAdditionalSizeMultiplier()*Modifiers.get(Modifiers.STRENGTH_POTIONS)) - (LimitedDrops.STRENGTH_POTIONS.count - (depth / 5) * 2);
 		if (posLeftThisSet <= 0) return false;
 
 		int floorThisSet = (depth % 5);
 
 		//pos drops every two floors, (numbers 1-2, and 3-4) with a 50% chance for the earlier one each time.
-		int targetPOSLeft = 2 - floorThisSet/2;
+		int targetPOSLeft = Math.round(2*Dungeon.hero.getStandardRoomMultiplier()*Dungeon.hero.getRoomMaxAdditionalSizeMultiplier()*Modifiers.get(Modifiers.STRENGTH_POTIONS)) - floorThisSet/2;
 		if (floorThisSet % 2 == 1 && Random.Int(2) == 0) targetPOSLeft --;
 
 		if (targetPOSLeft < posLeftThisSet) return true;
@@ -544,13 +833,17 @@ public class Dungeon {
 	
 	public static boolean souNeeded() {
 		int souLeftThisSet;
-		//3 SOU each floor set
-		souLeftThisSet = 3 - (LimitedDrops.UPGRADE_SCROLLS.count - (depth / 5) * 3);
+		//3 SOU each floor set, no scrolls on forbidden runes challenge
+		if (isChallenged(Challenges.NO_SCROLLS)){
+			return false;
+		} else {
+			souLeftThisSet = Math.round(2*Dungeon.hero.getStandardRoomMultiplier()*Dungeon.hero.getRoomMaxAdditionalSizeMultiplier()*Modifiers.get(Modifiers.UPGRADE_SCROLLS)) - (LimitedDrops.UPGRADE_SCROLLS.count - (depth / 5) * 2);
+		}
 		if (souLeftThisSet <= 0) return false;
 
 		int floorThisSet = (depth % 5);
 		//chance is floors left / scrolls left
-		return Random.Int(5 - floorThisSet) < souLeftThisSet;
+		return Random.Int(Math.round(5*Dungeon.hero.getStandardRoomMultiplier()*Dungeon.hero.getRoomMaxAdditionalSizeMultiplier()) - floorThisSet) < souLeftThisSet;
 	}
 	
 	public static boolean asNeeded() {
@@ -561,6 +854,20 @@ public class Dungeon {
 		int floorThisSet = (depth % 5);
 		//chance is floors left / scrolls left
 		return Random.Int(5 - floorThisSet) < asLeftThisSet;
+	}
+
+	public static boolean rubyDrops() {
+		//2 ruby each floor set
+		int rubyPileLeftThisSet = 2 - (LimitedDrops.RUBY.count - (depth / 5));
+		if (rubyPileLeftThisSet <= 0) return false;
+
+		int floorThisSet = (depth % 5);
+		//chance is floors left / scrolls left
+		return Random.Int(5 - floorThisSet) < rubyPileLeftThisSet;
+	}
+
+	public static double resetDamage(){
+		return resetDamage;
 	}
 
 	public static boolean enchStoneNeeded(){
@@ -583,7 +890,7 @@ public class Dungeon {
 
 	public static boolean trinketCataNeeded(){
 		//one trinket catalyst on floors 1-3
-		return depth < 5 && !LimitedDrops.TRINKET_CATA.dropped() && Random.Int(4-depth) == 0;
+		return depth < 5 && !LimitedDrops.TRINKET_CATA.dropped() && Modifiers.trinketChance(Random.Int(4-depth) == 0);
 	}
 
 	public static boolean labRoomNeeded(){
@@ -598,23 +905,46 @@ public class Dungeon {
 		return false;
 	}
 
+    public static void assignParchment( ExaminationParchment parchment ){
+        Dungeon.parchment = parchment;
+    }
+
+    public static void clearParchment(){
+        Dungeon.parchment = null;
+    }
+
 	private static final String INIT_VER	= "init_ver";
 	public  static final String VERSION		= "version";
 	private static final String SEED		= "seed";
 	private static final String CUSTOM_SEED	= "custom_seed";
 	private static final String DAILY	    = "daily";
+    private static final String WEEKLY	    = "weekly";
+	private static final String MONTHLY = "monthly";
 	private static final String DAILY_REPLAY= "daily_replay";
-	private static final String LAST_PLAYED = "last_played";
+    private static final String WEEKLY_REPLAY= "weekly_replay";
+    private static final String MONTHLY_REPLAY = "monthly_replay";
+    private static final String LAST_PLAYED = "last_played";
 	private static final String CHALLENGES	= "challenges";
 	private static final String MOBS_TO_CHAMPION	= "mobs_to_champion";
 	private static final String HERO		= "hero";
 	private static final String DEPTH		= "depth";
+    private static final String CYCLE		= "cycle";
+	private static final String PRACTICE	= "practice";
+	private static final String PRACTICE_VAULT	= "practice_vault";
+	private static final String PRACTICE_TURNS	= "practice_turns";
+	private static final String PRACTICE_GEN	= "practice_gen";
+    private static final String RESPAWN_TIMER		= "respawntimer";
+    private static final String ADDMOBS		= "additionalMobs";
+    private static final String FIREDANAGE = "firedamage";
+	private static final String RESETDAMAGE = "resetdamage";
+    private static final String LUCK        = "luck";
 	private static final String BRANCH		= "branch";
 	private static final String GENERATED_LEVELS    = "generated_levels";
 	private static final String GOLD		= "gold";
 	private static final String ENERGY		= "energy";
 	private static final String DROPPED     = "dropped%d";
 	private static final String PORTED      = "ported%d";
+	private static final String OOFED       = "oofed";
 	private static final String LEVEL		= "level";
 	private static final String LIMDROPS    = "limited_drops";
 	private static final String CHAPTERS	= "chapters";
@@ -630,16 +960,34 @@ public class Dungeon {
 			bundle.put( SEED, seed );
 			bundle.put( CUSTOM_SEED, customSeedText );
 			bundle.put( DAILY, daily );
+			bundle.put( PRACTICE, practice );
+			bundle.put( PRACTICE_VAULT, practiceVault.name() );
+			bundle.put( PRACTICE_TURNS, practiceTurns );
+			bundle.put( PRACTICE_GEN, practiceGen );
+            bundle.put( WEEKLY, weekly );
+			bundle.put( MONTHLY, monthly );
 			bundle.put( DAILY_REPLAY, dailyReplay );
-			bundle.put( LAST_PLAYED, lastPlayed = Game.realTime);
+            bundle.put( WEEKLY_REPLAY, weeklyReplay );
+            bundle.put( MONTHLY_REPLAY, monthlyReplay );
+            bundle.put( LAST_PLAYED, lastPlayed = Game.realTime);
 			bundle.put( CHALLENGES, challenges );
+			Modifiers.saveToBundle( bundle );
 			bundle.put( MOBS_TO_CHAMPION, mobsToChampion );
 			bundle.put( HERO, hero );
 			bundle.put( DEPTH, depth );
 			bundle.put( BRANCH, branch );
 
-			bundle.put( GOLD, gold );
-			bundle.put( ENERGY, energy );
+			Big.put(bundle, GOLD, gold);
+			Big.put(bundle, ENERGY, energy);
+			Currencies.storeRun( bundle );
+			BattlePass.storeRun( bundle );
+			bundle.put( CYCLE, cycle);
+			bundle.put( RESPAWN_TIMER, respawn_timer);
+			bundle.put( ADDMOBS, additionalMobs);
+			bundle.put(FIREDANAGE, fireDamage);
+			bundle.put(RESETDAMAGE, resetDamage);
+			bundle.put(LUCK, luck);
+			Bbat.saveLevel(bundle);
 
 			for (int d : droppedItems.keyArray()) {
 				bundle.put(Messages.format(DROPPED, d), droppedItems.get(d));
@@ -667,20 +1015,34 @@ public class Dungeon {
 			
 			SpecialRoom.storeRoomsInBundle( bundle );
 			SecretRoom.storeRoomsInBundle( bundle );
+
+			int[] snapKeys = new int[genSnapshots.size()];
+			int snapCount = 0;
+			for (int k : genSnapshots.keySet()) {
+				snapKeys[snapCount++] = k;
+				bundle.put( GENSNAP + k, genSnapshots.get( k ) );
+			}
+			bundle.put( GENSNAP_KEYS, snapKeys );
 			
 			Statistics.storeInBundle( bundle );
 			Notes.storeInBundle( bundle );
 			Generator.storeInBundle( bundle );
+			Tasks.storeInBundle( bundle );
 
 			int[] bundleArr = new int[generatedLevels.size()];
 			for (int i = 0; i < generatedLevels.size(); i++){
 				bundleArr[i] = generatedLevels.get(i);
 			}
 			bundle.put( GENERATED_LEVELS, bundleArr);
-			
+
+			bundle.put( OOFED, oofedItems);
+
 			Scroll.save( bundle );
 			Potion.save( bundle );
 			Ring.save( bundle );
+            Tubes.save( bundle );
+
+            //RingOfWealth.store(bundle);
 
 			Actor.storeNextID( bundle );
 			
@@ -724,13 +1086,33 @@ public class Dungeon {
 		
 		Bundle bundle = FileUtils.bundleFromFile( GamesInProgress.gameFile( save ) );
 
-		initialVersion = bundle.getInt( INIT_VER );
+		//pre-1.3.0 saves
+		if (bundle.contains(INIT_VER)){
+			initialVersion = bundle.getInt( INIT_VER );
+		} else {
+			initialVersion = bundle.getInt( VERSION );
+		}
+
 		version = bundle.getInt( VERSION );
 
-		seed = bundle.contains( SEED ) ? bundle.getLong( SEED ) : DungeonSeed.randomSeed();
+		seed = Big.toLong(bundle.contains( SEED ) ? Big.getBig(bundle, SEED) : BigInteger.valueOf(DungeonSeed.randomSeed()));
 		customSeedText = bundle.getString( CUSTOM_SEED );
 		daily = bundle.getBoolean( DAILY );
+		practice = bundle.getBoolean( PRACTICE );
+		practiceVault = VaultStore.Mode.NORMAL;
+		practiceTurns = bundle.getInt( PRACTICE_TURNS );
+		practiceGen = bundle.getInt( PRACTICE_GEN );
+		if (bundle.contains( PRACTICE_VAULT )) {
+			try {
+				practiceVault = VaultStore.Mode.valueOf( bundle.getString( PRACTICE_VAULT ) );
+			} catch (IllegalArgumentException ignored) {
+			}
+		}
+        weekly = bundle.getBoolean( WEEKLY );
+		monthly = bundle.getBoolean( MONTHLY );
 		dailyReplay = bundle.getBoolean( DAILY_REPLAY );
+        weeklyReplay = bundle.getBoolean( WEEKLY_REPLAY );
+        monthlyReplay = bundle.getBoolean( MONTHLY_REPLAY );
 
 		Actor.clear();
 		Actor.restoreNextID( bundle );
@@ -739,18 +1121,29 @@ public class Dungeon {
 		QuickSlotButton.reset();
 		Toolbar.swappedQuickslots = false;
 
-		Dungeon.challenges = bundle.getInt( CHALLENGES );
-		Dungeon.mobsToChampion = bundle.getFloat( MOBS_TO_CHAMPION );
-		
+		Dungeon.challenges = bundle.getBooleanArray( CHALLENGES );
+		if (Dungeon.challenges.length < Challenges.values().length) {
+            //if the array is too short, fill it with false
+            boolean[] newChallenges = new boolean[Challenges.values().length];
+            System.arraycopy(Dungeon.challenges, 0, newChallenges, 0, Dungeon.challenges.length);
+            Dungeon.challenges = newChallenges;
+		}
+		Modifiers.loadFromBundle( bundle );
+		Dungeon.mobsToChampion = bundle.getInt( MOBS_TO_CHAMPION );
+
 		Dungeon.level = null;
 		Dungeon.depth = -1;
 		
 		Scroll.restore( bundle );
 		Potion.restore( bundle );
 		Ring.restore( bundle );
+        Tubes.restore( bundle );
+
+		RingOfWealth.restore(bundle);
 
 		quickslot.restorePlaceholders( bundle );
-		
+		Bbat.loadLevel(bundle);
+
 		if (fullLoad) {
 			
 			LimitedDrops.restore( bundle.getBundle(LIMDROPS) );
@@ -779,24 +1172,10 @@ public class Dungeon {
 			SpecialRoom.restoreRoomsFromBundle(bundle);
 			SecretRoom.restoreRoomsFromBundle(bundle);
 
-			generatedLevels.clear();
-			for (int i : bundle.getIntArray(GENERATED_LEVELS)){
-				generatedLevels.add(i);
-			}
-
-			droppedItems = new SparseArray<>();
-			for (int i=1; i <= 26; i++) {
-
-				//dropped items
-				ArrayList<Item> items = new ArrayList<>();
-				if (bundle.contains(Messages.format( DROPPED, i )))
-					for (Bundlable b : bundle.getCollection( Messages.format( DROPPED, i ) ) ) {
-						items.add( (Item)b );
-					}
-				if (!items.isEmpty()) {
-					droppedItems.put( i, items );
-				}
-
+			genSnapshots.clear();
+			int[] snapKeys = bundle.getIntArray( GENSNAP_KEYS );
+			if (snapKeys != null) {
+				for (int k : snapKeys) genSnapshots.put( k, bundle.getBundle( GENSNAP + k ) );
 			}
 		}
 		
@@ -811,16 +1190,61 @@ public class Dungeon {
 		
 		hero = null;
 		hero = (Hero)bundle.get( HERO );
-		
+
 		depth = bundle.getInt( DEPTH );
 		branch = bundle.getInt( BRANCH );
 
-		gold = bundle.getInt( GOLD );
-		energy = bundle.getInt( ENERGY );
+		gold = Big.getBig(bundle, GOLD);
+		energy = Big.getBig(bundle, ENERGY);
+		Currencies.restoreRun( bundle );
+		BattlePass.restoreRun( bundle );
+
+		cycle = bundle.getInt( CYCLE);
+		respawn_timer = bundle.getFloat(RESPAWN_TIMER);
+		additionalMobs = bundle.getInt(ADDMOBS);
+		fireDamage = bundle.getDouble(FIREDANAGE);
+		luck = bundle.getInt(LUCK);
+		if (bundle.contains(RESETDAMAGE)){
+			resetDamage = bundle.getDouble(RESETDAMAGE);
+		} else {
+			resetDamage = 1d;
+		}
 
 		Statistics.restoreFromBundle( bundle );
 		Generator.restoreFromBundle( bundle );
+		Tasks.restoreFromBundle( bundle );
 
+		generatedLevels.clear();
+		if (bundle.contains(GENERATED_LEVELS)){
+			for (int i : bundle.getIntArray(GENERATED_LEVELS)){
+				generatedLevels.add(i);
+			}
+		//pre-v2.1.1 saves
+		} else  {
+			for (int i = 1; i <= Statistics.deepestFloor; i++){
+				generatedLevels.add(i);
+			}
+		}
+
+		oofedItems.clear();
+		for (Bundlable i: bundle.getCollection(OOFED)){
+			oofedItems.add((Item) i);
+		}
+
+		droppedItems = new SparseArray<>();
+		for (int i=1; i <= 26; i++) {
+			
+			//dropped items
+			ArrayList<Item> items = new ArrayList<>();
+			if (bundle.contains(Messages.format( DROPPED, i )))
+				for (Bundlable b : bundle.getCollection( Messages.format( DROPPED, i ) ) ) {
+					items.add( (Item)b );
+				}
+			if (!items.isEmpty()) {
+				droppedItems.put( i, items );
+			}
+
+		}
 	}
 	
 	public static Level loadLevel( int save ) throws IOException {
@@ -851,19 +1275,31 @@ public class Dungeon {
 		}
 
 		FileUtils.overwriteFile(GamesInProgress.gameFile(save), 1);
-		
+
 		GamesInProgress.delete( save );
 	}
 	
 	public static void preview( GamesInProgress.Info info, Bundle bundle ) {
 		info.depth = bundle.getInt( DEPTH );
 		info.version = bundle.getInt( VERSION );
-		info.challenges = bundle.getInt( CHALLENGES );
-		info.seed = bundle.getLong( SEED );
+		info.challenges = bundle.getBooleanArray( CHALLENGES );
+		if (info.challenges.length < Challenges.values().length) {
+			//if the array is too short, fill it with false
+			boolean[] newChallenges = new boolean[Challenges.values().length];
+			System.arraycopy(info.challenges, 0, newChallenges, 0, info.challenges.length);
+			info.challenges = newChallenges;
+		}
+		info.cycle = bundle.getInt( CYCLE );
+		info.seed = Big.toLong(Big.getBig(bundle, SEED));
 		info.customSeed = bundle.getString( CUSTOM_SEED );
+        info.weekly = bundle.getBoolean( WEEKLY );
+        info.weeklyReplay = bundle.getBoolean( WEEKLY_REPLAY );
+        info.monthly = bundle.getBoolean( MONTHLY );
+        info.monthlyReplay = bundle.getBoolean( MONTHLY_REPLAY );
 		info.daily = bundle.getBoolean( DAILY );
+		info.practice = bundle.getBoolean( PRACTICE );
 		info.dailyReplay = bundle.getBoolean( DAILY_REPLAY );
-		info.lastPlayed = bundle.getLong( LAST_PLAYED );
+        info.lastPlayed = Big.toLong(Big.getBig(bundle, LAST_PLAYED));
 
 		Hero.preview( info, bundle.getBundle( HERO ) );
 		Statistics.preview( info, bundle );
@@ -880,6 +1316,7 @@ public class Dungeon {
 	public static void win( Object cause ) {
 
 		updateLevelExplored();
+		if (!Statistics.gameWon) RubyRewards.award();
 		Statistics.gameWon = true;
 
 		hero.belongings.identify();
@@ -897,6 +1334,7 @@ public class Dungeon {
 	public static void observe(){
 		int dist = Math.max(Dungeon.hero.viewDistance, 8);
 		dist *= 1f + 0.25f*Dungeon.hero.pointsInTalent(Talent.FARSIGHT);
+		if (Dungeon.hero.isSubclass(HeroSubClass.SNIPER)) dist = Math.round(dist * 1.5f);
 
 		if (Dungeon.hero.buff(MagicalSight.class) != null){
 			dist = Math.max( dist, MagicalSight.DISTANCE );
@@ -936,15 +1374,12 @@ public class Dungeon {
 		for (int i : PathFinder.NEIGHBOURS9){
 			level.visited[hero.pos+i] = true;
 		}
-	
+
 		GameScene.updateFog(l, t, width, height);
 
-		if (hero.buff(MindVision.class) != null || hero.buff(DivineSense.DivineSenseTracker.class) != null){
+		if (hero.buff(MindVision.class) != null){
 			for (Mob m : level.mobs.toArray(new Mob[0])){
 				if (m instanceof Mimic && m.alignment == Char.Alignment.NEUTRAL && ((Mimic) m).stealthy()){
-					continue;
-				}
-				if (Char.hasProp(m, Char.Property.OBJECT)){
 					continue;
 				}
 
@@ -967,7 +1402,7 @@ public class Dungeon {
 
 		for (TalismanOfForesight.CharAwareness c : hero.buffs(TalismanOfForesight.CharAwareness.class)){
 			Char ch = (Char) Actor.findById(c.charID);
-			if (ch == null || !ch.isAlive() || Char.hasProp(ch, Char.Property.OBJECT)) continue;
+			if (ch == null || !ch.isAlive()) continue;
 			BArray.or( level.visited, level.heroFOV, ch.pos - 1 - level.width(), 3, level.visited );
 			BArray.or( level.visited, level.heroFOV, ch.pos - 1, 3, level.visited );
 			BArray.or( level.visited, level.heroFOV, ch.pos - 1 + level.width(), 3, level.visited );
@@ -993,8 +1428,7 @@ public class Dungeon {
 		for (Char ch : Actor.chars()){
 			if (ch instanceof WandOfWarding.Ward
 					|| ch instanceof WandOfRegrowth.Lotus
-					|| ch instanceof SpiritHawk.HawkAlly
-					|| ch.buff(PowerOfMany.PowerBuff.class) != null){
+					|| ch instanceof SpiritHawk.HawkAlly){
 				x = ch.pos % level.width();
 				y = ch.pos / level.width();
 
@@ -1075,22 +1509,256 @@ public class Dungeon {
 		return PathFinder.getStep( ch.pos, to, findPassable(ch, pass, visible, chars) );
 
 	}
-
+	
 	public static int flee( Char ch, int from, boolean[] pass, boolean[] visible, boolean chars ) {
 		boolean[] passable = findPassable(ch, pass, visible, false, true);
 		passable[ch.pos] = true;
 
+		//only consider other chars impassable if our retreat step may collide with them
+		if (chars) {
+			for (Char c : Actor.chars()) {
+				if (c.pos == from || Dungeon.level.adjacent(c.pos, ch.pos)) {
+					passable[c.pos] = false;
+				}
+			}
+		}
+
 		//chars affected by terror have a shorter lookahead and can't approach the fear source
 		boolean canApproachFromPos = ch.buff(Terror.class) == null && ch.buff(Dread.class) == null;
-		int step = PathFinder.getStepBack( ch.pos, from, canApproachFromPos ? 8 : 4, passable, canApproachFromPos );
-
-		//only consider chars impassable if our retreat step runs into them
-		while (step != -1 && Actor.findChar(step) != null && chars){
-			passable[step] = false;
-			step = PathFinder.getStepBack( ch.pos, from, canApproachFromPos ? 8 : 4, passable, canApproachFromPos );
-		}
-		return step;
-
+		return PathFinder.getStepBack( ch.pos, from, canApproachFromPos ? 8 : 4, passable, canApproachFromPos );
+		
 	}
 
+	//luck-augmented RNG
+	public enum LuckDirection {UP, DOWN}
+
+	//probability that a roll ignores luck entirely and falls back to one plain draw.
+	//states the fact that even the luckiest person still has off days.
+	private static final float BAD_LUCK_CHANCE = 0.05f;
+
+	private static boolean luckApplies(){
+		return luck <= 1 || !(Random.Float() >= BAD_LUCK_CHANCE);
+	}
+
+	public static int Int(int max){
+		if (luckApplies()) return Random.Int(max);
+		int highest = Random.Int(max);
+		for (int i = 1; i < luck; i++){
+			int roll = Random.Int(max);
+			if (roll > highest) highest = roll;
+		}
+		return highest;
+	}
+
+	public static int Int(int min, int max){
+		if (luckApplies()) return Random.Int(min, max);
+		int highest = Random.Int(min, max);
+		for (int i = 1; i < luck; i++){
+			int roll = Random.Int(min, max);
+			if (roll > highest) highest = roll;
+		}
+		return highest;
+	}
+
+	public static int IntRange(int min, int max){
+		if (luckApplies()) return Random.IntRange(min, max);
+		int highest = Random.IntRange(min, max);
+		for (int i = 1; i < luck; i++){
+			int roll = Random.IntRange(min, max);
+			if (roll > highest) highest = roll;
+		}
+		return highest;
+	}
+
+	public static int NormalIntRange(int min, int max){
+		if (luckApplies()) return Random.NormalIntRange(min, max);
+		int highest = Random.NormalIntRange(min, max);
+		for (int i = 1; i < luck; i++){
+			int roll = Random.NormalIntRange(min, max);
+			if (roll > highest) highest = roll;
+		}
+		return highest;
+	}
+
+	public static BigInteger Long(BigInteger min, BigInteger max){
+		if (luckApplies()) return BigInteger.valueOf(Random.Long(Big.toLong(min), Big.toLong(max)));
+		BigInteger highest = BigInteger.valueOf(Random.Long(Big.toLong(min), Big.toLong(max)));
+		for (int i = 1; i < luck; i++){
+			BigInteger roll = BigInteger.valueOf(Random.Long(Big.toLong(min), Big.toLong(max)));
+			if ((roll.compareTo(highest) > 0)) highest = roll;
+		}
+		return highest;
+	}
+
+	public static BigInteger LongRange(BigInteger min, BigInteger max){
+		if (luckApplies()) return Big.range(min, max);
+		BigInteger highest = Big.range(min, max);
+		for (int i = 1; i < luck; i++){
+			BigInteger roll = Big.range(min, max);
+			if ((roll.compareTo(highest) > 0)) highest = roll;
+		}
+		return highest;
+	}
+
+	public static BigInteger NormalLongRange(BigInteger min, BigInteger max){
+		if (luckApplies()) return Big.normalRange(min, max);
+		BigInteger highest = Big.normalRange(min, max);
+		for (int i = 1; i < luck; i++){
+			BigInteger roll = Big.normalRange(min, max);
+			if ((roll.compareTo(highest) > 0)) highest = roll;
+		}
+		return highest;
+	}
+
+	public static float Float(){
+		if (luckApplies()) return Random.Float();
+		float highest = Random.Float();
+		for (int i = 1; i < luck; i++){
+			float roll = Random.Float();
+			if (roll > highest) highest = roll;
+		}
+		return highest;
+	}
+
+	public static float Float(float max){
+		return Float(max, LuckDirection.DOWN);
+	}
+
+	public static float Float(float max, LuckDirection direction){
+		if (luckApplies()) return Random.Float(max);
+		float highest = Random.Float(max);
+		for (int i = 1; i < luck; i++){
+			float roll = Random.Float(max);
+			switch (direction) {
+				case UP:   if (roll > highest) highest = roll; break;
+				case DOWN: if (roll < highest) highest = roll; break;
+			}
+		}
+		return highest;
+	}
+
+	public static float Float(float min, float max){
+		return Float(min, max, LuckDirection.UP);
+	}
+
+	public static float Float(float min, float max, LuckDirection direction){
+		if (luckApplies()) return Random.Float(min, max);
+		float highest = Random.Float(min, max);
+		for (int i = 1; i < luck; i++){
+			float roll = Random.Float(min, max);
+			switch (direction) {
+				case UP:   if (roll > highest) highest = roll; break;
+				case DOWN: if (roll < highest) highest = roll; break;
+			}
+		}
+		return highest;
+	}
+
+	public static float NormalFloat(float min, float max){
+		if (luckApplies()) return Random.NormalFloat(min, max);
+		float highest = Random.NormalFloat(min, max);
+		for (int i = 1; i < luck; i++){
+			float roll = Random.NormalFloat(min, max);
+			if (roll > highest) highest = roll;
+		}
+		return highest;
+	}
+
+	public static double Double(){
+		if (luckApplies()) return Random.Double();
+		double highest = Random.Double();
+		for (int i = 1; i < luck; i++){
+			double roll = Random.Double();
+			if (roll > highest) highest = roll;
+		}
+		return highest;
+	}
+
+	public static double Double(double max){
+		return Double(max, LuckDirection.DOWN);
+	}
+
+	public static double Double(double max, LuckDirection direction){
+		if (luckApplies()) return Random.Double(max);
+		double highest = Random.Double(max);
+		for (int i = 1; i < luck; i++){
+			double roll = Random.Double(max);
+			switch (direction) {
+				case UP:   if (roll > highest) highest = roll; break;
+				case DOWN: if (roll < highest) highest = roll; break;
+			}
+		}
+		return highest;
+	}
+
+	public static double Double(double min, double max){
+		if (luckApplies()) return Random.Double(min, max);
+		double highest = Random.Double(min, max);
+		for (int i = 1; i < luck; i++){
+			double roll = Random.Double(min, max);
+			if (roll > highest) highest = roll;
+		}
+		return highest;
+	}
+
+	public static double NormalDouble(double min, double max){
+		if (luckApplies()) return Random.NormalDouble(min, max);
+		double highest = Random.NormalDouble(min, max);
+		for (int i = 1; i < luck; i++){
+			double roll = Random.NormalDouble(min, max);
+			if (roll > highest) highest = roll;
+		}
+		return highest;
+	}
+
+	//returns an index from chances, the probability of each index is the weight values in chances
+	public static int chances( float[] chances ) {
+		int length = chances.length;
+
+		float sum = 0;
+		for (int i=0; i < length; i++) {
+			sum += chances[i];
+		}
+
+		float value = Float( sum, LuckDirection.UP );
+		sum = 0;
+		for (int i=0; i < length; i++) {
+			sum += chances[i];
+			if (value < sum) {
+				return i;
+			}
+		}
+
+		return -1;
+	}
+
+	@SuppressWarnings("unchecked")
+	//returns a key element from chances, the probability of each key is the weight value it maps to
+	public static <K> K chances( HashMap<K,Float> chances ) {
+		int size = chances.size();
+
+		Object[] values = chances.keySet().toArray();
+		float[] probs = new float[size];
+		float total = 0;
+		for (int i=0; i < size; i++) {
+			probs[i] = chances.get( values[i] );
+			total += probs[i];
+		}
+
+		if (total <= 0) {
+			return null;
+		}
+
+		float value = Float( total, LuckDirection.UP );
+
+		float sum = 0;
+		for (int i=0; i < size; i++) {
+			sum += probs[i];
+			if (value < sum) {
+				return (K)values[i];
+			}
+		}
+
+		return null;
+	}
 }

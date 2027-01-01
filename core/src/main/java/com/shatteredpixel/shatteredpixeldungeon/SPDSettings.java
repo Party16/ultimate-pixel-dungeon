@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -21,6 +24,10 @@
 
 package com.shatteredpixel.shatteredpixeldungeon;
 
+
+
+import com.shatteredpixel.shatteredpixeldungeon.utils.Big;
+import java.math.BigInteger;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Languages;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.PixelScene;
@@ -31,9 +38,18 @@ import com.watabou.utils.DeviceCompat;
 import com.watabou.utils.GameSettings;
 import com.watabou.utils.Point;
 
+import java.util.ArrayList;
 import java.util.Locale;
 
 public class SPDSettings extends GameSettings {
+
+	//Modifiers
+	public static final String KEY_MODIFIERS = "modifiers";
+	public static final String KEY_MODIFIER_PRESETS = "modifier_presets";
+	public static void modifiers( String value ) { put( KEY_MODIFIERS, value ); }
+	public static String modifiers() { return getString( KEY_MODIFIERS, "" ); }
+	public static void modifierPresets( String value ) { put( KEY_MODIFIER_PRESETS, value ); }
+	public static String modifierPresets() { return getString( KEY_MODIFIER_PRESETS, "" ); }
 	
 	//Version info
 	
@@ -46,17 +62,153 @@ public class SPDSettings extends GameSettings {
 	public static int version() {
 		return getInt( KEY_VERSION, 0 );
 	}
-	
+
+	//Seedfinder
+
+	public static final String KEY_FLOORS	= "number_of_floors";
+	public static final String KEY_USEROOMS	= "use_rooms";
+	public static final String KEY_IGNOREBLACKLIST	= "ignore_blacklist";
+
+	public static final String KEY_LOG_TRINKETS = "logging_option_trinkets";
+	public static final String KEY_LOG_EQUIP = "logging_option_equipment";
+	public static final String KEY_LOG_SCROLLS = "logging_option_scrolls";
+	public static final String KEY_LOG_POTIONS = "logging_option_potions";
+	public static final String KEY_LOG_RINGS = "logging_option_rings";
+	public static final String KEY_LOG_WANDS = "logging_option_wands";
+	public static final String KEY_LOG_ARTI = "logging_option_artifacts";
+	public static final String KEY_LOG_MISC = "logging_option_other";
+	public static final String KEY_CHECK_SHOPS = "check_shops";
+
+	public static final String KEY_SEEDFINDER_PROMPT = "seedfinder_prompt";
+	public static final String KEY_CONDITION= "seedfinder_condition";
+	public static final String KEY_FONTSIZE= "seedfinder_fontsize";
+
+	public static void seedfinderFloors( int value ) {
+		put( KEY_FLOORS, value );
+	}
+
+	public static int seedfinderFloors() {
+		return getInt( KEY_FLOORS, 9, 1, 26 );
+	}
+
+	public static void seedfinderPrompt(String value) {
+		put(KEY_SEEDFINDER_PROMPT, value);
+	}
+
+	public static String seedfinderPrompt() {
+		return getString(KEY_SEEDFINDER_PROMPT, "");
+	}
+
+	public static void seedfinderConditionANY(boolean value) {
+		put(KEY_CONDITION, value);
+	}
+
+	public static boolean seedfinderConditionANY() {
+		return getBoolean(KEY_CONDITION, true);
+	}
+
+	public static void useRooms( boolean value ) {
+		put( KEY_USEROOMS, value );
+	}
+
+	public static boolean useRooms() {
+		return getBoolean( KEY_USEROOMS, false );
+	}
+
+	public static void ignoreBlacklist( boolean value ) {
+		put( KEY_IGNOREBLACKLIST, value );
+	}
+
+	public static boolean ignoreBlacklist() {
+		return getBoolean( KEY_IGNOREBLACKLIST, false );
+	}
+
+	public static void logTrinkets( boolean value ) {
+		put(KEY_LOG_TRINKETS, value );
+	}
+
+	public static boolean logTrinkets() {
+		return getBoolean(KEY_LOG_TRINKETS, true );
+	}
+
+	public static void logEquipment( boolean value ) {
+		put(KEY_LOG_EQUIP, value );
+	}
+
+	public static boolean logEquipment() {
+		return getBoolean(KEY_LOG_EQUIP, true );
+	}
+
+	public static void logScrolls( boolean value ) {
+		put(KEY_LOG_SCROLLS, value );
+	}
+
+	public static boolean logScrolls() {
+		return getBoolean(KEY_LOG_SCROLLS, true );
+	}
+	public static void logPotions( boolean value ) {
+		put(KEY_LOG_POTIONS, value );
+	}
+
+	public static boolean logPotions() {
+		return getBoolean(KEY_LOG_POTIONS, true );
+	}
+	public static void logRings( boolean value ) {
+		put(KEY_LOG_RINGS, value );
+	}
+
+	public static boolean logRings() {
+		return getBoolean(KEY_LOG_RINGS, true );
+	}
+	public static void logWands( boolean value ) {
+		put(KEY_LOG_WANDS, value );
+	}
+
+	public static boolean logWands() {
+		return getBoolean(KEY_LOG_WANDS, true );
+	}
+	public static void logArtifacts( boolean value ) {
+		put(KEY_LOG_ARTI, value );
+	}
+
+	public static boolean logArtifacts() {
+		return getBoolean(KEY_LOG_ARTI, true );
+	}
+	public static void logMisc( boolean value ) {
+		put(KEY_LOG_MISC, value );
+	}
+
+	public static boolean logMisc() {
+		return getBoolean(KEY_LOG_MISC, false );
+	}
+
+	public static void checkShops( boolean value ) {
+		put(KEY_CHECK_SHOPS, value );
+	}
+
+	public static boolean checkShops() {
+		return getBoolean(KEY_CHECK_SHOPS, false );
+	}
+
+	public static void seedfinderFontSize( int value ) {
+		put( KEY_FONTSIZE, value );
+	}
+
+	public static int seedfinderFontSize() {
+		return getInt( KEY_FONTSIZE, 7, 3, 9 );
+	}
+
 	//Display
 	
-	public static final String KEY_FULLSCREEN	= "fullscreen"; //used to hide navbars on mobile
-	public static final String KEY_LANDSCAPE	= "force_landscape";
+	public static final String KEY_FULLSCREEN	= "fullscreen";
+	public static final String KEY_LANDSCAPE	= "landscape";
+	public static final String KEY_POWER_SAVER 	= "power_saver";
 	public static final String KEY_ZOOM			= "zoom";
 	public static final String KEY_BRIGHTNESS	= "brightness";
 	public static final String KEY_GRID 	    = "visual_grid";
 	public static final String KEY_CAMERA_FOLLOW= "camera_follow";
 	public static final String KEY_SCREEN_SHAKE = "screen_shake";
-	
+
 	public static void fullscreen( boolean value ) {
 		put( KEY_FULLSCREEN, value );
 		
@@ -64,18 +216,33 @@ public class SPDSettings extends GameSettings {
 	}
 	
 	public static boolean fullscreen() {
-		return getBoolean( KEY_FULLSCREEN, true );
+		return getBoolean( KEY_FULLSCREEN, DeviceCompat.isDesktop() );
 	}
-
+	
 	public static void landscape( boolean value ){
 		put( KEY_LANDSCAPE, value );
 		((ShatteredPixelDungeon)ShatteredPixelDungeon.instance).updateDisplaySize();
 	}
-
-	public static boolean landscape(){
-		return getBoolean(KEY_LANDSCAPE, false);
+	
+	//can return null because we need to directly handle the case of landscape not being set
+	// as there are different defaults for different devices
+	public static Boolean landscape(){
+		if (contains(KEY_LANDSCAPE)){
+			return getBoolean(KEY_LANDSCAPE, false);
+		} else {
+			return null;
+		}
 	}
 	
+	public static void powerSaver( boolean value ){
+		put( KEY_POWER_SAVER, value );
+		((ShatteredPixelDungeon)ShatteredPixelDungeon.instance).updateDisplaySize();
+	}
+	
+	public static boolean powerSaver(){
+		return getBoolean( KEY_POWER_SAVER, false );
+	}
+
 	public static void zoom( int value ) {
 		put( KEY_ZOOM, value );
 	}
@@ -90,7 +257,7 @@ public class SPDSettings extends GameSettings {
 	}
 	
 	public static int brightness() {
-		return getInt( KEY_BRIGHTNESS, 0, -2, 2 );
+		return getInt( KEY_BRIGHTNESS, 0, -1, 1 );
 	}
 	
 	public static void visualGrid( int value ){
@@ -117,7 +284,7 @@ public class SPDSettings extends GameSettings {
 	public static int screenShake() {
 		return getInt( KEY_SCREEN_SHAKE, 2, 0, 4 );
 	}
-	
+
 	//Interface
 
 	public static final String KEY_UI_SIZE 	    = "full_ui";
@@ -126,11 +293,11 @@ public class SPDSettings extends GameSettings {
 	public static final String KEY_FLIPTOOLBAR	= "flipped_ui";
 	public static final String KEY_FLIPTAGS 	= "flip_tags";
 	public static final String KEY_BARMODE		= "toolbar_mode";
+	public static final String KEY_EXTRA_QUICKSLOT_ROW = "extra_quickslot_row";
 	public static final String KEY_SLOTWATERSKIN= "quickslot_waterskin";
 	public static final String KEY_SYSTEMFONT	= "system_font";
 	public static final String KEY_VIBRATION    = "vibration";
-
-	public static final String KEY_GAMES_SORT    = "games_sort";
+    public static final String KEY_GAMES_SORT    = "games_sort";
 
 	//0 = mobile, 1 = mixed (large without inventory in main UI), 2 = large
 	public static void interfaceSize( int value ){
@@ -138,7 +305,7 @@ public class SPDSettings extends GameSettings {
 	}
 
 	public static int interfaceSize(){
-		int size = getInt( KEY_UI_SIZE, DeviceCompat.isDesktop() ? 2 : 0 );
+		int size = getInt( KEY_UI_SIZE, DeviceCompat.isDesktop() ? 1 : 0 );
 		if (size > 0){
 			//force mobile UI if there is not enough space for full UI
 			float wMin = Game.width / PixelScene.MIN_WIDTH_FULL;
@@ -157,7 +324,7 @@ public class SPDSettings extends GameSettings {
 	public static int scale() {
 		return getInt( KEY_SCALE, 0 );
 	}
-	
+
 	public static void quickSwapper(boolean value ){ put( KEY_QUICK_SWAP, value ); }
 	
 	public static boolean quickSwapper(){ return getBoolean( KEY_QUICK_SWAP, true); }
@@ -182,6 +349,14 @@ public class SPDSettings extends GameSettings {
 		return getString(KEY_BARMODE, PixelScene.landscape() ? "GROUP" : "SPLIT");
 	}
 
+	public static void extraQuickslotRow( boolean value ){
+		put( KEY_EXTRA_QUICKSLOT_ROW, value);
+	}
+
+	public static boolean extraQuickslotRow() {
+		return getBoolean(KEY_EXTRA_QUICKSLOT_ROW,false);
+	}
+
 	public static void quickslotWaterskin( boolean value ){
 		put( KEY_SLOTWATERSKIN, value);
 	}
@@ -189,13 +364,13 @@ public class SPDSettings extends GameSettings {
 	public static boolean quickslotWaterskin(){
 		return getBoolean( KEY_SLOTWATERSKIN, true );
 	}
-
-	public static void systemFont(boolean value){
+public static void systemFont(boolean value){
 		put(KEY_SYSTEMFONT, value);
 	}
 
 	public static boolean systemFont(){
-		return getBoolean(KEY_SYSTEMFONT, Languages.requiresSmoothFont(language()));
+		return getBoolean(KEY_SYSTEMFONT,
+				(language() == Languages.CHINESE));
 	}
 
 	public static void vibration(boolean value){
@@ -206,26 +381,27 @@ public class SPDSettings extends GameSettings {
 		return getBoolean(KEY_VIBRATION, true);
 	}
 
-	public static String gamesInProgressSort(){
-		return getString(KEY_GAMES_SORT, "level");
-	}
+    public static String gamesInProgressSort(){
+        return getString(KEY_GAMES_SORT, "level");
+    }
 
-	public static void gamesInProgressSort(String value){
-		put(KEY_GAMES_SORT, value);
-	}
-
+    public static void gamesInProgressSort(String value){
+        put(KEY_GAMES_SORT, value);
+    }
 	//Game State
 	
 	public static final String KEY_LAST_CLASS	= "last_class";
 	public static final String KEY_CHALLENGES	= "challenges";
 	public static final String KEY_CUSTOM_SEED	= "custom_seed";
 	public static final String KEY_LAST_DAILY	= "last_daily";
+    public static final String KEY_LAST_WEEKLY	= "last_weekly";
+    public static final String KEY_LAST_MONTHLY	= "last_monthly";
 	public static final String KEY_INTRO		= "intro";
 
 	public static final String KEY_SUPPORT_NAGGED= "support_nagged";
 	public static final String KEY_VICTORY_NAGGED= "victory_nagged";
-	public static final String KEY_VAULT_INJURE_WARNS = "vault_injure_warns";
-	
+	public static final String KEY_RUBY	= "ruby_bank_new";
+
 	public static void intro( boolean value ) {
 		put( KEY_INTRO, value );
 	}
@@ -242,12 +418,22 @@ public class SPDSettings extends GameSettings {
 		return getInt( KEY_LAST_CLASS, 0, 0, 3 );
 	}
 	
-	public static void challenges( int value ) {
+	public static void challenges( boolean[] value ) {
 		put( KEY_CHALLENGES, value );
 	}
 	
-	public static int challenges() {
-		return getInt( KEY_CHALLENGES, 0, 0, Challenges.MAX_VALUE );
+	public static boolean[] challenges() {
+		boolean[] output = new boolean[0];
+		try {
+			output = getBooleanArray( KEY_CHALLENGES );
+		} catch (ClassCastException ignored) {}
+		if (output.length < Challenges.values().length) {
+			//if the array is too short, fill it with false
+			boolean[] newOutput = new boolean[Challenges.values().length];
+			System.arraycopy(output, 0, newOutput, 0, output.length);
+			output = newOutput;
+		}
+		return output;
 	}
 
 	public static void customSeed( String value ){
@@ -258,13 +444,41 @@ public class SPDSettings extends GameSettings {
 		return getString( KEY_CUSTOM_SEED, "", 20);
 	}
 
-	public static void lastDaily( long value ){
-		put( KEY_LAST_DAILY, value );
+	public static BigInteger ruby() {
+		try {
+			return new BigInteger( getString( KEY_RUBY, "0" ) );
+		} catch (Exception e) {
+			return BigInteger.ZERO;
+		}
+	}
+
+	public static void ruby( BigInteger value ) {
+		put( KEY_RUBY, value.max( BigInteger.ZERO ).toString() );
+	}
+
+	public static void lastDaily( BigInteger value ){
+		put( KEY_LAST_DAILY, Big.toLong(value) );
 	}
 
 	public static long lastDaily() {
 		return getLong( KEY_LAST_DAILY, 0);
 	}
+
+    public static void lastWeekly( BigInteger value ){
+        put( KEY_LAST_WEEKLY, Big.toLong(value) );
+    }
+
+    public static long lastWeekly() {
+        return getLong( KEY_LAST_WEEKLY, 0);
+    }
+
+    public static void lastMonthly( BigInteger value ){
+        put( KEY_LAST_MONTHLY, Big.toLong(value) );
+    }
+
+    public static long lastMonthly() {
+        return getLong( KEY_LAST_MONTHLY, 0);
+    }
 
 	public static void supportNagged( boolean value ) {
 		put( KEY_SUPPORT_NAGGED, value );
@@ -280,14 +494,6 @@ public class SPDSettings extends GameSettings {
 
 	public static boolean victoryNagged() {
 		return getBoolean(KEY_VICTORY_NAGGED, false);
-	}
-
-	public static void vaultInjureWarns( int value ) {
-		put( KEY_VAULT_INJURE_WARNS, value );
-	}
-
-	public static int vaultInjureWarns() {
-		return getInt(KEY_VAULT_INJURE_WARNS, 0);
 	}
 
 	//Input
@@ -324,10 +530,8 @@ public class SPDSettings extends GameSettings {
 		put(KEY_NEWS, value);
 	}
 
-	public static boolean newsDefault = true;
-
 	public static boolean news(){
-		return getBoolean(KEY_NEWS, newsDefault);
+		return getBoolean(KEY_NEWS, true);
 	}
 
 	public static void updates(boolean value){
@@ -369,8 +573,8 @@ public class SPDSettings extends GameSettings {
 	public static final String KEY_SOUND_FX		= "soundfx";
 	public static final String KEY_SFX_VOL      = "sfx_vol";
 	public static final String KEY_IGNORE_SILENT= "ignore_silent";
-	public static final String KEY_MUSIC_BG     = "music_bg";
-	
+public static final String KEY_MUSIC_BG     = "music_bg";
+
 	public static void music( boolean value ) {
 		Music.INSTANCE.enable( value );
 		put( KEY_MUSIC, value );
@@ -415,15 +619,14 @@ public class SPDSettings extends GameSettings {
 	public static boolean ignoreSilentMode(){
 		return getBoolean( KEY_IGNORE_SILENT, false);
 	}
-
-	public static void playMusicInBackground( boolean value ){
+public static void playMusicInBackground( boolean value ){
 		put( KEY_MUSIC_BG, value);
 	}
 
 	public static boolean playMusicInBackground(){
 		return getBoolean( KEY_MUSIC_BG, true);
 	}
-	
+
 	//Languages
 	
 	public static final String KEY_LANG         = "language";
@@ -442,28 +645,27 @@ public class SPDSettings extends GameSettings {
 	}
 
 	//Window management (desktop only atm)
-	
+
 	public static final String KEY_WINDOW_WIDTH     = "window_width";
 	public static final String KEY_WINDOW_HEIGHT    = "window_height";
 	public static final String KEY_WINDOW_MAXIMIZED = "window_maximized";
-	public static final String KEY_FULLSCREEN_MONITOR = "fullscreen_monitor";
-
+    public static final String KEY_FULLSCREEN_MONITOR = "fullscreen_monitor";
 	public static void windowResolution( Point p ){
 		put(KEY_WINDOW_WIDTH, p.x);
 		put(KEY_WINDOW_HEIGHT, p.y);
 	}
-	
+
 	public static Point windowResolution(){
 		return new Point(
 				getInt( KEY_WINDOW_WIDTH, 800, 720, Integer.MAX_VALUE ),
 				getInt( KEY_WINDOW_HEIGHT, 600, 400, Integer.MAX_VALUE )
 		);
 	}
-	
+
 	public static void windowMaximized( boolean value ){
 		put( KEY_WINDOW_MAXIMIZED, value );
 	}
-	
+
 	public static boolean windowMaximized(){
 		return getBoolean( KEY_WINDOW_MAXIMIZED, false );
 	}
@@ -475,4 +677,15 @@ public class SPDSettings extends GameSettings {
 	public static int fulLScreenMonitor(){
 		return getInt( KEY_FULLSCREEN_MONITOR, 0 );
 	}
+
+    //naming
+    public static final String KEY_CUSTOM_HERO_NAME = "custom_hero_name";
+
+    public static String customName() {
+        return getString( KEY_CUSTOM_HERO_NAME, "" );
+    }
+
+    public static void customName( String value ){
+        put( KEY_CUSTOM_HERO_NAME, value );
+    }
 }

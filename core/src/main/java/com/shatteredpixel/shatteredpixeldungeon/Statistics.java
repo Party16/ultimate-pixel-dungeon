@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -21,31 +24,31 @@
 
 package com.shatteredpixel.shatteredpixeldungeon;
 
+
+
+import com.shatteredpixel.shatteredpixeldungeon.utils.Big;
+import java.math.BigInteger;
+import java.util.Arrays;
+
 import com.watabou.utils.Bundle;
 import com.watabou.utils.SparseArray;
 
-import java.util.Arrays;
-import java.util.HashSet;
-
 public class Statistics {
 
-	public static int goldCollected;
+	public static BigInteger goldCollected = BigInteger.ZERO;
 	public static int deepestFloor;
 	public static int highestAscent;
 	public static int enemiesSlain;
 	public static int foodEaten;
 	public static int itemsCrafted;
 	public static int piranhasKilled;
-	public static int hazardAssistedKills;
 	public static int ankhsUsed;
-	//tracks every item type 'seen' this run (i.e. would be added to catalogs)
-	public static HashSet<Class> itemTypesDiscovered = new HashSet<>();
 
 	//These are used for score calculation
 	// some are built incrementally, most are assigned when full score is calculated
 	public static int progressScore;
-	public static int heldItemValue;
-	public static int treasureScore;
+	public static BigInteger heldItemValue = BigInteger.ZERO;
+	public static BigInteger treasureScore = BigInteger.ZERO;
 	public static SparseArray<Float> floorsExplored = new SparseArray<>();
 	public static int exploreScore;
 	public static int[] bossScores = new int[5];
@@ -54,10 +57,21 @@ public class Statistics {
 	public static int totalQuestScore;
 	public static float winMultiplier;
 	public static float chalMultiplier;
-	public static int totalScore;
+	public static float cycleMultiplier;
+    public static float weeklyMultiplier;
+    public static float monthlyMultiplier;
+	public static BigInteger totalScore = BigInteger.ZERO;
+	public static boolean scoreV2 = false;
+	public static BigInteger[] v2Parts = zeroParts();
+
+	private static BigInteger[] zeroParts() {
+		BigInteger[] p = new BigInteger[ScoreV2.PARTS];
+		Arrays.fill( p, BigInteger.ZERO );
+		return p;
+	}
 
 	//used for hero unlock badges
-	public static int upgradesUsed;
+	public static BigInteger upgradesUsed = BigInteger.ZERO;
 	public static int sneakAttacks;
 	public static int thrownAttacks;
 
@@ -69,9 +83,6 @@ public class Statistics {
 	public static boolean completedWithNoKilling = false;
 	public static boolean qualifiedForBossRemainsBadge = false;
 	public static boolean qualifiedForBossChallengeBadge = false;
-	public static boolean qualifiedForRandomVictoryBadge = false;
-
-	public static boolean vaultInjureWarned = false;
 	
 	public static boolean amuletObtained = false;
 	public static boolean gameWon = false;
@@ -79,20 +90,18 @@ public class Statistics {
 	
 	public static void reset() {
 		
-		goldCollected	= 0;
+		goldCollected	= BigInteger.ZERO;
 		deepestFloor	= 0;
 		highestAscent	= 0;
 		enemiesSlain	= 0;
 		foodEaten		= 0;
 		itemsCrafted    = 0;
 		piranhasKilled	= 0;
-		hazardAssistedKills = 0;
 		ankhsUsed		= 0;
-		itemTypesDiscovered.clear();
 
 		progressScore   = 0;
-		heldItemValue   = 0;
-		treasureScore   = 0;
+		heldItemValue   = BigInteger.ZERO;
+		treasureScore   = BigInteger.ZERO;
 		floorsExplored  = new SparseArray<>();
 		exploreScore    = 0;
 		bossScores      = new int[5];
@@ -101,9 +110,13 @@ public class Statistics {
 		totalQuestScore = 0;
 		winMultiplier   = 1;
 		chalMultiplier  = 1;
-		totalScore      = 0;
+        weeklyMultiplier= 1;
+        monthlyMultiplier= 1;
+		totalScore      = BigInteger.ZERO;
+		scoreV2         = true;
+		v2Parts         = zeroParts();
 		
-		upgradesUsed    = 0;
+		upgradesUsed    = BigInteger.ZERO;
 		sneakAttacks    = 0;
 		thrownAttacks   = 0;
 
@@ -114,9 +127,6 @@ public class Statistics {
 		qualifiedForNoKilling = false;
 		qualifiedForBossRemainsBadge = false;
 		qualifiedForBossChallengeBadge = false;
-		qualifiedForRandomVictoryBadge = GamesInProgress.randomizedClass;
-
-		vaultInjureWarned = false;
 		
 		amuletObtained = false;
 		gameWon = false;
@@ -131,7 +141,6 @@ public class Statistics {
 	private static final String FOOD		= "foodEaten";
 	private static final String ALCHEMY		= "potionsCooked";
 	private static final String PIRANHAS	= "priranhas";
-	private static final String HAZARD_ASSISTS	= "hazard_assists";
 	private static final String ANKHS		= "ankhsUsed";
 
 	private static final String PROG_SCORE	    = "prog_score";
@@ -145,13 +154,14 @@ public class Statistics {
 	private static final String TOT_QUEST		= "tot_quest";
 	private static final String WIN_MULT		= "win_mult";
 	private static final String CHAL_MULT		= "chal_mult";
+	private static final String CYCLE_MULT		= "cycle_mult";
+    private static final String WEEKLY_MULT		= "weekly_mult";
+    private static final String MONTHLY_MULT		= "monthly_mult";
 	private static final String TOTAL_SCORE		= "total_score";
 	
 	private static final String UPGRADES	= "upgradesUsed";
 	private static final String SNEAKS		= "sneakAttacks";
 	private static final String THROWN		= "thrownAssists";
-
-	private static final String ITEM_TYPES_DISCOVERED    = "item_types_discovered";
 
 	private static final String SPAWNERS	= "spawnersAlive";
 	
@@ -160,27 +170,24 @@ public class Statistics {
 	private static final String NO_KILLING_QUALIFIED	= "qualifiedForNoKilling";
 	private static final String BOSS_REMAINS_QUALIFIED	= "qualifiedForBossRemainsBadge";
 	private static final String BOSS_CHALLENGE_QUALIFIED= "qualifiedForBossChallengeBadge";
-	private static final String RANDOM_VICTORY_QUALIFIED= "qualifiedForRandomVictory";
 	
 	private static final String AMULET          = "amuletObtained";
 	private static final String WON		        = "won";
 	private static final String ASCENDED		= "ascended";
 	
 	public static void storeInBundle( Bundle bundle ) {
-		bundle.put( GOLD,		goldCollected );
+		Big.put(bundle, GOLD, goldCollected);
 		bundle.put( DEEPEST,	deepestFloor );
 		bundle.put( HIGHEST,	highestAscent );
 		bundle.put( SLAIN,		enemiesSlain );
 		bundle.put( FOOD,		foodEaten );
 		bundle.put( ALCHEMY,    itemsCrafted );
 		bundle.put( PIRANHAS,	piranhasKilled );
-		bundle.put(HAZARD_ASSISTS, hazardAssistedKills);
 		bundle.put( ANKHS,		ankhsUsed );
-		bundle.put( ITEM_TYPES_DISCOVERED, itemTypesDiscovered.toArray(new Class<?>[0]) );
 
 		bundle.put( PROG_SCORE,  progressScore );
-		bundle.put( ITEM_VAL,    heldItemValue );
-		bundle.put( TRES_SCORE,  treasureScore );
+		Big.put(bundle, ITEM_VAL, heldItemValue);
+		Big.put(bundle, TRES_SCORE, treasureScore);
 		for (int i = 1; i < 26; i++){
 			if (floorsExplored.containsKey(i)){
 				bundle.put( FLR_EXPL+i, floorsExplored.get(i) );
@@ -193,9 +200,14 @@ public class Statistics {
 		bundle.put( TOT_QUEST,   totalQuestScore );
 		bundle.put( WIN_MULT,    winMultiplier );
 		bundle.put( CHAL_MULT,   chalMultiplier );
-		bundle.put( TOTAL_SCORE, totalScore );
+		bundle.put( CYCLE_MULT,   cycleMultiplier );
+        bundle.put( WEEKLY_MULT,   weeklyMultiplier );
+        bundle.put( MONTHLY_MULT,  monthlyMultiplier );
+		Big.put(bundle, TOTAL_SCORE, totalScore);
+		bundle.put( "score_v2", scoreV2 );
+		for (int i = 0; i < ScoreV2.PARTS; i++) Big.put( bundle, "score_v2_part" + i, v2Parts[i] );
 		
-		bundle.put( UPGRADES,   upgradesUsed );
+		Big.put(bundle, UPGRADES, upgradesUsed);
 		bundle.put( SNEAKS,		sneakAttacks );
 		bundle.put( THROWN,     thrownAttacks);
 
@@ -206,7 +218,6 @@ public class Statistics {
 		bundle.put(NO_KILLING_QUALIFIED, qualifiedForNoKilling);
 		bundle.put(BOSS_REMAINS_QUALIFIED, qualifiedForBossRemainsBadge);
 		bundle.put(BOSS_CHALLENGE_QUALIFIED, qualifiedForBossChallengeBadge);
-		bundle.put(RANDOM_VICTORY_QUALIFIED, qualifiedForRandomVictoryBadge);
 		
 		bundle.put( AMULET,		amuletObtained );
 		bundle.put( WON,        gameWon );
@@ -214,29 +225,25 @@ public class Statistics {
 	}
 	
 	public static void restoreFromBundle( Bundle bundle ) {
-		goldCollected	= bundle.getInt( GOLD );
+		goldCollected	= Big.getBig(bundle, GOLD);
 		deepestFloor	= bundle.getInt( DEEPEST );
 		highestAscent   = bundle.getInt( HIGHEST );
 		enemiesSlain	= bundle.getInt( SLAIN );
 		foodEaten		= bundle.getInt( FOOD );
 		itemsCrafted    = bundle.getInt( ALCHEMY );
 		piranhasKilled	= bundle.getInt( PIRANHAS );
-		hazardAssistedKills = bundle.getInt( HAZARD_ASSISTS );
 		ankhsUsed		= bundle.getInt( ANKHS );
 
-		if (bundle.contains( ITEM_TYPES_DISCOVERED )) {
-			itemTypesDiscovered = new HashSet<>(Arrays.asList(bundle.getClassArray(ITEM_TYPES_DISCOVERED)));
-		} else {
-			itemTypesDiscovered.clear();
-		}
-
 		progressScore   = bundle.getInt( PROG_SCORE );
-		heldItemValue   = bundle.getInt( ITEM_VAL );
-		treasureScore   = bundle.getInt( TRES_SCORE );
+		heldItemValue   = Big.getBig(bundle, ITEM_VAL);
+		treasureScore   = Big.getBig(bundle, TRES_SCORE);
 		floorsExplored.clear();
 		for (int i = 1; i < 26; i++){
-			if (bundle.contains( FLR_EXPL+i )) {
-				floorsExplored.put(i, bundle.getFloat(FLR_EXPL + i));
+			if (bundle.contains( FLR_EXPL+i )){
+                floorsExplored.put(i, bundle.getFloat( FLR_EXPL+i ));
+                //pre-3.1 saves. The bundle key does have an underscore and is a boolean
+            } else if (bundle.contains( "flr_expl"+1 )){
+                floorsExplored.put(i, bundle.getBoolean( "flr_expl"+i ) ? 1f : 0f);
 			}
 		}
 		exploreScore    = bundle.getInt( EXPL_SCORE );
@@ -248,9 +255,17 @@ public class Statistics {
 		totalQuestScore = bundle.getInt( TOT_QUEST );
 		winMultiplier   = bundle.getFloat( WIN_MULT );
 		chalMultiplier  = bundle.getFloat( CHAL_MULT );
-		totalScore      = bundle.getInt( TOTAL_SCORE );
+		cycleMultiplier = bundle.getFloat( CYCLE_MULT );
+        weeklyMultiplier = bundle.getFloat( WEEKLY_MULT );
+        monthlyMultiplier = bundle.contains( MONTHLY_MULT ) ? bundle.getFloat( MONTHLY_MULT ) : 1f;
+		totalScore      = Big.getBig(bundle, TOTAL_SCORE);
+		scoreV2         = bundle.contains( "score_v2" ) && bundle.getBoolean( "score_v2" );
+		v2Parts         = zeroParts();
+		if (scoreV2) {
+			for (int i = 0; i < ScoreV2.PARTS; i++) v2Parts[i] = Big.getBig( bundle, "score_v2_part" + i );
+		}
 		
-		upgradesUsed    = bundle.getInt( UPGRADES );
+		upgradesUsed    = BigInteger.valueOf(bundle.getInt( UPGRADES ));
 		sneakAttacks    = bundle.getInt( SNEAKS );
 		thrownAttacks   = bundle.getInt( THROWN );
 
@@ -261,7 +276,6 @@ public class Statistics {
 		qualifiedForNoKilling = bundle.getBoolean( NO_KILLING_QUALIFIED );
 		qualifiedForBossRemainsBadge = bundle.getBoolean( BOSS_REMAINS_QUALIFIED );
 		qualifiedForBossChallengeBadge = bundle.getBoolean( BOSS_CHALLENGE_QUALIFIED );
-		qualifiedForRandomVictoryBadge = bundle.getBoolean( RANDOM_VICTORY_QUALIFIED );
 		
 		amuletObtained	= bundle.getBoolean( AMULET );
 		gameWon         = bundle.getBoolean( WON );
@@ -269,7 +283,7 @@ public class Statistics {
 	}
 	
 	public static void preview( GamesInProgress.Info info, Bundle bundle ){
-		info.goldCollected  = bundle.getInt( GOLD );
+		info.goldCollected  = Big.getBig(bundle, GOLD);
 		info.maxDepth       = bundle.getInt( DEEPEST );
 	}
 

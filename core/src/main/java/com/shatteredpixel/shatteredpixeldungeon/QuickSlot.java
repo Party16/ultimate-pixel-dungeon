@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -21,6 +24,8 @@
 
 package com.shatteredpixel.shatteredpixeldungeon;
 
+
+import java.math.BigInteger;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.watabou.utils.Bundlable;
 import com.watabou.utils.Bundle;
@@ -37,7 +42,9 @@ public class QuickSlot {
 	 */
 
 	//note that the current max size is coded at 6, due to UI constraints, but it could be much much bigger with no issue.
-	public static int SIZE = 6;
+	public static final int TOOLBAR_SIZE = 12;
+	public static final int SIDE_MAX = 6;
+	public static int SIZE = TOOLBAR_SIZE + 2 * SIDE_MAX;
 	private Item[] slots = new Item[SIZE];
 
 
@@ -70,11 +77,11 @@ public class QuickSlot {
 	}
 
 	public Boolean isPlaceholder(int slot){
-		return getItem(slot) != null && getItem(slot).quantity() == 0;
+		return getItem(slot) != null && (getItem(slot).quantity().compareTo(BigInteger.ZERO) == 0);
 	}
 
 	public Boolean isNonePlaceholder(int slot){
-		return getItem(slot) != null && getItem(slot).quantity() > 0;
+		return getItem(slot) != null && (getItem(slot).quantity().compareTo(BigInteger.ZERO) > 0);
 	}
 
 	public void clearItem(Item item){
@@ -147,9 +154,10 @@ public class QuickSlot {
 
 		int i = 0;
 		for (Bundlable item : placeholders){
-			while (!placements[i]){
+			while (i < placements.length && !placements[i]){
 				i++;
 			}
+			if (i >= placements.length || i >= SIZE) break;
 			setSlot( i, (Item)item );
 			i++;
 		}
