@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -21,14 +24,15 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.levels.rooms;
 
+
+
+import com.shatteredpixel.shatteredpixeldungeon.Modifiers;
+import com.shatteredpixel.shatteredpixeldungeon.utils.Big;
+import java.math.BigInteger;
+import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Level;
 import com.shatteredpixel.shatteredpixeldungeon.levels.painters.Painter;
-import com.watabou.utils.Bundlable;
-import com.watabou.utils.Bundle;
-import com.watabou.utils.Graph;
-import com.watabou.utils.Point;
-import com.watabou.utils.Random;
-import com.watabou.utils.Rect;
+import com.watabou.utils.*;
 
 import java.util.ArrayList;
 import java.util.Collection;
@@ -78,6 +82,11 @@ public abstract class Room extends Rect implements Graph.Node, Bundlable {
 	
 	public int minHeight() { return -1; }
 	public int maxHeight() { return -1; }
+
+	protected float sizeMultiplier(){
+		java.util.Random r = new java.util.Random(Big.toLong(BigInteger.valueOf(initialTop).multiply(BigInteger.valueOf(initialLeft))));
+		return Dungeon.hero.getRoomMinSizeMultiplier() + r.nextFloat() * (Dungeon.hero.getRoomMaxAdditionalSizeMultiplier() * Modifiers.get(Modifiers.ROOM_SIZE));
+	}
 	
 	public boolean setSize(){
 		return setSize(minWidth(), maxWidth(), minHeight(), maxHeight());
@@ -130,7 +139,7 @@ public abstract class Room extends Rect implements Graph.Node, Bundlable {
 		}
 		return step;
 	}
-	
+
 	//Width and height are increased by 1 because rooms are inclusive to their right and bottom sides
 	@Override
 	public int width() {
@@ -216,10 +225,10 @@ public abstract class Room extends Rect implements Graph.Node, Bundlable {
 	
 	//considers both direction and point limits
 	public boolean canConnect( Room r ){
-		if (isExit() && r.isEntrance() || isEntrance() && r.isExit()){
-			//entrance and exit rooms cannot directly connect
-			return false;
-		}
+        if (isExit() && r.isEntrance() || isEntrance() && r.isExit()){
+            //entrance and exit rooms cannot directly connect
+            return false;
+        }
 
 		Rect i = intersect( r );
 		
@@ -247,12 +256,11 @@ public abstract class Room extends Rect implements Graph.Node, Bundlable {
 	public boolean canMerge(Level l, Room other, Point p, int mergeTerrain){
 		return false;
 	}
-
-	//can be overridden for special merge logic between rooms
+//can be overriden for special merge logic between rooms
 	public void merge(Level l, Room other, Rect merge, int mergeTerrain){
 		Painter.fill(l, merge, mergeTerrain);
 	}
-	
+
 	public boolean addNeigbour( Room other ) {
 		if (neigbours.contains(other))
 			return true;
@@ -270,7 +278,7 @@ public abstract class Room extends Rect implements Graph.Node, Bundlable {
 	public boolean connect( Room room ) {
 
 		if ((neigbours.contains(room) || addNeigbour(room))
-				&& !connected.containsKey( room ) && canConnect(room) && room.canConnect(this)) {
+				&& !connected.containsKey( room ) && canConnect(room)) {
 			connected.put( room, null );
 			room.connected.put( this, null );
 			return true;
@@ -364,7 +372,7 @@ public abstract class Room extends Rect implements Graph.Node, Bundlable {
 		}
 		return points;
 	}
-	
+
 	//whether or not a character can be placed here (usually via spawn, tele, or wander)
 	public boolean canPlaceCharacter(Point p, Level l){
 		return inside(p);
@@ -381,7 +389,7 @@ public abstract class Room extends Rect implements Graph.Node, Bundlable {
 		return points;
 	}
 
-	
+
 	// **** Graph.Node interface ****
 
 	@Override

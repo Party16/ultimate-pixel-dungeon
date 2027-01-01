@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -21,6 +24,8 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.levels.rooms.secret;
 
+
+import com.shatteredpixel.shatteredpixeldungeon.utils.Big;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.items.Gold;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
@@ -62,7 +67,7 @@ public class SecretHoardRoom extends SecretRoom {
 				goldPos = level.pointToCell(random());
 			} while (level.heaps.get(goldPos) != null);
 			Item gold = new Gold().random();
-			gold.quantity(Math.round(gold.quantity() * goldRatio));
+			gold.quantity(Big.round(Big.dec(gold.quantity()).multiply(Big.dec(goldRatio))));
 			level.drop(gold, goldPos);
 		}
 		
