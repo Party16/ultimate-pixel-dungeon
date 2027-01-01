@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -21,6 +24,10 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.items.wands;
 
+
+
+import com.shatteredpixel.shatteredpixeldungeon.utils.Big;
+import java.math.BigInteger;
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Challenges;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
@@ -57,12 +64,12 @@ public class WandOfPrismaticLight extends DamageWand {
 		collisionProperties = Ballistica.MAGIC_BOLT;
 	}
 
-	public int min(int lvl){
-		return 1+lvl;
+	public BigInteger min(BigInteger lvl){
+		return ((BigInteger.ONE.add(lvl)).multiply(getRarityMultiplier()));
 	}
 
-	public int max(int lvl){
-		return 5+3*lvl;
+	public BigInteger max(BigInteger lvl){
+		return ((BigInteger.valueOf(5).add(BigInteger.valueOf(3).multiply(lvl))).multiply(getRarityMultiplier()));
 	}
 
 	@Override
@@ -71,9 +78,9 @@ public class WandOfPrismaticLight extends DamageWand {
 		
 		if (Dungeon.level.viewDistance < 6 ){
 			if (Dungeon.isChallenged(Challenges.DARKNESS)){
-				Buff.prolong( curUser, Light.class, 2f + buffedLvl());
+				Buff.prolong( curUser, Light.class, Big.dec(2f).add(Big.dec(buffedLvl())).floatValue());
 			} else {
-				Buff.prolong( curUser, Light.class, 10f+buffedLvl()*5);
+				Buff.prolong( curUser, Light.class, Big.dec(10f).add(Big.dec(buffedLvl().multiply(BigInteger.valueOf(5)))).floatValue());
 			}
 		}
 		
@@ -85,21 +92,21 @@ public class WandOfPrismaticLight extends DamageWand {
 	}
 
 	private void affectTarget(Char ch){
-		int dmg = damageRoll();
+		BigInteger dmg = damageRoll();
 
 		//three in (5+lvl) chance of failing
-		if (Random.Int(5+buffedLvl()) >= 3) {
-			Buff.prolong(ch, Blindness.class, 2f + (buffedLvl() * 0.333f));
+		if ((Dungeon.Long(BigInteger.ZERO, BigInteger.valueOf(5).add(buffedLvl())).compareTo(BigInteger.valueOf(3)) >= 0)) {
+			Buff.prolong(ch, Blindness.class, Big.dec(2f).add((Big.dec(buffedLvl()).multiply(Big.dec(0.333f)))).floatValue());
 			ch.sprite.emitter().burst(Speck.factory(Speck.LIGHT), 6 );
 		}
 
 		if (ch.properties().contains(Char.Property.DEMONIC) || ch.properties().contains(Char.Property.UNDEAD)){
-			ch.sprite.emitter().start( ShadowParticle.UP, 0.05f, 10+buffedLvl() );
+			ch.sprite.emitter().start( ShadowParticle.UP, 0.05f,  Big.particles(Math.sqrt(BigInteger.TEN.add(buffedLvl()).doubleValue())));
 			Sample.INSTANCE.play(Assets.Sounds.BURNING);
 
-			ch.damage(Math.round(dmg*1.333f), this);
+			ch.damage(Big.round(Big.dec(dmg).multiply(Big.dec(1.333f))), this);
 		} else {
-			ch.sprite.centerEmitter().burst( RainbowParticle.BURST, 10+buffedLvl() );
+			ch.sprite.centerEmitter().burst( RainbowParticle.BURST,  Big.particles(Math.sqrt(BigInteger.TEN.add(buffedLvl()).doubleValue())));
 
 			ch.damage(dmg, this);
 		}
@@ -139,16 +146,16 @@ public class WandOfPrismaticLight extends DamageWand {
 	}
 
 	@Override
-	public String upgradeStat2(int level) {
-		return Messages.decimalFormat("#", 100*(1-(3/(float)(5+level)))) + "%";
+	public String upgradeStat2(BigInteger level) {
+		return Messages.decimalFormat("#", 100*(1-(3/(BigInteger.valueOf(5).add(level)).floatValue()))) + "%";
 	}
 
 	@Override
-	public String upgradeStat3(int level) {
+	public String upgradeStat3(BigInteger level) {
 		if (Dungeon.isChallenged(Challenges.DARKNESS)){
-			return Integer.toString(2 + level);
+			return BigInteger.valueOf(2).add(level).toString();
 		} else {
-			return Integer.toString(10 + 5*level);
+			return BigInteger.TEN.add(BigInteger.valueOf(5).multiply(level)).toString();
 		}
 	}
 
@@ -156,19 +163,18 @@ public class WandOfPrismaticLight extends DamageWand {
 	public void fx(Ballistica beam, Callback callback) {
 		curUser.sprite.parent.add(
 				new Beam.LightRay(curUser.sprite.center(), DungeonTilemap.raisedTileCenterToWorld(beam.collisionPos)));
-		Sample.INSTANCE.play( Assets.Sounds.RAY );
 		callback.call();
 	}
 
 	@Override
-	public void onHit(MagesStaff staff, Char attacker, Char defender, int damage) {
+	public void onHit(MagesStaff staff, Char attacker, Char defender, BigInteger damage) {
 		//cripples enemy
-		Buff.prolong( defender, Cripple.class, Math.round((1+staff.buffedLvl())*procChanceMultiplier(attacker)));
+		Buff.prolong( defender, Cripple.class, Big.round(Big.dec((BigInteger.ONE.add(staff.buffedLvl()))).multiply(Big.dec(procChanceMultiplier(attacker)))).floatValue());
 	}
 
 	@Override
 	public void staffFx(MagesStaff.StaffParticle particle) {
-		particle.color( Random.Int( 0x1000000 ) );
+		particle.color( Dungeon.Int( 0x1000000 ) );
 		particle.am = 0.5f;
 		particle.setLifespan(1f);
 		particle.speed.polar(Random.Float(PointF.PI2), 2f);

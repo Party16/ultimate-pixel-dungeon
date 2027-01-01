@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -21,7 +24,10 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.items.wands;
 
-import com.shatteredpixel.shatteredpixeldungeon.Assets;
+
+
+import com.shatteredpixel.shatteredpixeldungeon.utils.Big;
+import java.math.BigInteger;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
@@ -37,29 +43,39 @@ import com.shatteredpixel.shatteredpixeldungeon.mechanics.Ballistica;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSpriteSheet;
 import com.shatteredpixel.shatteredpixeldungeon.tiles.DungeonTilemap;
-import com.watabou.noosa.audio.Sample;
 import com.watabou.utils.Callback;
 import com.watabou.utils.Random;
 
 import java.util.ArrayList;
+import java.util.List;
 
 public class WandOfDisintegration extends DamageWand {
 
 	{
 		image = ItemSpriteSheet.WAND_DISINTEGRATION;
 
-		collisionProperties = Ballistica.WONT_STOP;
+		collisionProperties = Ballistica.STOP_TARGET;
 	}
 
 
-	public int min(int lvl){
-		return 2+lvl;
+	public BigInteger min(BigInteger lvl){
+		return ((BigInteger.valueOf(2).add(lvl)).multiply(getRarityMultiplier()));
 	}
 
-	public int max(int lvl){
-		return 8+4*lvl;
+	public BigInteger max(BigInteger lvl){
+		return ((BigInteger.valueOf(8).add(BigInteger.valueOf(4).multiply(lvl))).multiply(getRarityMultiplier()));
 	}
-	
+
+    @Override
+    public List<Integer> aimTiles(int target) {
+        if (cursed && cursedKnown) {
+            return super.aimTiles(target);
+        }
+        Ballistica b = new Ballistica(Dungeon.hero.pos, target, Ballistica.STOP_TARGET);
+        int maxDistance = Math.min(levelKnown ? distance() : 6, b.dist);
+        return b.subPath(1, maxDistance);
+    }
+
 	@Override
 	public int targetingPos(Hero user, int dst) {
 		if (!cursed || !cursedKnown) {
@@ -74,7 +90,7 @@ public class WandOfDisintegration extends DamageWand {
 		
 		boolean terrainAffected = false;
 		
-		int level = buffedLvl();
+		BigInteger level = buffedLvl();
 		
 		int maxDistance = Math.min(distance(), beam.dist);
 		
@@ -120,27 +136,27 @@ public class WandOfDisintegration extends DamageWand {
 			Dungeon.observe();
 		}
 		
-		int lvl = level + (chars.size()-1) + terrainBonus;
+		BigInteger lvl = level.add(BigInteger.valueOf((chars.size()-1))).add(BigInteger.valueOf(terrainBonus));
 		for (Char ch : chars) {
 			wandProc(ch, chargesPerCast());
-			ch.damage( damageRoll(lvl), this );
+			ch.damage(damageRoll(lvl), this );
 			ch.sprite.centerEmitter().burst( PurpleParticle.BURST, Random.IntRange( 1, 2 ) );
 			ch.sprite.flash();
 		}
 	}
 
 	@Override
-	public void onHit(MagesStaff staff, Char attacker, Char defender, int damage) {
+	public void onHit(MagesStaff staff, Char attacker, Char defender, BigInteger damage) {
 		//no direct effect, see magesStaff.reachfactor
 	}
 
 	private int distance() {
-		return buffedLvl()*2 + 6;
+		return Big.toInt((buffedLvl().multiply(BigInteger.valueOf(2)).add(BigInteger.valueOf(6))));
 	}
 
 	@Override
-	public String upgradeStat2(int level) {
-		return Integer.toString(6 + level*2);
+	public String upgradeStat2(BigInteger level) {
+		return BigInteger.valueOf(6).add(level.multiply(BigInteger.valueOf(2))).toString();
 	}
 
 	@Override
@@ -148,7 +164,6 @@ public class WandOfDisintegration extends DamageWand {
 		
 		int cell = beam.path.get(Math.min(beam.dist, distance()));
 		curUser.sprite.parent.add(new Beam.DeathRay(curUser.sprite.center(), DungeonTilemap.raisedTileCenterToWorld( cell )));
-		Sample.INSTANCE.play( Assets.Sounds.RAY );
 		callback.call();
 	}
 

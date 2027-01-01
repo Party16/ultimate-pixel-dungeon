@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -21,29 +24,29 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.items.wands;
 
+
+
+import com.shatteredpixel.shatteredpixeldungeon.utils.Big;
+import java.math.BigInteger;
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Badges;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
-import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
-import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.FlavourBuff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Paralysis;
-import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent;
 import com.shatteredpixel.shatteredpixeldungeon.effects.Effects;
 import com.shatteredpixel.shatteredpixeldungeon.effects.MagicMissile;
 import com.shatteredpixel.shatteredpixeldungeon.effects.Pushing;
-import com.shatteredpixel.shatteredpixeldungeon.items.weapon.Weapon;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Elastic;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.MagesStaff;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
 import com.shatteredpixel.shatteredpixeldungeon.levels.features.Door;
 import com.shatteredpixel.shatteredpixeldungeon.levels.traps.TenguDartTrap;
 import com.shatteredpixel.shatteredpixeldungeon.mechanics.Ballistica;
-import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSpriteSheet;
 import com.shatteredpixel.shatteredpixeldungeon.tiles.DungeonTilemap;
-import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
 import com.watabou.noosa.Game;
 import com.watabou.noosa.Group;
 import com.watabou.noosa.Image;
@@ -61,12 +64,12 @@ public class WandOfBlastWave extends DamageWand {
 		collisionProperties = Ballistica.PROJECTILE;
 	}
 
-	public int min(int lvl){
-		return 1+lvl;
+	public BigInteger min(BigInteger lvl){
+		return ((BigInteger.ONE.add(lvl)).multiply(getRarityMultiplier()));
 	}
 
-	public int max(int lvl){
-		return 3+3*lvl;
+	public BigInteger max(BigInteger lvl){
+		return ((BigInteger.valueOf(3).add(BigInteger.valueOf(3).multiply(lvl))).multiply(getRarityMultiplier()));
 	}
 
 	@Override
@@ -89,12 +92,10 @@ public class WandOfBlastWave extends DamageWand {
 				wandProc(ch, chargesPerCast());
 				if (ch.alignment != Char.Alignment.ALLY) ch.damage(damageRoll(), this);
 
-				//do not push chars that are dieing over a pit, or that move due to the damage
-				if ((ch.isAlive() || ch.flying || !Dungeon.level.pit[ch.pos])
-						&& ch.pos == bolt.collisionPos + i) {
+				if (ch.pos == bolt.collisionPos + i) {
 					Ballistica trajectory = new Ballistica(ch.pos, ch.pos + i, Ballistica.MAGIC_BOLT);
-					int strength = Math.round(1.5f + buffedLvl() / 2f);
-					throwChar(ch, trajectory, strength, false, true, this);
+					int strength = Big.toInt(BigInteger.ONE.add(Big.round(Big.div(Big.dec(buffedLvl()), Big.dec(2f)))));
+					throwChar(ch, trajectory, BigInteger.valueOf(strength), false, true, this);
 				}
 
 			}
@@ -106,24 +107,22 @@ public class WandOfBlastWave extends DamageWand {
 			wandProc(ch, chargesPerCast());
 			ch.damage(damageRoll(), this);
 
-			//do not push chars that are dieing over a pit, or that move due to the damage
-			if ((ch.isAlive() || ch.flying || !Dungeon.level.pit[ch.pos])
-					&& bolt.path.size() > bolt.dist+1 && ch.pos == bolt.collisionPos) {
+			if (bolt.path.size() > bolt.dist+1 && ch.pos == bolt.collisionPos) {
 				Ballistica trajectory = new Ballistica(ch.pos, bolt.path.get(bolt.dist + 1), Ballistica.MAGIC_BOLT);
-				int strength = buffedLvl() + 3;
+				BigInteger strength = buffedLvl().add(BigInteger.valueOf(3));
 				throwChar(ch, trajectory, strength, false, true, this);
 			}
 		}
-		
+
 	}
 
-	public static void throwChar(final Char ch, final Ballistica trajectory, int power,
+	public static void throwChar(final Char ch, final Ballistica trajectory, BigInteger power,
 	                             boolean closeDoors, boolean collideDmg, Object cause){
 		if (ch.properties().contains(Char.Property.BOSS)) {
-			power = (power+1)/2;
+			power = (power.add(BigInteger.ONE)).divide(BigInteger.valueOf(2));
 		}
 
-		int dist = Math.min(trajectory.dist, power);
+		int dist = Big.toInt(BigInteger.valueOf(trajectory.dist).min(power));
 
 		boolean collided = dist == trajectory.dist;
 
@@ -167,14 +166,13 @@ public class WandOfBlastWave extends DamageWand {
 				int oldPos = ch.pos;
 				ch.pos = newPos;
 				if (finalCollided && ch.isActive()) {
-					ch.damage(Random.NormalIntRange(finalDist, 2*finalDist), new Knockback());
+					ch.damage(Dungeon.NormalLongRange(BigInteger.valueOf(finalDist), BigInteger.valueOf(2*finalDist)), new Knockback());
 					if (ch.isActive()) {
 						Paralysis.prolong(ch, Paralysis.class, 1 + finalDist/2f);
 					} else if (ch == Dungeon.hero){
-						if (cause instanceof Wand || cause instanceof Weapon.Enchantment){
+						if (cause instanceof WandOfBlastWave){
 							Badges.validateDeathFromFriendlyMagic();
 						}
-						GLog.n(Messages.get(WandOfBlastWave.class, "knockback_ondeath"));
 						Dungeon.fail(cause);
 					}
 				}
@@ -185,8 +183,6 @@ public class WandOfBlastWave extends DamageWand {
 				if (ch == Dungeon.hero){
 					Dungeon.observe();
 					GameScene.updateFog();
-				} else if (Dungeon.level.heroFOV[initialpos] != Dungeon.level.heroFOV[newPos]){
-					Dungeon.observe();
 				}
 			}
 		}));
@@ -195,25 +191,43 @@ public class WandOfBlastWave extends DamageWand {
 	public static class Knockback{}
 
 	@Override
-	public void onHit(MagesStaff staff, Char attacker, Char defender, int damage) {
+	public void onHit(MagesStaff staff, Char attacker, Char defender, BigInteger damage) {
 
-		if (defender.buff(Paralysis.class) != null && defender.buff(BWaveOnHitTracker.class) == null){
-			defender.buff(Paralysis.class).detach();
-			int dmg = Hero.heroDamageIntRange(8+2*buffedLvl(), 12+3*buffedLvl());
-			defender.damage(Math.round(procChanceMultiplier(attacker) * dmg), this);
-			BlastWave.blast(defender.pos);
-			Sample.INSTANCE.play( Assets.Sounds.BLAST );
+		Talent.EmpoweredStrikeTracker tracker = attacker.buff(Talent.EmpoweredStrikeTracker.class);
 
-			//brief immunity, to prevent stacking absurd damage with it with things like para gas
-			Buff.prolong(defender, BWaveOnHitTracker.class, 3f);
+		if (tracker != null){
+			tracker.delayedDetach = true;
+		}
+		//acts like elastic enchantment
+		//we delay this with an actor to prevent conflicts with regular elastic
+		//so elastic always fully resolves first, then this effect activates
+		Actor.add(new Actor() {
+			{
+				actPriority = VFX_PRIO+9; //act after pushing effects
+			}
+
+			@Override
+			protected boolean act() {
+				Actor.remove(this);
+				if (defender.isAlive()) {
+					new BlastWaveOnHit().proc(staff, attacker, defender, damage);
+				}
+				if (tracker != null) tracker.detach();
+				return true;
+			}
+		});
+	}
+
+	private static class BlastWaveOnHit extends Elastic{
+		@Override
+		protected float procChanceMultiplier(Char attacker) {
+			return Wand.procChanceMultiplier(attacker);
 		}
 	}
 
-	public static class BWaveOnHitTracker extends FlavourBuff{}
-
 	@Override
-	public String upgradeStat2(int level) {
-		return Integer.toString(3 + level);
+	public String upgradeStat2(BigInteger level) {
+		return BigInteger.valueOf(3).add(level).toString();
 	}
 
 	@Override
@@ -253,9 +267,6 @@ public class WandOfBlastWave extends DamageWand {
 			x = (pos % Dungeon.level.width()) * DungeonTilemap.SIZE + (DungeonTilemap.SIZE - width) / 2;
 			y = (pos / Dungeon.level.width()) * DungeonTilemap.SIZE + (DungeonTilemap.SIZE - height) / 2;
 
-			resetColor();
-			scale.set(0);
-
 			time = TIME_TO_FADE;
 			this.size = size;
 		}
@@ -278,17 +289,10 @@ public class WandOfBlastWave extends DamageWand {
 		}
 
 		public static void blast(int pos, float radius) {
-			blast(pos, radius, -1);
-		}
-
-		public static void blast(int pos, float radius, int hardLight){
 			Group parent = Dungeon.hero.sprite.parent;
 			BlastWave b = (BlastWave) parent.recycle(BlastWave.class);
 			parent.bringToFront(b);
 			b.reset(pos, radius);
-			if (hardLight != -1){
-				b.hardlight(hardLight);
-			}
 		}
 
 	}

@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -21,6 +24,10 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.items.wands;
 
+
+
+import com.shatteredpixel.shatteredpixeldungeon.utils.Big;
+import java.math.BigInteger;
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
@@ -47,16 +54,16 @@ public class WandOfFrost extends DamageWand {
 		image = ItemSpriteSheet.WAND_FROST;
 	}
 
-	public int min(int lvl){
-		return 2+lvl;
+	public BigInteger min(BigInteger lvl){
+		return ((BigInteger.valueOf(2).add(lvl)).multiply(getRarityMultiplier()));
 	}
 
-	public int max(int lvl){
-		return 8+5*lvl;
+	public BigInteger max(BigInteger lvl){
+		return ((BigInteger.valueOf(8).add(BigInteger.valueOf(5).multiply(lvl))).multiply(getRarityMultiplier()));
 	}
 
 	@Override
-	public void onZap(Ballistica bolt) {
+    public void onZap(Ballistica bolt) {
 
 		Heap heap = Dungeon.level.heaps.get(bolt.collisionPos);
 		if (heap != null) {
@@ -64,12 +71,12 @@ public class WandOfFrost extends DamageWand {
 		}
 
 		Fire fire = (Fire) Dungeon.level.blobs.get(Fire.class);
-		if (fire != null && fire.volume > 0) {
+		if (fire != null && (fire.volume.compareTo(BigInteger.ZERO) > 0)) {
 			fire.clear( bolt.collisionPos );
 		}
 
 		MagicalFireRoom.EternalFire eternalFire = (MagicalFireRoom.EternalFire)Dungeon.level.blobs.get(MagicalFireRoom.EternalFire.class);
-		if (eternalFire != null && eternalFire.volume > 0) {
+		if (eternalFire != null && (eternalFire.volume.compareTo(BigInteger.ZERO) > 0)) {
 			eternalFire.clear( bolt.collisionPos );
 			//bolt ends 1 tile short of fire, so check next tile too
 			if (bolt.path.size() > bolt.dist+1){
@@ -81,7 +88,7 @@ public class WandOfFrost extends DamageWand {
 		Char ch = Actor.findChar(bolt.collisionPos);
 		if (ch != null){
 
-			int damage = damageRoll();
+			BigInteger damage = damageRoll();
 
 			if (ch.buff(Frost.class) != null){
 				return; //do nothing, can't affect a frozen target
@@ -89,9 +96,9 @@ public class WandOfFrost extends DamageWand {
 			if (ch.buff(Chill.class) != null){
 				//6.67% less damage per turn of chill remaining, to a max of 10 turns (50% dmg)
 				float chillturns = Math.min(10, ch.buff(Chill.class).cooldown());
-				damage = (int)Math.round(damage * Math.pow(0.9333f, chillturns));
+				damage = Big.round(Big.dec(damage).multiply(Big.dec(Math.pow(0.9333f, chillturns))));
 			} else {
-				ch.sprite.burst( 0xFF99CCFF, buffedLvl() / 2 + 2 );
+				ch.sprite.burst( 0xFF99CCFF, Big.particles(Math.sqrt(Big.dec(2).add(Big.div(Big.dec(buffedLvl()), Big.dec(2f))).doubleValue())));
 			}
 
 			wandProc(ch, chargesPerCast());
@@ -100,9 +107,9 @@ public class WandOfFrost extends DamageWand {
 
 			if (ch.isAlive()){
 				if (Dungeon.level.water[ch.pos])
-					Buff.affect(ch, Chill.class, 4+buffedLvl());
+					Buff.affect(ch, Chill.class, BigInteger.valueOf(4).add(buffedLvl()).floatValue());
 				else
-					Buff.affect(ch, Chill.class, 2+buffedLvl());
+					Buff.affect(ch, Chill.class, BigInteger.valueOf(2).add(buffedLvl()).floatValue());
 			}
 		} else {
 			Dungeon.level.pressCell(bolt.collisionPos);
@@ -110,8 +117,8 @@ public class WandOfFrost extends DamageWand {
 	}
 
 	@Override
-	public String upgradeStat2(int level) {
-		return Integer.toString(2 + level);
+	public String upgradeStat2(BigInteger level) {
+		return BigInteger.valueOf(2).add(level).toString();
 	}
 
 	@Override
@@ -125,7 +132,7 @@ public class WandOfFrost extends DamageWand {
 	}
 
 	@Override
-	public void onHit(MagesStaff staff, Char attacker, Char defender, int damage) {
+	public void onHit(MagesStaff staff, Char attacker, Char defender, BigInteger damage) {
 		Chill chill = defender.buff(Chill.class);
 
 		if (chill != null) {

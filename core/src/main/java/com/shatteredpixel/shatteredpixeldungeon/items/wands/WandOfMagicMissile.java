@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -21,6 +24,10 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.items.wands;
 
+
+
+import com.shatteredpixel.shatteredpixeldungeon.utils.Big;
+import java.math.BigInteger;
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
@@ -44,16 +51,16 @@ public class WandOfMagicMissile extends DamageWand {
 		image = ItemSpriteSheet.WAND_MAGIC_MISSILE;
 	}
 
-	public int min(int lvl){
-		return 2+lvl;
+	public BigInteger min(BigInteger lvl){
+		return ((BigInteger.valueOf(2).add(lvl)).multiply(getRarityMultiplier()));
 	}
 
-	public int max(int lvl){
-		return 8+2*lvl;
+	public BigInteger max(BigInteger lvl){
+		return ((BigInteger.valueOf(8).add(BigInteger.valueOf(2).multiply(lvl))).multiply(getRarityMultiplier()));
 	}
 	
 	@Override
-	public void onZap(Ballistica bolt) {
+    public void onZap(Ballistica bolt) {
 				
 		Char ch = Actor.findChar( bolt.collisionPos );
 		if (ch != null) {
@@ -62,11 +69,11 @@ public class WandOfMagicMissile extends DamageWand {
 			ch.damage(damageRoll(), this);
 			Sample.INSTANCE.play( Assets.Sounds.HIT_MAGIC, 1, Random.Float(0.87f, 1.15f) );
 
-			ch.sprite.burst(0xFFFFFFFF, buffedLvl() / 2 + 2);
+			ch.sprite.burst(0xFFFFFFFF,  Big.particles(Math.sqrt(Big.dec(2).add(Big.div(Big.dec(buffedLvl()), Big.dec(2f))).doubleValue())));
 
 			//apply the magic charge buff if we have another wand in inventory of a lower level, or already have the buff
 			for (Wand.Charger wandCharger : curUser.buffs(Wand.Charger.class)){
-				if (wandCharger.wand().buffedLvl() < buffedLvl() || curUser.buff(MagicCharge.class) != null){
+				if ((wandCharger.wand().buffedLvl().compareTo(buffedLvl()) < 0) || curUser.buff(MagicCharge.class) != null){
 					Buff.prolong(curUser, MagicCharge.class, MagicCharge.DURATION).setup(this);
 					break;
 				}
@@ -78,7 +85,7 @@ public class WandOfMagicMissile extends DamageWand {
 	}
 
 	@Override
-	public void onHit(MagesStaff staff, Char attacker, Char defender, int damage) {
+	public void onHit(MagesStaff staff, Char attacker, Char defender, BigInteger damage) {
 		SpellSprite.show(attacker, SpellSprite.CHARGE);
 		for (Wand.Charger c : attacker.buffs(Wand.Charger.class)){
 			if (c.wand() != this){
@@ -101,11 +108,11 @@ public class WandOfMagicMissile extends DamageWand {
 
 		public static float DURATION = 4f;
 
-		private int level = 0;
+		private BigInteger level = BigInteger.ZERO;
 		private Wand wandJustApplied; //we don't bundle this as it's only used right as the buff is applied
 
 		public void setup(Wand wand){
-			if (level < wand.buffedLvl()){
+			if ((level.compareTo(wand.buffedLvl()) < 0)){
 				this.level = wand.buffedLvl();
 				this.wandJustApplied = wand;
 			}
@@ -117,7 +124,7 @@ public class WandOfMagicMissile extends DamageWand {
 			updateQuickslot();
 		}
 
-		public int level(){
+		public BigInteger level(){
 			return this.level;
 		}
 
@@ -153,13 +160,13 @@ public class WandOfMagicMissile extends DamageWand {
 		@Override
 		public void storeInBundle(Bundle bundle) {
 			super.storeInBundle(bundle);
-			bundle.put(LEVEL, level);
+			Big.put(bundle, LEVEL, level);
 		}
 
 		@Override
 		public void restoreFromBundle(Bundle bundle) {
 			super.restoreFromBundle(bundle);
-			level = bundle.getInt(LEVEL);
+			level = Big.getBig(bundle, LEVEL);
 		}
 	}
 
