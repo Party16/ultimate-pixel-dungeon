@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -21,28 +24,41 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.items.weapon;
 
+
+
+import com.shatteredpixel.shatteredpixeldungeon.Modifiers;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Echoing;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Fracturing;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Frenzy;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Hexproof;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Magnetic;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Marking;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Momentum;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Reaping;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Rewinding;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Tethering;
+import com.shatteredpixel.shatteredpixeldungeon.utils.Big;
+import java.math.BigInteger;
 import com.shatteredpixel.shatteredpixeldungeon.Badges;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
-import com.shatteredpixel.shatteredpixeldungeon.Statistics;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Berserk;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Burning;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.KillEvolution;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.MagicImmune;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
-import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroSubClass;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroClass;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent;
-import com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.cleric.AscendedForm;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.duelist.ElementalStrike;
-import com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.rogue.ShadowClone;
-import com.shatteredpixel.shatteredpixeldungeon.actors.hero.spells.BodyForm;
-import com.shatteredpixel.shatteredpixeldungeon.actors.hero.spells.HolyWeapon;
-import com.shatteredpixel.shatteredpixeldungeon.actors.hero.spells.Smite;
-import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.MirrorImage;
+import com.shatteredpixel.shatteredpixeldungeon.items.EquipableItem;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.items.KindOfWeapon;
 import com.shatteredpixel.shatteredpixeldungeon.items.bags.Bag;
+import com.shatteredpixel.shatteredpixeldungeon.items.quest.KingBlade;
 import com.shatteredpixel.shatteredpixeldungeon.items.rings.RingOfArcana;
 import com.shatteredpixel.shatteredpixeldungeon.items.rings.RingOfForce;
 import com.shatteredpixel.shatteredpixeldungeon.items.rings.RingOfFuror;
+import com.shatteredpixel.shatteredpixeldungeon.items.rings.RingOfScorch;
 import com.shatteredpixel.shatteredpixeldungeon.items.trinkets.ParchmentScrap;
 import com.shatteredpixel.shatteredpixeldungeon.items.trinkets.ShardOfOblivion;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.curses.Annoying;
@@ -51,68 +67,71 @@ import com.shatteredpixel.shatteredpixeldungeon.items.weapon.curses.Displacing;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.curses.Explosive;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.curses.Friendly;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.curses.Polarized;
-import com.shatteredpixel.shatteredpixeldungeon.items.weapon.curses.Pressurized;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.curses.Sacrificial;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.curses.Warmaster;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.curses.Wayward;
-import com.shatteredpixel.shatteredpixeldungeon.items.weapon.curses.Wondrous;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Blazing;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Blocking;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Blooming;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Chilling;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Corrupting;
-import com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Crystal;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Elastic;
-import com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Eldritch;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Galactic;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Grim;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Interfered;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Kinetic;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Laserised;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Lucky;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Projecting;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Racked;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Scorching;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Sharpened;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Shocking;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Summoner;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Trihit;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Unstable;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Vampiric;
-import com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Venomous;
-import com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.Vorpal;
-import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.MeleeWeapon;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.DarkBlade;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.RunicBlade;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Scimitar;
-import com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.MissileWeapon;
 import com.shatteredpixel.shatteredpixeldungeon.journal.Catalog;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
+import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSprite;
 import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
+import com.shatteredpixel.shatteredpixeldungeon.windows.WndGalacticSockets;
 import com.watabou.utils.Bundlable;
 import com.watabou.utils.Bundle;
+import com.watabou.utils.ListUtils;
 import com.watabou.utils.Random;
 import com.watabou.utils.Reflection;
 
 import java.util.ArrayList;
 import java.util.Arrays;
 
-abstract public class Weapon extends KindOfWeapon {
+abstract public class Weapon extends KindOfWeapon implements EquipableItem.Tierable {
 
 	public float    ACC = 1f;	// Accuracy modifier
 	public float	DLY	= 1f;	// Speed modifier
 	public int      RCH = 1;    // Reach modifier (only applies to melee hits)
+    public int tier;
+    public int internalTier;
 
-	public enum Augment {
-		SPEED   (0.7f, 2/3f),
-		DAMAGE  (1.5f, 5/3f),
-		NONE	(1.0f, 1f);
+    public enum Augment {
+		SPEED   (0.7d, 2/3f),
+		DAMAGE  (1.5d, 5/3f),
+		NONE	(1.0d, 1f);
 
-		private float damageFactor;
+		private double damageFactor;
 		private float delayFactor;
 
-		Augment(float dmg, float dly){
+		Augment(double dmg, float dly){
 			damageFactor = dmg;
 			delayFactor = dly;
 		}
 
-		public int damageFactor(int dmg){
-			return Math.round(dmg * damageFactor);
-		}
-
-		public float damageFactor(float dmg){
-			return dmg * damageFactor;
+		public BigInteger damageFactor(BigInteger dmg){
+            return Big.round(Big.dec(dmg).multiply(Big.dec(damageFactor)));
 		}
 
 		public float delayFactor(float dly){
@@ -121,70 +140,46 @@ abstract public class Weapon extends KindOfWeapon {
 	}
 	
 	public Augment augment = Augment.NONE;
-
-	protected int usesToID(){
-		return 20;
-	}
-	protected float usesLeftToID = usesToID();
-	protected float availableUsesToID = usesToID()/2f;
 	
+	private static final int USES_TO_ID = 20;
+	public float usesLeftToID = USES_TO_ID;
+	public float availableUsesToID = USES_TO_ID/2f;
+	
+	public static final String AC_SOCKETS = "SOCKETS";
+
 	public Enchantment enchantment;
 	public boolean enchantHardened = false;
 	public boolean curseInfusionBonus = false;
 	public boolean masteryPotionBonus = false;
-	
+    public int internalHits = 0;
+
+	public static float hardenBoost(BigInteger upgrades){
+		return Big.dec(0.0002f).multiply(Big.dec(upgrades)).floatValue();
+	}
+
+	protected Weapon(){
+		//randomizeRarity();
+	}
+
+	public void setIDReady(){
+		usesLeftToID = -1;
+	}
+
 	@Override
-	public int proc( Char attacker, Char defender, int damage ) {
-
-		if (attacker.buff(MagicImmune.class) == null) {
-			Enchantment trinityEnchant = null;
-			//only when it's the hero or a char that uses the hero's weapon
-			if (Dungeon.hero.buff(BodyForm.BodyFormBuff.class) != null && this instanceof MeleeWeapon
-					&& (attacker == Dungeon.hero || attacker instanceof MirrorImage || attacker instanceof ShadowClone.ShadowAlly)){
-				trinityEnchant = Dungeon.hero.buff(BodyForm.BodyFormBuff.class).enchant();
-				if (enchantment != null && trinityEnchant != null && trinityEnchant.getClass() == enchantment.getClass()){
-					trinityEnchant = null;
-				}
-			}
-
-			if (attacker instanceof Hero && isEquipped((Hero) attacker)
-					&& attacker.buff(HolyWeapon.HolyWepBuff.class) != null){
-				if (enchantment != null &&
-						(((Hero) attacker).subClass == HeroSubClass.PALADIN || hasCurseEnchant())){
-					damage = enchantment.proc(this, attacker, defender, damage);
-				}
-				if (defender.isAlive() && trinityEnchant != null){
-					damage = trinityEnchant.proc(this, attacker, defender, damage);
-				}
-				if (defender.isAlive()) {
-					int dmg = ((Hero) attacker).subClass == HeroSubClass.PALADIN ? 6 : 2;
-					defender.damage(Math.round(dmg * Enchantment.genericProcChanceMultiplier(attacker)), HolyWeapon.INSTANCE);
-				}
-
-			} else {
-				if (enchantment != null) {
-					damage = enchantment.proc(this, attacker, defender, damage);
-				}
-
-				if (defender.isAlive() && trinityEnchant != null){
-					damage = trinityEnchant.proc(this, attacker, defender, damage);
-				}
-			}
-
-			if (attacker instanceof Hero && isEquipped((Hero) attacker) &&
-					attacker.buff(Smite.SmiteTracker.class) != null && defender.isAlive()){
-				defender.damage(Smite.bonusDmg((Hero) attacker, defender), Smite.INSTANCE);
-			}
-		}
-
-		//do not progress toward ID in the specific case of a missile weapon with no parent using
-		// up it's last shot, as in this case there's nothing left to ID anyway
-		if (this instanceof MissileWeapon
-				&& ((MissileWeapon) this).durabilityLeft() <= ((MissileWeapon) this).durabilityPerUse()
-				&& ((MissileWeapon) this).parent == null){
-			return damage;
-		}
+	public BigInteger proc( Char attacker, Char defender, BigInteger damage ) {
 		
+		if (enchantment != null && attacker.buff(MagicImmune.class) == null) {
+			damage = enchantment.proc( this, attacker, defender, damage );
+		}
+		if (attacker instanceof Hero){
+		    for (Item item: ((Hero) attacker).belongings.backpack){
+		        if (item instanceof KingBlade){
+		            damage = new Unstable().proc(this,attacker,defender,damage);
+                    damage = new Unstable().proc(this,attacker,defender,damage);
+                }
+            }
+        }
+
 		if (!levelKnown && attacker == Dungeon.hero) {
 			float uses = Math.min( availableUsesToID, Talent.itemIDSpeedFactor(Dungeon.hero, this) );
 			availableUsesToID -= uses;
@@ -203,15 +198,18 @@ abstract public class Weapon extends KindOfWeapon {
 			}
 		}
 
+		if (attacker == Dungeon.hero && attacker.buff(RingOfScorch.Scorch.class) != null) {
+			defender.damage(Big.round(Big.dec(Dungeon.hero.damageRoll()).multiply(Big.dec(RingOfScorch.scorchDamageMultiplier( Dungeon.hero )))), new Burning());
+		}
+
 		return damage;
 	}
 	
 	public void onHeroGainExp( float levelPercent, Hero hero ){
 		levelPercent *= Talent.itemIDSpeedFactor(hero, this);
-		if (!levelKnown && (isEquipped(hero) || this instanceof MissileWeapon)
-				&& availableUsesToID <= usesToID()/2f) {
+		if (!levelKnown && isEquipped(hero) && availableUsesToID <= USES_TO_ID/2f) {
 			//gains enough uses to ID over 0.5 levels
-			availableUsesToID = Math.min(usesToID()/2f, availableUsesToID + levelPercent * usesToID());
+			availableUsesToID = Math.min(USES_TO_ID/2f, availableUsesToID + levelPercent * USES_TO_ID);
 		}
 	}
 	
@@ -222,6 +220,7 @@ abstract public class Weapon extends KindOfWeapon {
 	private static final String CURSE_INFUSION_BONUS = "curse_infusion_bonus";
 	private static final String MASTERY_POTION_BONUS = "mastery_potion_bonus";
 	private static final String AUGMENT	        = "augment";
+    private static final String HITS	        = "weapon_hits";
 
 	@Override
 	public void storeInBundle( Bundle bundle ) {
@@ -233,6 +232,7 @@ abstract public class Weapon extends KindOfWeapon {
 		bundle.put( CURSE_INFUSION_BONUS, curseInfusionBonus );
 		bundle.put( MASTERY_POTION_BONUS, masteryPotionBonus );
 		bundle.put( AUGMENT, augment );
+        bundle.put( HITS, internalHits );
 	}
 	
 	@Override
@@ -246,13 +246,14 @@ abstract public class Weapon extends KindOfWeapon {
 		masteryPotionBonus = bundle.getBoolean( MASTERY_POTION_BONUS );
 
 		augment = bundle.getEnum(AUGMENT, Augment.class);
+        internalHits = bundle.getInt( HITS );
 	}
 	
 	@Override
 	public void reset() {
 		super.reset();
-		usesLeftToID = usesToID();
-		availableUsesToID = usesToID()/2f;
+		usesLeftToID = USES_TO_ID;
+		availableUsesToID = USES_TO_ID/2f;
 	}
 
 	@Override
@@ -260,7 +261,6 @@ abstract public class Weapon extends KindOfWeapon {
 		if(super.collect(container)){
 			if (Dungeon.hero != null && Dungeon.hero.isAlive() && isIdentified() && enchantment != null){
 				Catalog.setSeen(enchantment.getClass());
-				Statistics.itemTypesDiscovered.add(enchantment.getClass());
 			}
 			return true;
 		} else {
@@ -272,19 +272,14 @@ abstract public class Weapon extends KindOfWeapon {
 	public Item identify(boolean byHero) {
 		if (enchantment != null && byHero && Dungeon.hero != null && Dungeon.hero.isAlive()){
 			Catalog.setSeen(enchantment.getClass());
-			Statistics.itemTypesDiscovered.add(enchantment.getClass());
 		}
 		return super.identify(byHero);
-	}
-
-	public void setIDReady(){
-		usesLeftToID = -1;
 	}
 
 	public boolean readyToIdentify(){
 		return !isIdentified() && usesLeftToID <= 0;
 	}
-	
+
 	@Override
 	public float accuracyFactor(Char owner, Char target) {
 		
@@ -321,7 +316,7 @@ abstract public class Weapon extends KindOfWeapon {
 	}
 
 	protected float speedMultiplier(Char owner ){
-		float multi = RingOfFuror.attackSpeedMultiplier(owner);
+		float multi = RingOfFuror.attackDelayMultiplier(owner);
 
 		if (owner.buff(Scimitar.SwordDance.class) != null){
 			multi += 0.6f;
@@ -339,36 +334,52 @@ abstract public class Weapon extends KindOfWeapon {
 				return reach;
 			}
 		}
-		if (owner instanceof Hero && owner.buff(AscendedForm.AscendBuff.class) != null){
-			reach += 2;
-		}
 		if (hasEnchant(Projecting.class, owner)){
-			return reach + Math.round(Enchantment.genericProcChanceMultiplier(owner));
+			return reach + Math.round(enchantment.procChanceMultiplier(owner));
 		} else {
 			return reach;
 		}
 	}
 
 	public int STRReq(){
-		return STRReq(level());
+		return STRReq(level()) + Modifiers.strReqBonus();
 	}
 
-	public abstract int STRReq(int lvl);
+	public abstract int STRReq(BigInteger lvl);
 
-	protected static int STRReq(int tier, int lvl){
-		lvl = Math.max(0, lvl);
+	protected static int STRReq(int tier, BigInteger lvl){
+		lvl = BigInteger.ZERO.max(lvl);
 
 		//strength req decreases at +1,+3,+6,+10,etc.
-		return (8 + tier * 2) - (int)(Math.sqrt(8 * lvl + 1) - 1)/2;
+		return (8 + tier * 2) - (int)(Math.sqrt(BigInteger.valueOf(8).multiply(lvl).add(BigInteger.ONE).doubleValue()) - 1)/2;
 	}
 
 	@Override
-	public int level() {
-		int level = super.level();
-		if (curseInfusionBonus) level += 1 + level/6;
+	public BigInteger level() {
+		BigInteger level = super.level();
+		if (curseInfusionBonus) level = level.add(BigInteger.ONE.add(level.divide(BigInteger.valueOf(6))));
 		return level;
 	}
-	
+
+	@Override
+	public int tier() {
+		switch (Math.max(0, (tier-1) / 5)){
+			case 0:
+				return tier;
+			case 1:
+				return tier+8;
+			case 2:
+				return Math.round(tier*4f);
+			case 3:
+				return Math.round((tier+20)*5f);
+			case 4:
+				return Math.round((tier*10+75)*15f);
+			case 5:
+			default:
+				return Math.round((tier*55+850)*95f);
+		}
+	}
+
 	@Override
 	public Item upgrade() {
 		return upgrade(false);
@@ -382,23 +393,14 @@ abstract public class Weapon extends KindOfWeapon {
 			}
 		} else if (enchantment != null) {
 			//chance to lose harden buff is 10/20/40/80/100% when upgrading from +6/7/8/9/10
-			if (enchantHardened){
+			/*if (enchantHardened){
 				if (level() >= 6 && Random.Float(10) < Math.pow(2, level()-6)){
 					enchantHardened = false;
 				}
 
 			//chance to remove curse is a static 33%
-			} else if (hasCurseEnchant()) {
+			} else */if (hasCurseEnchant()) {
 				if (Random.Int(3) == 0) enchant(null);
-
-			//otherwise chance to lose enchant is 10/20/40/80/100% when upgrading from +4/5/6/7/8
-			} else if (level() >= 4 && Random.Float(10) < Math.pow(2, level()-4)){
-				enchant(null);
-			}
-
-			//if we still have a crystal enchant, repair it (just like thrown weapon repair)
-			if (enchantment instanceof Crystal){
-				((Crystal) enchantment).repair(this, false, 100);
 			}
 		}
 		
@@ -409,13 +411,7 @@ abstract public class Weapon extends KindOfWeapon {
 	
 	@Override
 	public String name() {
-		if (isEquipped(Dungeon.hero) && !hasCurseEnchant() && Dungeon.hero.buff(HolyWeapon.HolyWepBuff.class) != null
-			&& (Dungeon.hero.subClass != HeroSubClass.PALADIN || enchantment == null)){
-				return Messages.get(HolyWeapon.class, "ench_name", super.name());
-			} else {
-				return enchantment != null && (cursedKnown || !enchantment.curse()) ? enchantment.name(super.name()) : super.name();
-
-		}
+		return enchantment != null && (cursedKnown || !enchantment.curse()) ? enchantment.name( super.name() ) : super.name();
 	}
 	
 	@Override
@@ -430,19 +426,19 @@ abstract public class Weapon extends KindOfWeapon {
 				n++;
 			}
 		}
-		level(n);
+		level(BigInteger.valueOf(Modifiers.lootQuality(n)));
 
-		//we use a separate RNG here so that variance due to things like parchment scrap
+//we use a separate RNG here so that variance due to things like parchment scrap
 		//does not affect levelgen
 		Random.pushGenerator(Random.Long());
 
 			//30% chance to be cursed
 			//10% chance to be enchanted
-			float effectRoll = Random.Float();
-			if (effectRoll < 0.3f * ParchmentScrap.curseChanceMultiplier()) {
+			float effectRoll = Dungeon.Float();
+			if (effectRoll < 0.3f * ParchmentScrap.curseChanceMultiplier() * Modifiers.get(Modifiers.CURSE_CHANCE)) {
 				enchant(Enchantment.randomCurse());
 				cursed = true;
-			} else if (effectRoll >= 1f - (0.1f * ParchmentScrap.enchantChanceMultiplier())){
+			} else if (effectRoll >= 1f - (0.1f * ParchmentScrap.enchantChanceMultiplier() * Modifiers.get(Modifiers.ENCHANT_CHANCE))){
 				enchant();
 			}
 
@@ -458,7 +454,6 @@ abstract public class Weapon extends KindOfWeapon {
 		if (ench != null && isIdentified() && Dungeon.hero != null
 				&& Dungeon.hero.isAlive() && Dungeon.hero.belongings.contains(this)){
 			Catalog.setSeen(ench.getClass());
-			Statistics.itemTypesDiscovered.add(ench.getClass());
 		}
 		return this;
 	}
@@ -471,25 +466,28 @@ abstract public class Weapon extends KindOfWeapon {
 		return enchant( ench );
 	}
 
-	public boolean hasEnchant(Class<?extends Enchantment> type, Char owner) {
-		if (owner.buff(MagicImmune.class) != null) {
-			return false;
-		} else if (enchantment != null
-				&& !enchantment.curse()
-				&& owner instanceof Hero
-				&& isEquipped((Hero) owner)
-				&& owner.buff(HolyWeapon.HolyWepBuff.class) != null
-				&& ((Hero) owner).subClass != HeroSubClass.PALADIN) {
-			return false;
-		} else if (owner.buff(BodyForm.BodyFormBuff.class) != null
-				&& owner.buff(BodyForm.BodyFormBuff.class).enchant() != null
-				&& owner.buff(BodyForm.BodyFormBuff.class).enchant().getClass().equals(type)){
-			return true;
-		} else if (enchantment != null) {
-			return enchantment.getClass() == type;
-		} else {
-			return false;
+	@Override
+	public ArrayList<String> actions(Hero hero) {
+		ArrayList<String> actions = super.actions(hero);
+		if (enchantment instanceof Galactic) {
+			actions.add(AC_SOCKETS);
 		}
+		return actions;
+	}
+
+	@Override
+	public void execute(Hero hero, String action) {
+		super.execute(hero, action);
+		if (action.equals(AC_SOCKETS) && enchantment instanceof Galactic) {
+			GameScene.show(new WndGalacticSockets(this));
+		}
+	}
+
+	public boolean hasEnchant(Class<?extends Enchantment> type, Char owner) {
+		if (enchantment instanceof Galactic && type != Galactic.class) {
+			return ((Galactic) enchantment).hasEnchant(type, owner);
+		}
+		return enchantment != null && enchantment.getClass() == type && owner.buff(MagicImmune.class) == null;
 	}
 	
 	//these are not used to process specific enchant effects, so magic immune doesn't affect them
@@ -501,45 +499,66 @@ abstract public class Weapon extends KindOfWeapon {
 		return enchantment != null && enchantment.curse();
 	}
 
-	private static ItemSprite.Glowing HOLY = new ItemSprite.Glowing( 0xFFFF00 );
-
 	@Override
 	public ItemSprite.Glowing glowing() {
-		if (isEquipped(Dungeon.hero) && !hasCurseEnchant() && Dungeon.hero.buff(HolyWeapon.HolyWepBuff.class) != null
-				&& (Dungeon.hero.subClass != HeroSubClass.PALADIN || enchantment == null)){
-			return HOLY;
-		} else {
-			return enchantment != null && (cursedKnown || !enchantment.curse()) ? enchantment.glowing() : null;
-		}
+		if (internalHits > 0) {
+            if (internalHits >= 60 && internalHits < 120) {
+                return new ItemSprite.Glowing( 0x00FF00 );
+            } else if (internalHits >= 120 && internalHits < 250) {
+                return new ItemSprite.Glowing( 0xFFFF00 );
+            } else if (internalHits >= 250) {
+                return new ItemSprite.Glowing( 0xFF0000 );
+            } else {
+                return null;
+            }
+        } else {
+            return enchantment != null && (cursedKnown || !enchantment.curse()) ? enchantment.glowing() : null;
+        }
 	}
 
 	public static abstract class Enchantment implements Bundlable {
 
 		public static final Class<?>[] common = new Class<?>[]{
-				Blazing.class, Chilling.class, Kinetic.class, Shocking.class, Venomous.class
-		};
+				Blazing.class, Chilling.class, Kinetic.class,
+				Shocking.class, Scorching.class, Racked.class,
+				Momentum.class, Marking.class, Frenzy.class};
 
 		public static final Class<?>[] uncommon = new Class<?>[]{
-				Blocking.class, Blooming.class, Eldritch.class, Elastic.class,
-				Lucky.class, Projecting.class, Unstable.class, Vorpal.class
-		};
+				Blocking.class, Blooming.class, Elastic.class,
+				Lucky.class, Projecting.class, Unstable.class,
+				Sharpened.class, Echoing.class, Tethering.class,
+				Fracturing.class, Hexproof.class};
 
 		public static final Class<?>[] rare = new Class<?>[]{
-				Corrupting.class, Crystal.class, Grim.class, Vampiric.class
-		};
+				Corrupting.class, Grim.class, Vampiric.class,
+				Galactic.class, Interfered.class, Reaping.class,
+				Rewinding.class, Magnetic.class};
+
+        public static final Class<?>[] emblem_exclusive = new Class<?>[]{
+                Trihit.class, Summoner.class, Laserised.class};
 
 		public static final float[] typeChances = new float[]{
-				50, //10% each
-				40, //5%  each
-				10  //2.5% each
+				50, //12.5% each
+				40, //6.67% each
+				9, //3.33% each
+                1
 		};
 
 		public static final Class<?>[] curses = new Class<?>[]{
-				Annoying.class, Displacing.class, Dazzling.class, Explosive.class, Friendly.class,
-				Polarized.class, Pressurized.class, Sacrificial.class, Wayward.class, Wondrous.class
+				Annoying.class, Displacing.class, Dazzling.class, Explosive.class,
+				Sacrificial.class, Wayward.class, Polarized.class, Friendly.class,
+				Warmaster.class
 		};
+
+        public static Class<?>[] allEnchants(){
+            return ListUtils.combine( common, uncommon, rare, emblem_exclusive );
+        }
+
+        public static Class<?>[] getCurses(){
+            return curses;
+        }
 			
-		public abstract int proc( Weapon weapon, Char attacker, Char defender, int damage );
+		public abstract BigInteger proc( Weapon weapon, Char attacker, Char defender, BigInteger damage );
 
 		protected float procChanceMultiplier( Char attacker ){
 			return genericProcChanceMultiplier( attacker );
@@ -557,8 +576,9 @@ abstract public class Weapon extends KindOfWeapon {
 				attacker.buff(RunicBlade.RunicSlashTracker.class).detach();
 			}
 
-			if (attacker.buff(Smite.SmiteTracker.class) != null){
-				multi += 3f;
+			if (attacker.buff(DarkBlade.RunicSlashTracker.class) != null){
+				multi += attacker.buff(DarkBlade.RunicSlashTracker.class).boost;
+				attacker.buff(DarkBlade.RunicSlashTracker.class).detach();
 			}
 
 			if (attacker.buff(ElementalStrike.DirectedPowerTracker.class) != null){
@@ -573,6 +593,9 @@ abstract public class Weapon extends KindOfWeapon {
 			if (attacker.buff(Talent.StrikingWaveTracker.class) != null
 					&& ((Hero)attacker).pointsInTalent(Talent.STRIKING_WAVE) == 4){
 				multi += 0.2f;
+			}
+			if (attacker instanceof Hero && ((Hero) attacker).heroClass == HeroClass.DUELIST){
+				multi += 0.5f;
 			}
 
 			return multi;
@@ -616,6 +639,8 @@ abstract public class Weapon extends KindOfWeapon {
 					return randomUncommon( toIgnore );
 				case 2:
 					return randomRare( toIgnore );
+                case 3:
+                    return randomExclusive( toIgnore );
 			}
 		}
 		
@@ -651,6 +676,17 @@ abstract public class Weapon extends KindOfWeapon {
 				return (Enchantment) Reflection.newInstance(Random.element(enchants));
 			}
 		}
+
+        @SuppressWarnings("unchecked")
+        public static Enchantment randomExclusive( Class<? extends Enchantment> ... toIgnore ) {
+            ArrayList<Class<?>> enchants = new ArrayList<>(Arrays.asList(emblem_exclusive));
+            enchants.removeAll(Arrays.asList(toIgnore));
+            if (enchants.isEmpty()) {
+                return random();
+            } else {
+                return (Enchantment) Reflection.newInstance(Random.element(enchants));
+            }
+        }
 
 		@SuppressWarnings("unchecked")
 		public static Enchantment randomCurse( Class<? extends Enchantment> ... toIgnore ){

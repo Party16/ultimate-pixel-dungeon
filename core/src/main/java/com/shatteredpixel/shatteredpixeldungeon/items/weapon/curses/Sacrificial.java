@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -21,6 +24,10 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.items.weapon.curses;
 
+
+
+import com.shatteredpixel.shatteredpixeldungeon.utils.Big;
+import java.math.BigInteger;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Bleeding;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
@@ -33,12 +40,12 @@ public class Sacrificial extends Weapon.Enchantment {
 	private static ItemSprite.Glowing BLACK = new ItemSprite.Glowing( 0x000000 );
 
 	@Override
-	public int proc(Weapon weapon, Char attacker, Char defender, int damage ) {
+	public BigInteger proc(Weapon weapon, Char attacker, Char defender, BigInteger damage ) {
 
 		float procChance = 1/10f * procChanceMultiplier(attacker);
 		if (Random.Float() < procChance) {
-			float missingPercent = attacker.HP/(float)attacker.HT;
-			float bleedAmt = (float)(Math.pow(missingPercent, 2) * attacker.HT)/8f;
+			float missingPercent = Big.div(Big.dec(attacker.HP), Big.dec(attacker.HT)).floatValue();
+			float bleedAmt = (Big.dec(Math.pow(missingPercent, 2)).multiply(Big.dec(attacker.HT))).floatValue()/8f;
 			if (Random.Float() < bleedAmt) {
 				Buff.affect(attacker, Bleeding.class).set(Math.max(1, bleedAmt), getClass());
 			}

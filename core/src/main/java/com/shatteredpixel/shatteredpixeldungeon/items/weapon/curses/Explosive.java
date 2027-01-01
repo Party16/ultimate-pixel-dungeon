@@ -21,6 +21,8 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.items.weapon.curses;
 
+
+import java.math.BigInteger;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.effects.particles.BlastParticle;
@@ -45,7 +47,7 @@ public class Explosive extends Weapon.Enchantment {
 	private int durability = 100;
 
 	@Override
-	public int proc( Weapon weapon, Char attacker, Char defender, int damage ) {
+	public BigInteger proc( Weapon weapon, Char attacker, Char defender, BigInteger damage ) {
 
 		if (weapon instanceof MissileWeapon
 				&& ((MissileWeapon)weapon).parent != null && ((MissileWeapon) weapon).parent.enchantment instanceof Explosive){
@@ -74,7 +76,7 @@ public class Explosive extends Weapon.Enchantment {
 			for (int i : PathFinder.NEIGHBOURS8){
 				if (!Dungeon.level.solid[defender.pos+i] &&
 						(explosionPos == -1 ||
-						Dungeon.level.trueDistance(attacker.pos, defender.pos+i) < Dungeon.level.trueDistance(attacker.pos, explosionPos))){
+								Dungeon.level.trueDistance(attacker.pos, defender.pos+i) < Dungeon.level.trueDistance(attacker.pos, explosionPos))){
 					explosionPos = defender.pos+i;
 				}
 			}
@@ -146,6 +148,10 @@ public class Explosive extends Weapon.Enchantment {
 	@Override
 	public void restoreFromBundle( Bundle bundle ) {
 		durability = bundle.getInt(DURABILITY);
+		//pre-1.3 saves
+		if (durability <= 0){
+			durability = 100;
+		}
 	}
 
 	@Override

@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -21,6 +24,10 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments;
 
+
+
+import com.shatteredpixel.shatteredpixeldungeon.utils.Big;
+import java.math.BigInteger;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
@@ -36,17 +43,18 @@ public class Kinetic extends Weapon.Enchantment {
 	private static ItemSprite.Glowing YELLOW = new ItemSprite.Glowing( 0xFFFF00 );
 	
 	@Override
-	public int proc(Weapon weapon, Char attacker, Char defender, int damage) {
+	public BigInteger proc(Weapon weapon, Char attacker, Char defender, BigInteger damage) {
 		
-		int conservedDamage = 0;
+		BigInteger conservedDamage = BigInteger.ZERO;
 		if (attacker.buff(ConservedDamage.class) != null) {
 			conservedDamage = attacker.buff(ConservedDamage.class).damageBonus();
+			attacker.buff(ConservedDamage.class).detach();
 		}
 
 		//use a tracker so that we can know the true final damage
 		Buff.affect(attacker, KineticTracker.class).conservedDamage = conservedDamage;
 		
-		return damage + conservedDamage;
+		return damage.add(conservedDamage);
 	}
 	
 	@Override
@@ -60,7 +68,7 @@ public class Kinetic extends Weapon.Enchantment {
 			actPriority = Actor.VFX_PRIO;
 		}
 
-		public int conservedDamage;
+		public BigInteger conservedDamage = BigInteger.ZERO;
 
 		@Override
 		public boolean act() {
@@ -85,38 +93,34 @@ public class Kinetic extends Weapon.Enchantment {
 			if (preservedDamage >= 10){
 				icon.hardlight(1f, 0f, 0f);
 			} else if (preservedDamage >= 5) {
-				icon.hardlight(1f, 1f - (preservedDamage - 5f)*.2f, 0f);
+				icon.hardlight(1f, (float) (1f - (preservedDamage - 5f)*.2f), 0f);
 			} else {
-				icon.hardlight(1f, 1f, 1f - preservedDamage*.2f);
+				icon.hardlight(1f, 1f, (float) (1f - preservedDamage*.2f));
 			}
 		}
 
 		@Override
 		public String iconTextDisplay() {
-			return Integer.toString(damageBonus());
+			return damageBonus().toString();
 		}
 		
-		private float preservedDamage;
+		private double preservedDamage;
 		
-		public void setBonus(int bonus){
-			preservedDamage = bonus;
+		public void setBonus(BigInteger bonus){
+			preservedDamage = bonus.doubleValue();
 		}
 		
-		public int damageBonus(){
-			return (int)Math.ceil(preservedDamage);
+		public BigInteger damageBonus(){
+			return Big.of(Math.ceil(preservedDamage));
 		}
 		
 		@Override
 		public boolean act() {
-			preservedDamage -= Math.max(preservedDamage*.025f, 0.1f);
+			preservedDamage -= Math.max(preservedDamage*.025d, 0.1f);
 			if (preservedDamage <= 0) detach();
 			
 			spend(TICK);
 			return true;
-		}
-
-		public void delay( float value ){
-			spend(value);
 		}
 		
 		@Override
@@ -136,7 +140,7 @@ public class Kinetic extends Weapon.Enchantment {
 		public void restoreFromBundle(Bundle bundle) {
 			super.restoreFromBundle(bundle);
 			if (bundle.contains(PRESERVED_DAMAGE)){
-				preservedDamage = bundle.getFloat(PRESERVED_DAMAGE);
+				preservedDamage = bundle.getDouble(PRESERVED_DAMAGE);
 			} else {
 				preservedDamage = cooldown()/10;
 				spend(cooldown());

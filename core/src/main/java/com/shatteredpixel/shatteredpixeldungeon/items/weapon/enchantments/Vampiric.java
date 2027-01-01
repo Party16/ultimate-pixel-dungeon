@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -21,8 +24,11 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments;
 
+
+
+import com.shatteredpixel.shatteredpixeldungeon.utils.Big;
+import java.math.BigInteger;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
-import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mimic;
 import com.shatteredpixel.shatteredpixeldungeon.effects.FloatingText;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.Weapon;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.CharSprite;
@@ -35,28 +41,26 @@ public class Vampiric extends Weapon.Enchantment {
 	private static ItemSprite.Glowing RED = new ItemSprite.Glowing( 0x660022 );
 	
 	@Override
-	public int proc( Weapon weapon, Char attacker, Char defender, int damage ) {
+	public BigInteger proc( Weapon weapon, Char attacker, Char defender, BigInteger damage ) {
 		
-		//chance to heal scales from 5%-30% based on missing HP
-		float missingPercent = (attacker.HT - attacker.HP) / (float)attacker.HT;
-		float healChance = 0.05f + .25f*missingPercent;
+		//chance to heal scales from 10%-60% based on missing HP
+		double missingPercent = Big.div(Big.dec((attacker.HT.subtract(attacker.HP))), Big.dec(attacker.HT)).doubleValue();
+		double healChance = 0.1f + .5f*missingPercent;
 
 		healChance *= procChanceMultiplier(attacker);
 		
-		if (Random.Float() < healChance
-				&& attacker.alignment != defender.alignment
-				&& (defender.alignment != Char.Alignment.NEUTRAL || defender instanceof Mimic)){
+		if (Random.Double() < healChance){
 
-			float powerMulti = Math.max(1f, healChance);
+			double powerMulti = Math.max(1f, healChance);
 			
-			//heals for 50% of damage dealt
-			int healAmt = Math.round(damage * 0.5f * powerMulti);
-			healAmt = Math.min( healAmt, attacker.HT - attacker.HP );
+			//heals for 200% of damage dealt
+			BigInteger healAmt = Big.round(Big.dec(damage).multiply(Big.dec(2f)).multiply(Big.dec(powerMulti)));
+			healAmt = healAmt.min(attacker.HT.subtract(attacker.HP));
 			
-			if (healAmt > 0 && attacker.isAlive()) {
+			if ((healAmt.compareTo(BigInteger.ZERO) > 0) && attacker.isAlive()) {
 				
-				attacker.HP += healAmt;
-				attacker.sprite.showStatusWithIcon( CharSprite.POSITIVE, Integer.toString( healAmt ), FloatingText.HEALING );
+				attacker.HP = attacker.HP.add(healAmt);
+				attacker.sprite.showStatusWithIcon( CharSprite.POSITIVE, healAmt.toString(), FloatingText.HEALING );
 				
 			}
 		}
