@@ -3,7 +3,7 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -21,6 +21,10 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.items.trinkets;
 
+
+
+import com.shatteredpixel.shatteredpixeldungeon.utils.Big;
+import java.math.BigInteger;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSpriteSheet;
 import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
@@ -35,18 +39,23 @@ public class DimensionalSundial extends Trinket {
 	}
 
 	@Override
-	protected int upgradeEnergyCost() {
-		//6 -> 6(12) -> 8(20) -> 10(30)
-		return 6+2*level();
+	protected BigInteger upgradeEnergyCost() {
+		//6 -> 8(14) -> 10(24) -> 12(36)
+		return BigInteger.valueOf(4).add(BigInteger.valueOf(2).multiply(level()));
 	}
 
-	@Override
+    @Override
+    public BigInteger maxUpgrade() {
+        return BigInteger.valueOf(25);
+    }
+
+    @Override
 	public String statsDesc() {
 		if (isIdentified()){
 			return Messages.get(this,
 					"stats_desc",
-					(int)(100*(1f - enemySpawnMultiplierDaytime(buffedLvl()))),
-					(int)(100*(enemySpawnMultiplierNighttime(buffedLvl())-1f)));
+					(int)(100*(1f - enemySpawnMultiplierDaytime(Big.toInt(buffedLvl())))),
+					(int)(100*(enemySpawnMultiplierNighttime(Big.toInt(buffedLvl()))-1f)));
 		} else {
 			return Messages.get(this, "typical_stats_desc",
 					(int)(100*(1f - enemySpawnMultiplierDaytime(0))),
@@ -81,7 +90,7 @@ public class DimensionalSundial extends Trinket {
 		if (level == -1){
 			return 1f;
 		} else {
-			return 0.95f - 0.05f*level;
+			return Math.max(0.95f - 0.05f*level, 0.05f);
 		}
 	}
 

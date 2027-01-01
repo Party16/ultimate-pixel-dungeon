@@ -3,7 +3,7 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -21,6 +21,10 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.items.trinkets;
 
+
+
+import com.shatteredpixel.shatteredpixeldungeon.utils.Big;
+import java.math.BigInteger;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSpriteSheet;
@@ -32,9 +36,9 @@ public class VialOfBlood extends Trinket {
 	}
 
 	@Override
-	protected int upgradeEnergyCost() {
-		//6 -> 6(12) -> 8(20) -> 10(30)
-		return 6+2*level();
+	protected BigInteger upgradeEnergyCost() {
+		//6 -> 8(14) -> 10(24) -> 12(36)
+		return BigInteger.valueOf(6).add(BigInteger.valueOf(2).multiply(level()));
 	}
 
 	@Override
@@ -42,22 +46,18 @@ public class VialOfBlood extends Trinket {
 		if (isIdentified()){
 			return Messages.get(this,
 					"stats_desc",
-					Messages.decimalFormat("#.##", 100*(totalHealMultiplier(buffedLvl())-1f)),
-					Integer.toString(maxHealPerTurn(buffedLvl())));
+					Messages.decimalFormat("#.##", 100*(totalHealMultiplier(Big.toInt(buffedLvl()))-1f)),
+					maxHealPerTurn(Big.toInt(buffedLvl())).toString());
 		} else {
 			return Messages.get(this,
 					"typical_stats_desc",
-					Messages.decimalFormat("#.##", 100*(totalHealMultiplier(0)-1f)),
-					Integer.toString(maxHealPerTurn(0)));
+					Messages.decimalFormat("#.##", 100*(totalHealMultiplier(Big.toInt(buffedLvl()))-1f)),
+					maxHealPerTurn(Big.toInt(buffedLvl())).toString());
 		}
 	}
 
 	public static boolean delayBurstHealing(){
 		return trinketLevel(VialOfBlood.class) != -1;
-	}
-
-	public static int bloodVialLevel(){
-		return trinketLevel(VialOfBlood.class);
 	}
 
 	public static float totalHealMultiplier(){
@@ -72,24 +72,24 @@ public class VialOfBlood extends Trinket {
 		}
 	}
 
-	public static int maxHealPerTurn(){
+	public static BigInteger maxHealPerTurn(){
 		return maxHealPerTurn(trinketLevel(VialOfBlood.class));
 	}
 
-	public static int maxHealPerTurn(int level){
-		int maxHP = Dungeon.hero == null ? 20 : Dungeon.hero.HT;
+	public static BigInteger maxHealPerTurn(int level){
+		BigInteger maxHP = Dungeon.hero == null ? BigInteger.valueOf(20) : Dungeon.hero.HT;
 		if (level == -1){
 			return maxHP;
 		} else {
 			switch (level){
 				case 0: default:
-					return 4 + Math.round(0.15f*maxHP);
+					return BigInteger.valueOf(4).add(Big.round(Big.dec(0.15f).multiply(Big.dec(maxHP))));
 				case 1:
-					return 3 + Math.round(0.10f*maxHP);
+					return BigInteger.valueOf(3).add(Big.round(Big.dec(0.10f).multiply(Big.dec(maxHP))));
 				case 2:
-					return 2 + Math.round(0.07f*maxHP);
+					return BigInteger.valueOf(2).add(Big.round(Big.dec(0.07f).multiply(Big.dec(maxHP))));
 				case 3:
-					return 1 + Math.round(0.05f*maxHP);
+					return BigInteger.ONE.add(Big.round(Big.dec(0.05f).multiply(Big.dec(maxHP))));
 			}
 		}
 	}

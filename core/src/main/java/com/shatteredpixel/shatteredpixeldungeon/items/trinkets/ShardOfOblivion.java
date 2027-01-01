@@ -21,6 +21,9 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.items.trinkets;
 
+
+import com.shatteredpixel.shatteredpixeldungeon.Modifiers;
+import java.math.BigInteger;
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Badges;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
@@ -53,15 +56,15 @@ public class ShardOfOblivion extends Trinket {
 	public static final String AC_IDENTIFY = "IDENTIFY";
 
 	@Override
-	protected int upgradeEnergyCost() {
-		//6 -> 6(12) -> 8(20) -> 10(30)
-		return 6+2*level();
+	protected BigInteger upgradeEnergyCost() {
+		//6 -> 8(14) -> 10(24) -> 12(36)
+		return BigInteger.valueOf(6).add(BigInteger.valueOf(2).multiply(level()));
 	}
 
 	@Override
 	public String statsDesc() {
 		if (isIdentified()){
-			return Messages.get(this, "stats_desc", buffedLvl()+1);
+			return Messages.get(this, "stats_desc", buffedLvl().add(BigInteger.ONE));
 		} else {
 			return Messages.get(this, "stats_desc", 1);
 		}
@@ -136,7 +139,7 @@ public class ShardOfOblivion extends Trinket {
 	};
 
 	public static boolean passiveIDDisabled(){
-		return trinketLevel(ShardOfOblivion.class) >= 0;
+		return trinketLevel(ShardOfOblivion.class) >= 0 || Modifiers.noPassiveId();
 	}
 
 	public static class WandUseTracker extends FlavourBuff{
@@ -174,7 +177,7 @@ public class ShardOfOblivion extends Trinket {
 
 		@Override
 		public int icon() {
-			return BuffIndicator.THROWN_WEP;
+			return BuffIndicator.TARGETED;
 		}
 
 		@Override
@@ -200,18 +203,11 @@ public class ShardOfOblivion extends Trinket {
 		if (Dungeon.hero.belongings.weapon() != null && !Dungeon.hero.belongings.weapon().isIdentified()){
 			wornUnIDed++;
 		}
-		if (Dungeon.hero.belongings.secondWep() != null && !Dungeon.hero.belongings.secondWep().isIdentified()){
-			wornUnIDed++;
-		}
 		if (Dungeon.hero.belongings.armor() != null && !Dungeon.hero.belongings.armor().isIdentified()){
 			wornUnIDed++;
 		}
-		if (Dungeon.hero.belongings.ring() != null && !Dungeon.hero.belongings.ring().isIdentified()){
-			wornUnIDed++;
-		}
-		if (Dungeon.hero.belongings.misc() != null && !Dungeon.hero.belongings.misc().isIdentified()){
-			wornUnIDed++;
-		}
+		wornUnIDed += (int) Dungeon.hero.belongings.rings().stream().filter(Ring::isIdentified).count();
+		wornUnIDed += (int) Dungeon.hero.belongings.miscs().stream().filter(kindofMisc -> kindofMisc instanceof Ring).filter(ring -> ((Ring) ring).isIdentified()).count();
 		if (Dungeon.hero.buff(WandUseTracker.class) != null){
 			wornUnIDed++;
 		}

@@ -3,7 +3,7 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -21,6 +21,10 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.items.trinkets;
 
+
+
+import com.shatteredpixel.shatteredpixeldungeon.utils.Big;
+import java.math.BigInteger;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSpriteSheet;
 import com.watabou.utils.Random;
@@ -32,40 +36,34 @@ public class ThirteenLeafClover extends Trinket {
 	}
 
 	@Override
-	protected int upgradeEnergyCost() {
-		//6 -> 6(12) -> 8(20) -> 10(30)
-		return 6+2*level();
+	protected BigInteger upgradeEnergyCost() {
+		//6 -> 5(11) -> 7(18) -> 8(26)
+		return Big.round(Big.dec(5).add(Big.dec(1.67f).multiply(Big.dec(level()))));
 	}
 
 	@Override
 	public String statsDesc() {
 		if (isIdentified()){
-			return Messages.get(this, "stats_desc", Math.round(MAX_CHANCE * 100*alterHeroDamageChance(buffedLvl())), Math.round((1f-MAX_CHANCE) * 100*alterHeroDamageChance(buffedLvl())));
+			return Messages.get(this, "stats_desc", (int)(100*combatDistributionInverseChance(buffedLvl())));
 		} else {
-			return Messages.get(this, "typical_stats_desc", Math.round(MAX_CHANCE * 100*alterHeroDamageChance(0)), Math.round((1f-MAX_CHANCE) * 100*alterHeroDamageChance(0)));
+			return Messages.get(this, "typical_stats_desc", (int)(100*combatDistributionInverseChance(BigInteger.ZERO)));
 		}
 	}
 
-	public static float alterHeroDamageChance(){
-		return alterHeroDamageChance(trinketLevel(ThirteenLeafClover.class));
+	public static float combatDistributionInverseChance(){
+		return combatDistributionInverseChance(BigInteger.valueOf(trinketLevel(ThirteenLeafClover.class)));
 	}
 
-	public static float alterHeroDamageChance(int level ){
-		if (level <= -1){
+	public static float combatDistributionInverseChance( BigInteger level ){
+		if ((level.compareTo(BigInteger.valueOf(-1)) <= 0)){
 			return 0;
 		} else {
-			return 0.25f + 0.25f*level;
+			return Big.dec(0.25f).add(Big.dec(0.25f).multiply(Big.dec(level))).floatValue();
 		}
 	}
 
-	private static float MAX_CHANCE = 0.6f;
-
-	public static int alterDamageRoll(int min, int max){
-		if (Random.Float() < MAX_CHANCE){
-			return max;
-		} else {
-			return min;
-		}
+	public static BigInteger invCombatRoll( BigInteger min, BigInteger max){
+		return Big.invNormalRange(min, max);
 	}
 
 }

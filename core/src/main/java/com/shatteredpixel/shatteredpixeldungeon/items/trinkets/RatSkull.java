@@ -3,7 +3,7 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -21,6 +21,10 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.items.trinkets;
 
+
+
+import com.shatteredpixel.shatteredpixeldungeon.utils.Big;
+import java.math.BigInteger;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSpriteSheet;
 
@@ -31,15 +35,20 @@ public class RatSkull extends Trinket {
 	}
 
 	@Override
-	protected int upgradeEnergyCost() {
-		//6 -> 6(12) -> 8(20) -> 10(30)
-		return 6+2*level();
+	protected BigInteger upgradeEnergyCost() {
+		//6 -> 8(14) -> 10(24) -> 12(36)
+		return BigInteger.valueOf(6).add(BigInteger.valueOf(2).multiply(level()));
 	}
+
+    @Override
+    public BigInteger maxUpgrade() {
+        return BigInteger.valueOf(15);
+    }
 
 	@Override
 	public String statsDesc() {
 		if (isIdentified()){
-			return Messages.get(this, "stats_desc", (int)(exoticChanceMultiplier(buffedLvl())));
+			return Messages.get(this, "stats_desc", (int)(exoticChanceMultiplier(Big.toInt(buffedLvl()))));
 		} else {
 			return Messages.get(this, "typical_stats_desc", (int)(exoticChanceMultiplier(0)));
 		}
