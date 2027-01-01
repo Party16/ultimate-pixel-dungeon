@@ -3,7 +3,7 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -21,6 +21,7 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.levels.rooms.standard;
 
+import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Level;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
 import com.shatteredpixel.shatteredpixeldungeon.levels.painters.Painter;
@@ -30,9 +31,9 @@ import com.watabou.utils.Rect;
 public class CircleBasinRoom extends PatchRoom {
 
 	@Override
-	public int minWidth() { return sizeCat.minDim+1; }
+	public int minWidth() { return Math.round((sizeCat.minDim+1)* sizeMultiplier()); }
 	public int minHeight() {
-		return sizeCat.minDim+1;
+		return Math.round((sizeCat.minDim+1)* sizeMultiplier());
 	}
 
 	@Override

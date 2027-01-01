@@ -3,7 +3,7 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2025 Evan Debenham
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -30,29 +30,28 @@ import com.watabou.utils.Point;
 
 public class RingExitRoom extends RingRoom {
 
-	@Override
-	public float[] sizeCatProbs() {
-		return new float[]{0, 1, 0};
-	}
+    @Override
+    public float[] sizeCatProbs() {
+        return new float[]{0, 1, 0};
+    }
 
-	@Override
-	public boolean isExit() {
-		return true;
-	}
+    @Override
+    public boolean isExit() {
+        return true;
+    }
 
-	protected int centerDecoTiles(){
-		return Terrain.EMPTY_SP;
-	}
+    protected int centerDecoTiles(){
+        return Terrain.EMPTY_SP;
+    }
 
-	@Override
-	protected void placeCenterDetail(Level level, int pos) {
-		Painter.set(level, pos, Terrain.EXIT);
-		level.transitions.add(new LevelTransition(level, pos, LevelTransition.Type.REGULAR_EXIT));
-	}
+    @Override
+    protected void placeCenterDetail(Level level, int pos) {
+        Painter.set(level, pos, Terrain.EXIT);
+        level.transitions.add(new LevelTransition(level, pos, LevelTransition.Type.REGULAR_EXIT));
+    }
 
-	@Override
-	public boolean canPlaceCharacter(Point p, Level l) {
-		return super.canPlaceCharacter(p, l) && l.pointToCell(p) != l.exit();
-	}
-
+    @Override
+    public boolean canPlaceCharacter(Point p, Level l) {
+        return super.canPlaceCharacter(p, l) && l.pointToCell(p) != l.exit();
+    }
 }

@@ -3,7 +3,7 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2025 Evan Debenham
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -30,45 +30,45 @@ import com.watabou.utils.PathFinder;
 
 public class RegionDecoBridgeEntranceRoom extends RegionDecoBridgeRoom {
 
-	@Override
-	public int minWidth() {
-		return Math.max(8, super.minWidth());
-	}
+    @Override
+    public int minWidth() {
+        return Math.max(8, super.minWidth());
+    }
 
-	@Override
-	public int minHeight() {
-		return Math.max(8, super.minHeight());
-	}
+    @Override
+    public int minHeight() {
+        return Math.max(8, super.minHeight());
+    }
 
-	@Override
-	public boolean isEntrance() {
-		return true;
-	}
+    @Override
+    public boolean isEntrance() {
+        return true;
+    }
 
-	@Override
-	public void paint(Level level) {
-		super.paint(level);
+    @Override
+    public void paint(Level level) {
+        super.paint(level);
 
-		int entrance;
-		boolean valid;
-		do {
-			valid = true;
-			entrance = level.pointToCell(random(2));
+        int entrance;
+        boolean valid;
+        do {
+            valid = true;
+            entrance = level.pointToCell(random(2));
 
-			if (spaceRect.inside(level.cellToPoint(entrance))){
-				valid = false;
-			} else {
-				for (int i : PathFinder.NEIGHBOURS8){
-					if (level.map[entrance+i] == Terrain.REGION_DECO_ALT){
-						valid = false;
-					}
-				}
-			}
+            if (spaceRect.inside(level.cellToPoint(entrance))){
+                valid = false;
+            } else {
+                for (int i : PathFinder.NEIGHBOURS8){
+                    if (level.map[entrance+i] == Terrain.REGION_DECO_ALT){
+                        valid = false;
+                    }
+                }
+            }
 
-		} while (!valid);
+        } while (!valid);
 
-		Painter.set( level, entrance, Terrain.ENTRANCE );
-		level.transitions.add(new LevelTransition(level, entrance, LevelTransition.Type.REGULAR_ENTRANCE));
-	}
+        Painter.set( level, entrance, Terrain.ENTRANCE );
+        level.transitions.add(new LevelTransition(level, entrance, LevelTransition.Type.REGULAR_ENTRANCE));
+    }
 
 }

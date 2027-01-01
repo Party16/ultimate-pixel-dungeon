@@ -3,7 +3,7 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2025 Evan Debenham
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -30,55 +30,55 @@ import com.watabou.utils.PathFinder;
 
 public class RuinsEntranceRoom extends RuinsRoom {
 
-	@Override
-	public int minWidth() {
-		return Math.max(super.minWidth(), 7);
-	}
+    @Override
+    public int minWidth() {
+        return Math.max(super.minWidth(), 7);
+    }
 
-	@Override
-	public int minHeight() {
-		return Math.max(super.minHeight(), 7);
-	}
+    @Override
+    public int minHeight() {
+        return Math.max(super.minHeight(), 7);
+    }
 
-	@Override
-	public boolean isEntrance() {
-		return true;
-	}
+    @Override
+    public boolean isEntrance() {
+        return true;
+    }
 
-	@Override
-	public float[] sizeCatProbs() {
-		return new float[]{2, 1, 0};
-	}
+    @Override
+    public float[] sizeCatProbs() {
+        return new float[]{2, 1, 0};
+    }
 
-	@Override
-	public void paint(Level level) {
-		super.paint(level);
+    @Override
+    public void paint(Level level) {
+        super.paint(level);
 
-		int entrance;
-		int tries = 30;
-		boolean valid;
-		do {
-			entrance = level.pointToCell(random(2));
+        int entrance;
+        int tries = 30;
+        boolean valid;
+        do {
+            entrance = level.pointToCell(random(2));
 
-			//need extra logic here as these rooms can spawn small and cramped in very rare cases
-			if (tries-- > 0){
-				valid = level.map[entrance] != Terrain.WALL && level.findMob(entrance) == null;
-			} else {
-				valid = false;
-				for (int i : PathFinder.NEIGHBOURS4){
-					if (level.map[entrance+i] != Terrain.WALL && level.map[entrance+i] != Terrain.REGION_DECO){
-						valid = true;
-					}
-				}
-				valid = valid && level.findMob(entrance) == null;
-			}
-		} while (!valid);
-		Painter.set( level, entrance, Terrain.ENTRANCE );
+            //need extra logic here as these rooms can spawn small and cramped in very rare cases
+            if (tries-- > 0){
+                valid = level.map[entrance] != Terrain.WALL && level.findMob(entrance) == null;
+            } else {
+                valid = false;
+                for (int i : PathFinder.NEIGHBOURS4){
+                    if (level.map[entrance+i] != Terrain.WALL && level.map[entrance+i] != Terrain.REGION_DECO){
+                        valid = true;
+                    }
+                }
+                valid = valid && level.findMob(entrance) == null;
+            }
+        } while (!valid);
+        Painter.set( level, entrance, Terrain.ENTRANCE );
 
-		for (int i : PathFinder.NEIGHBOURS8){
-			Painter.set( level, entrance+i, Terrain.EMPTY );
-		}
+        for (int i : PathFinder.NEIGHBOURS8){
+            Painter.set( level, entrance+i, Terrain.EMPTY );
+        }
 
-		level.transitions.add(new LevelTransition(level, entrance, LevelTransition.Type.REGULAR_ENTRANCE));
-	}
+        level.transitions.add(new LevelTransition(level, entrance, LevelTransition.Type.REGULAR_ENTRANCE));
+    }
 }
