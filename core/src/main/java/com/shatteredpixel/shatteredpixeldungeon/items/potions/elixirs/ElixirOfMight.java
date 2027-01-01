@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -22,6 +25,7 @@
 package com.shatteredpixel.shatteredpixeldungeon.items.potions.elixirs;
 
 import com.shatteredpixel.shatteredpixeldungeon.Badges;
+import com.shatteredpixel.shatteredpixeldungeon.Challenges;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
@@ -44,36 +48,41 @@ public class ElixirOfMight extends Elixir {
 
 		talentFactor = 2f;
 	}
-	
-	@Override
+
+    @Override
+    public boolean isRepeatable() {
+        return true;
+    }
+
+    @Override
 	public void apply( Hero hero ) {
 		identify();
 		
-		hero.STR++;
-		hero.sprite.showStatusWithIcon(CharSprite.POSITIVE, "1", FloatingText.STRENGTH);
-		
-		Buff.affect(hero, HTBoost.class).reset();
-		HTBoost boost = Buff.affect(hero, HTBoost.class);
-		boost.reset();
-		
-		hero.updateHT( true );
-		GLog.p( Messages.get(this, "msg", hero.STR()) );
+		if (Dungeon.isChallenged(Challenges.FOR_THE_WORTHY)) {
+            GLog.w( Messages.get(this, "for_the_worthy") );
+        } else {
+            Dungeon.luck++;
+            hero.sprite.showStatusWithIcon(CharSprite.POSITIVE, "1", FloatingText.LUCK);
+
+            hero.updateHT( true );
+            GLog.p( Messages.get(this, "msg") );
+        }
 
 		Badges.validateStrengthAttained();
 		Badges.validateDuelistUnlock();
 	}
 	
 	public String desc() {
-		return Messages.get(this, "desc", HTBoost.boost(Dungeon.hero != null ? Dungeon.hero.HT : 20));
+		return Messages.get(this, "desc");
 	}
-	
+
 	public static class Recipe extends com.shatteredpixel.shatteredpixeldungeon.items.Recipe.SimpleRecipe {
 		
 		{
 			inputs =  new Class[]{PotionOfStrength.class};
 			inQuantity = new int[]{1};
 			
-			cost = 16;
+			cost = 300;
 			
 			output = ElixirOfMight.class;
 			outQuantity = 1;

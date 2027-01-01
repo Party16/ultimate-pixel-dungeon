@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -21,6 +24,8 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.items.potions.brews;
 
+
+import java.math.BigInteger;
 import com.shatteredpixel.shatteredpixeldungeon.Challenges;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
@@ -103,15 +108,12 @@ public class UnstableBrew extends Brew {
 	
 	@Override
 	public void shatter(int cell) {
-		Potion p = Reflection.newInstance(Random.chances(potionChances));
+		Potion p = Reflection.newInstance(Dungeon.chances(potionChances));
 
-		//reroll the potion if it wasn't a 'harmful' potion to throw
-		//levitation does harm enemies, but purity doesn't so it's skipped here
-		while (!mustThrowPots.contains(p.getClass())
-				&& !(p instanceof PotionOfLevitation)){
+		//reroll the potion if it wasn't a good potion to throw
+		while (!mustThrowPots.contains(p.getClass()) && !canThrowPots.contains(p.getClass())){
 			p = Reflection.newInstance(Random.chances(potionChances));
 		}
-
 		p.anonymize();
 		curItem = p;
 		p.shatter(cell);
@@ -124,13 +126,13 @@ public class UnstableBrew extends Brew {
 
 	//lower values, as it's cheaper to make
 	@Override
-	public int value() {
-		return 40 * quantity;
+	public BigInteger value() {
+		return BigInteger.valueOf(40).multiply(quantity);
 	}
 
 	@Override
-	public int energyVal() {
-		return 8 * quantity;
+	public BigInteger energyVal() {
+		return BigInteger.valueOf(8).multiply(quantity);
 	}
 
 	public static class Recipe extends com.shatteredpixel.shatteredpixeldungeon.items.Recipe {
@@ -154,15 +156,15 @@ public class UnstableBrew extends Brew {
 		}
 
 		@Override
-		public int cost(ArrayList<Item> ingredients) {
-			return 1;
+		public BigInteger cost(ArrayList<Item> ingredients) {
+			return BigInteger.ONE;
 		}
 
 		@Override
 		public Item brew(ArrayList<Item> ingredients) {
 
 			for (Item i : ingredients){
-				i.quantity(i.quantity()-1);
+				i.quantity(i.quantity().subtract(BigInteger.ONE));
 			}
 			
 			return sampleOutput(null);
