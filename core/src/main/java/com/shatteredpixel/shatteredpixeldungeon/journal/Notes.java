@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -21,6 +24,10 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.journal;
 
+
+import com.shatteredpixel.shatteredpixeldungeon.utils.Big;
+import java.math.BigInteger;
+import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.blobs.Foliage;
 import com.shatteredpixel.shatteredpixeldungeon.actors.blobs.SacrificialFire;
@@ -37,9 +44,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.Shopkeeper;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.Wandmaker;
 import com.shatteredpixel.shatteredpixeldungeon.items.Generator;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
-import com.shatteredpixel.shatteredpixeldungeon.items.LostBackpack;
 import com.shatteredpixel.shatteredpixeldungeon.items.keys.Key;
-import com.shatteredpixel.shatteredpixeldungeon.items.spells.BeaconOfReturning;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Level;
 import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.special.WeakFloorRoom;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
@@ -65,6 +70,7 @@ import com.watabou.utils.Reflection;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.HashMap;
 
 public class Notes {
 	
@@ -81,10 +87,10 @@ public class Notes {
 
 		public Visual secondIcon() { return null; }
 
-		public int quantity() { return 1; }
+		public BigInteger quantity() { return BigInteger.ONE; }
 
 		protected abstract int order();
-		
+
 		public abstract String title();
 
 		public abstract String desc();
@@ -127,9 +133,6 @@ public class Notes {
 		WELL_OF_AWARENESS,
 		SACRIFICIAL_FIRE,
 		STATUE,
-
-		LOST_PACK,
-		BEACON_LOCATION,
 		
 		GHOST,
 		RAT_KING,
@@ -137,14 +140,22 @@ public class Notes {
 		TROLL,
 		IMP,
 
-		DEMON_SPAWNER;
+		DEMON_SPAWNER,
+
+		MOB_MODS;
 	}
 	
 	public static class LandmarkRecord extends Record {
 		
 		protected Landmark landmark;
+		protected String info;
 		
 		public LandmarkRecord() {}
+
+		public LandmarkRecord(Landmark landmark, int depth, String info ) {
+			this(landmark, depth);
+			this.info = info;
+		}
 		
 		public LandmarkRecord(Landmark landmark, int depth ) {
 			this.landmark = landmark;
@@ -189,11 +200,6 @@ public class Notes {
 				case STATUE:
 					return new Image(new StatueSprite());
 
-				case LOST_PACK:
-					return Icons.get(Icons.BACKPACK_LRG);
-				case BEACON_LOCATION:
-					return new ItemSprite(ItemSpriteSheet.RETURN_BEACON);
-
 				case GHOST:
 					return new Image(new GhostSprite());
 				case RAT_KING:
@@ -207,6 +213,9 @@ public class Notes {
 
 				case DEMON_SPAWNER:
 					return new Image(new SpawnerSprite());
+
+				case MOB_MODS:
+					return Icons.get(Icons.SKULL);
 			}
 		}
 
@@ -221,9 +230,6 @@ public class Notes {
 				case LARGE_FLOOR:   return Messages.get(Level.Feeling.class, "large_title");
 				case TRAPS_FLOOR:   return Messages.get(Level.Feeling.class, "traps_title");
 				case SECRETS_FLOOR: return Messages.get(Level.Feeling.class, "secrets_title");
-
-				case LOST_PACK:     return Messages.get(LostBackpack.class, "name");
-				case BEACON_LOCATION:return Messages.get(BeaconOfReturning.class, "name");
 			}
 		}
 
@@ -251,16 +257,15 @@ public class Notes {
 				case SACRIFICIAL_FIRE:  return Messages.get(SacrificialFire.class, "desc");
 				case STATUE:            return Messages.get(Statue.class, "desc");
 
-				case LOST_PACK:         return Messages.get(LostBackpack.class, "desc");
-				case BEACON_LOCATION:   return Messages.get(BeaconOfReturning.class, "desc");
-
 				case GHOST:         return Messages.get(Ghost.class, "desc");
-				case RAT_KING:      return new RatKing().description(); //variable description based on holiday/run state
+				case RAT_KING:      return Messages.get(RatKing.class, "desc");
 				case WANDMAKER:     return Messages.get(Wandmaker.class, "desc");
 				case TROLL:         return Messages.get(Blacksmith.class, "desc");
 				case IMP:           return Messages.get(Imp.class, "desc");
 
 				case DEMON_SPAWNER: return Messages.get(DemonSpawner.class, "desc");
+
+				case MOB_MODS:      return info == null ? "" : info;
 			}
 		}
 
@@ -282,12 +287,14 @@ public class Notes {
 		public void restoreFromBundle(Bundle bundle) {
 			super.restoreFromBundle(bundle);
 			landmark = Landmark.valueOf(bundle.getString(LANDMARK));
+			info = bundle.contains("info") ? bundle.getString("info") : null;
 		}
 		
 		@Override
 		public void storeInBundle(Bundle bundle) {
 			super.storeInBundle(bundle);
 			bundle.put( LANDMARK, landmark.name() );
+			if (info != null) bundle.put( "info", info );
 		}
 	}
 	
@@ -313,8 +320,8 @@ public class Notes {
 
 		@Override
 		public Visual secondIcon() {
-			if (quantity() > 1){
-				BitmapText text = new BitmapText(Integer.toString(quantity()), PixelScene.pixelFont);
+			if ((quantity().compareTo(BigInteger.ONE) > 0)){
+				BitmapText text = new BitmapText(Big.fmt(quantity()), PixelScene.pixelFont);
 				text.measure();
 				return text;
 			} else {
@@ -331,7 +338,7 @@ public class Notes {
 		public String desc() {
 			return key.desc();
 		}
-		
+
 		public Class<? extends Key> type(){
 			return key.getClass();
 		}
@@ -341,11 +348,11 @@ public class Notes {
 			return 1000 + Generator.Category.order(key);
 		}
 
-		public int quantity(){
+		public BigInteger quantity(){
 			return key.quantity();
 		}
 		
-		public void quantity(int num){
+		public void quantity(BigInteger num){
 			key.quantity(num);
 		}
 		
@@ -373,8 +380,7 @@ public class Notes {
 	public enum CustomType {
 		TEXT,
 		DEPTH,
-		ITEM_TYPE,
-		SPECIFIC_ITEM
+		ITEM,
 	}
 
 	public static class CustomRecord extends Record {
@@ -402,15 +408,8 @@ public class Notes {
 			body = desc;
 		}
 
-		public CustomRecord(Class itemCls, String title, String desc) {
-			type = CustomType.ITEM_TYPE;
-			itemClass = itemCls;
-			this.title = title;
-			body = desc;
-		}
-
 		public CustomRecord(Item item, String title, String desc) {
-			type = CustomType.SPECIFIC_ITEM;
+			type = CustomType.ITEM;
 			itemClass = item.getClass();
 			this.title = title;
 			body = desc;
@@ -442,8 +441,7 @@ public class Notes {
 					return Icons.SCROLL_COLOR.get();
 				case DEPTH:
 					return Icons.STAIRS.get();
-				case ITEM_TYPE:
-				case SPECIFIC_ITEM:
+				case ITEM:
 					Item i = (Item) Reflection.newInstance(itemClass);
 					return new ItemSprite(i);
 			}
@@ -458,12 +456,11 @@ public class Notes {
 					BitmapText text = new BitmapText(Integer.toString(depth()), PixelScene.pixelFont);
 					text.measure();
 					return text;
-				case ITEM_TYPE:
-				case SPECIFIC_ITEM:
+				case ITEM:
 					Item item = (Item) Reflection.newInstance(itemClass);
 					if (item.isIdentified() && item.icon != -1) {
-						Image secondIcon = new Image(ItemSpriteSheet.Icons.getTex(item.icon));
-						secondIcon.frame(ItemSpriteSheet.Icons.getFrame(item.icon));
+						Image secondIcon = new Image(Assets.Sprites.ITEM_ICONS);
+						secondIcon.frame(ItemSpriteSheet.Icons.film.get(item.icon));
 						return secondIcon;
 					}
 					return null;
@@ -519,15 +516,13 @@ public class Notes {
 			type = bundle.getEnum(TYPE, CustomType.class);
 			ID = bundle.getInt(ID_NUMBER);
 
-			if (bundle.contains(ITEM_CLASS)) {
-				itemClass = bundle.getClass(ITEM_CLASS);
-			}
+			if (bundle.contains(ITEM_CLASS)) itemClass = bundle.getClass(ITEM_CLASS);
 
 			title = bundle.getString(TITLE);
 			body = bundle.getString(BODY);
 		}
 	}
-	
+
 	private static ArrayList<Record> records;
 	
 	public static void reset() {
@@ -553,33 +548,33 @@ public class Notes {
 	}
 
 	public static boolean add( Landmark landmark ) {
-		return add( landmark, Dungeon.depth );
+		LandmarkRecord l = new LandmarkRecord( landmark, Dungeon.depth );
+		if (!records.contains(l)) {
+			boolean result = records.add(new LandmarkRecord(landmark, Dungeon.depth));
+			Collections.sort(records, comparator);
+			addGlobal( landmark );
+			return result;
+		}
+		return false;
 	}
-	
-	public static boolean add( Landmark landmark, int depth ) {
-		LandmarkRecord l = new LandmarkRecord( landmark, depth );
+
+	public static boolean add( Landmark landmark, String info ) {
+		LandmarkRecord l = new LandmarkRecord( landmark, Dungeon.depth, info );
 		if (!records.contains(l)) {
 			boolean result = records.add(l);
 			Collections.sort(records, comparator);
+			addGlobal( landmark );
 			return result;
 		}
 		return false;
 	}
 
 	public static boolean contains( Landmark landmark ){
-		return contains( landmark, Dungeon.depth );
-	}
-
-	public static boolean contains( Landmark landmark, int depth ){
-		return records.contains(new LandmarkRecord( landmark, depth));
+		return records.contains(new LandmarkRecord( landmark, Dungeon.depth));
 	}
 
 	public static boolean remove( Landmark landmark ) {
-		return remove( landmark, Dungeon.depth );
-	}
-
-	public static boolean remove( Landmark landmark, int depth ) {
-		return records.remove( new LandmarkRecord(landmark, depth) );
+		return records.remove( new LandmarkRecord(landmark, Dungeon.depth) );
 	}
 	
 	public static boolean add( Key key ){
@@ -590,7 +585,7 @@ public class Notes {
 			return result;
 		} else {
 			k = (KeyRecord) records.get(records.indexOf(k));
-			k.quantity(k.quantity() + key.quantity());
+			k.quantity(k.quantity().add(key.quantity()));
 			return true;
 		}
 	}
@@ -600,8 +595,8 @@ public class Notes {
 		if (records.contains(k)){
 			Catalog.countUses(key.getClass(), key.quantity());
 			k = (KeyRecord) records.get(records.indexOf(k));
-			k.quantity(k.quantity() - key.quantity());
-			if (k.quantity() <= 0){
+			k.quantity(k.quantity().subtract(key.quantity()));
+			if ((k.quantity().compareTo(BigInteger.ZERO) <= 0)){
 				records.remove(k);
 			}
 			return true;
@@ -609,13 +604,13 @@ public class Notes {
 		return false;
 	}
 	
-	public static int keyCount( Key key ){
+	public static BigInteger keyCount(Key key ){
 		KeyRecord k = new KeyRecord( key );
 		if (records.contains(k)){
 			k = (KeyRecord) records.get(records.indexOf(k));
 			return k.quantity();
 		} else {
-			return 0;
+			return BigInteger.ZERO;
 		}
 	}
 
@@ -624,6 +619,7 @@ public class Notes {
 		if (!records.contains(rec)){
 			boolean result = records.add(rec);
 			Collections.sort(records, comparator);
+			addGlobalCustom( rec );
 			return result;
 		}
 		return false;
@@ -635,6 +631,12 @@ public class Notes {
 			return true;
 		}
 		return false;
+	}
+
+	public static boolean removeGlobalCustom( CustomRecord rec ){
+		boolean result = globalCustomRecords.remove( rec );
+		if (result) Journal.saveNeeded = true;
+		return result;
 	}
 	
 	public static <T extends Record> ArrayList<T> getRecords( Class<T> recordType ){
@@ -671,9 +673,7 @@ public class Notes {
 
 	public static CustomRecord findCustomRecord( Class itemClass ){
 		for (Record rec : records){
-			if (rec instanceof CustomRecord
-					&& ((CustomRecord) rec).type == CustomType.ITEM_TYPE
-					&& ((CustomRecord) rec).itemClass == itemClass) {
+			if (rec instanceof CustomRecord && ((CustomRecord) rec).itemClass == itemClass) {
 				return (CustomRecord) rec;
 			}
 		}
@@ -681,7 +681,7 @@ public class Notes {
 	}
 
 	public static int customRecordLimit(){
-		return 5;
+		return Integer.MAX_VALUE;
 	}
 
 	private static final Comparator<Record> comparator = new Comparator<Record>() {
@@ -690,5 +690,97 @@ public class Notes {
 			return r1.order() - r2.order();
 		}
 	};
-	
+
+	private static HashMap<Landmark, Integer> globalLandmarkCounts = new HashMap<>();
+
+	public static void addGlobal( Landmark landmark ){
+		Integer count = globalLandmarkCounts.get( landmark );
+		globalLandmarkCounts.put( landmark, (count == null ? 0 : count) + 1 );
+		Journal.saveNeeded = true;
+	}
+
+	public static int globalCount( Landmark landmark ){
+		Integer count = globalLandmarkCounts.get( landmark );
+		return count == null ? 0 : count;
+	}
+
+	public static ArrayList<Landmark> globalLandmarksFound(){
+		ArrayList<Landmark> found = new ArrayList<>( globalLandmarkCounts.keySet() );
+		Collections.sort( found, new Comparator<Landmark>() {
+			@Override
+			public int compare( Landmark a, Landmark b ) {
+				return a.ordinal() - b.ordinal();
+			}
+		} );
+		return found;
+	}
+
+	private static final String GLOBAL_LANDMARKS = "global_landmarks";
+	private static final String GLOBAL_COUNTS    = "global_counts";
+
+	public static void storeGlobalInBundle( Bundle bundle ){
+		String[] names = new String[globalLandmarkCounts.size()];
+		int[] counts = new int[globalLandmarkCounts.size()];
+		int i = 0;
+		for (Landmark l : globalLandmarkCounts.keySet()){
+			names[i] = l.name();
+			counts[i] = globalLandmarkCounts.get(l);
+			i++;
+		}
+		bundle.put( GLOBAL_LANDMARKS, names );
+		bundle.put( GLOBAL_COUNTS, counts );
+	}
+
+	public static void restoreGlobalFromBundle( Bundle bundle ){
+		globalLandmarkCounts = new HashMap<>();
+		if (bundle.contains( GLOBAL_LANDMARKS )){
+			String[] names = bundle.getStringArray( GLOBAL_LANDMARKS );
+			int[] counts = bundle.getIntArray( GLOBAL_COUNTS );
+			for (int i = 0; i < names.length; i++){
+				globalLandmarkCounts.put( Landmark.valueOf(names[i]), counts[i] );
+			}
+		}
+	}
+
+	private static ArrayList<CustomRecord> globalCustomRecords = new ArrayList<>();
+
+	public static void assignGlobalID( CustomRecord rec ){
+		if (rec.ID != -1) return;
+		int max = nextCustomID - 1;
+		for (CustomRecord r : globalCustomRecords){
+			if (r.ID > max) max = r.ID;
+		}
+		if (records != null){
+			for (Record r : records){
+				if (r instanceof CustomRecord && ((CustomRecord) r).ID > max) max = ((CustomRecord) r).ID;
+			}
+		}
+		rec.ID = max + 1;
+		nextCustomID = max + 2;
+	}
+
+	public static void addGlobalCustom( CustomRecord rec ){
+		globalCustomRecords.add( rec );
+		Journal.saveNeeded = true;
+	}
+
+	public static ArrayList<CustomRecord> globalCustomRecords(){
+		return new ArrayList<>( globalCustomRecords );
+	}
+
+	private static final String GLOBAL_CUSTOM_RECORDS = "global_custom_records";
+
+	public static void storeGlobalCustomInBundle( Bundle bundle ){
+		bundle.put( GLOBAL_CUSTOM_RECORDS, globalCustomRecords );
+	}
+
+	public static void restoreGlobalCustomFromBundle( Bundle bundle ){
+		globalCustomRecords = new ArrayList<>();
+		if (bundle.contains( GLOBAL_CUSTOM_RECORDS )){
+			for (Bundlable rec : bundle.getCollection( GLOBAL_CUSTOM_RECORDS )){
+				if (rec instanceof CustomRecord) globalCustomRecords.add( (CustomRecord) rec );
+			}
+		}
+	}
+
 }

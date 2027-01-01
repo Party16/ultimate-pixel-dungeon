@@ -3,7 +3,7 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -21,8 +21,10 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.journal;
 
+
+import java.math.BigInteger;
+import com.shatteredpixel.shatteredpixeldungeon.utils.Big;
 import com.shatteredpixel.shatteredpixeldungeon.Badges;
-import com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.cleric.PowerOfMany;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.huntress.SpiritHawk;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.rogue.ShadowClone;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.rogue.SmokeBomb;
@@ -33,6 +35,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.ArmoredStatue;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Bandit;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Bat;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Bee;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.BlackMimic;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Brute;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.CausticSlime;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Crab;
@@ -52,7 +55,6 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Eye;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.FetidRat;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Ghoul;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Gnoll;
-import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.GnollExile;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.GnollGeomancer;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.GnollGuard;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.GnollSapper;
@@ -62,10 +64,10 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Golem;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Goo;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.GreatCrab;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Guard;
-import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.HermitCrab;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mimic;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Monk;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Necromancer;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.OOFThief;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.PhantomPiranha;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Piranha;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Pylon;
@@ -91,25 +93,17 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Warlock;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Wraith;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.YogDzewa;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.YogFist;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.Bbat;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.Blacksmith;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.Ghost;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.Hook;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.Imp;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.MirrorImage;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.PrismaticImage;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.RatKing;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.Sheep;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.Shopkeeper;
-import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.VaultLaser;
-import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.VaultSentry;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.Wandmaker;
-import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.quest.vault.VaultBossElemental;
-import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.quest.vault.VaultDM100;
-import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.quest.vault.VaultDM200;
-import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.quest.vault.VaultElemental;
-import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.quest.vault.VaultGhoul;
-import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.quest.vault.VaultGolem;
-import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.quest.vault.VaultShaman;
-import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.quest.vault.VaultSkeleton;
 import com.shatteredpixel.shatteredpixeldungeon.items.artifacts.DriedRose;
 import com.shatteredpixel.shatteredpixeldungeon.items.quest.CorpseDust;
 import com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfLivingEarth;
@@ -136,6 +130,7 @@ import com.shatteredpixel.shatteredpixeldungeon.levels.traps.GnollRockfallTrap;
 import com.shatteredpixel.shatteredpixeldungeon.levels.traps.GrimTrap;
 import com.shatteredpixel.shatteredpixeldungeon.levels.traps.GrippingTrap;
 import com.shatteredpixel.shatteredpixeldungeon.levels.traps.GuardianTrap;
+import com.shatteredpixel.shatteredpixeldungeon.levels.traps.MultiTrap;
 import com.shatteredpixel.shatteredpixeldungeon.levels.traps.OozeTrap;
 import com.shatteredpixel.shatteredpixeldungeon.levels.traps.PitfallTrap;
 import com.shatteredpixel.shatteredpixeldungeon.levels.traps.PoisonDartTrap;
@@ -186,13 +181,13 @@ public enum Bestiary {
 	//tracks whether an entity has been encountered
 	private final LinkedHashMap<Class<?>, Boolean> seen = new LinkedHashMap<>();
 	//tracks enemy kills, trap activations, plant tramples, or just sets to 1 for seen on allies
-	private final LinkedHashMap<Class<?>, Integer> encounterCount = new LinkedHashMap<>();
+	private final LinkedHashMap<Class<?>, BigInteger> encounterCount = new LinkedHashMap<>();
 
 	//should only be used when initializing
 	private void addEntities(Class<?>... classes ){
 		for (Class<?> cls : classes){
 			seen.put(cls, false);
-			encounterCount.put(cls, 0);
+			encounterCount.put(cls, BigInteger.ZERO);
 		}
 	}
 
@@ -228,28 +223,27 @@ public enum Bestiary {
 				Tengu.class,
 				Pylon.class, DM300.class,
 				DwarfKing.class,
-				YogDzewa.Larva.class, YogFist.BurningFist.class, YogFist.SoiledFist.class, YogFist.RottingFist.class, YogFist.RustedFist.class,YogFist.BrightFist.class, YogFist.DarkFist.class, YogDzewa.class);
+				YogDzewa.Larva.class, YogFist.BurningFist.class, YogFist.SoiledFist.class, YogFist.RottingFist.class, YogFist.RustedFist.class,YogFist.BrightFist.class, YogFist.DarkFist.class, YogDzewa.class, BlackMimic.class);
 
 		UNIVERSAL.addEntities(Wraith.class, Piranha.class, Mimic.class, GoldenMimic.class, EbonyMimic.class, Statue.class, GuardianTrap.Guardian.class, SentryRoom.Sentry.class);
 
-		RARE.addEntities(Albino.class, GnollExile.class, HermitCrab.class, CausticSlime.class,
+		RARE.addEntities(Albino.class, CausticSlime.class,
 				Bandit.class, SpectralNecromancer.class,
 				ArmoredBrute.class, DM201.class,
 				Elemental.ChaosElemental.class, Senior.class,
 				Acidic.class,
-				TormentedSpirit.class, PhantomPiranha.class, CrystalMimic.class, ArmoredStatue.class);
+				TormentedSpirit.class, PhantomPiranha.class, CrystalMimic.class, ArmoredStatue.class, OOFThief.class);
 
 		QUEST.addEntities(FetidRat.class, GnollTrickster.class, GreatCrab.class,
 				Elemental.NewbornFireElemental.class, RotLasher.class, RotHeart.class,
-				CrystalWisp.class, CrystalGuardian.class, CrystalSpire.class, GnollGuard.class, GnollSapper.class, GnollGeomancer.class,
-				VaultSkeleton.class, VaultDM100.class, VaultShaman.class, VaultDM200.class, VaultSentry.class, VaultLaser.class, VaultBossElemental.class);
+				CrystalWisp.class, CrystalGuardian.class, CrystalSpire.class, GnollGuard.class, GnollSapper.class, GnollGeomancer.class);
 
 		NEUTRAL.addEntities(Ghost.class, RatKing.class, Shopkeeper.class, Wandmaker.class, Blacksmith.class, Imp.class, Sheep.class, Bee.class);
 
 		ALLY.addEntities(MirrorImage.class, PrismaticImage.class,
 				DriedRose.GhostHero.class,
 				WandOfWarding.Ward.class, WandOfWarding.Ward.WardSentry.class, WandOfLivingEarth.EarthGuardian.class,
-				ShadowClone.ShadowAlly.class, SmokeBomb.NinjaLog.class, SpiritHawk.HawkAlly.class, PowerOfMany.LightAlly.class);
+				ShadowClone.ShadowAlly.class, SmokeBomb.NinjaLog.class, SpiritHawk.HawkAlly.class, Bbat.class, Hook.class);
 
 		TRAP.addEntities(WornDartTrap.class, PoisonDartTrap.class, DisintegrationTrap.class, GatewayTrap.class,
 				ChillingTrap.class, BurningTrap.class, ShockingTrap.class, AlarmTrap.class, GrippingTrap.class, TeleportationTrap.class, OozeTrap.class,
@@ -257,7 +251,8 @@ public enum Bestiary {
 				ConfusionTrap.class, ToxicTrap.class, CorrosionTrap.class,
 				FlockTrap.class, SummoningTrap.class, WeakeningTrap.class, CursingTrap.class,
 				GeyserTrap.class, ExplosiveTrap.class, RockfallTrap.class, PitfallTrap.class,
-				DistortionTrap.class, DisarmingTrap.class, GrimTrap.class);
+				DistortionTrap.class, DisarmingTrap.class, GrimTrap.class,
+                MultiTrap.class);
 
 		PLANT.addEntities(Rotberry.class, Sungrass.class, Fadeleaf.class, Icecap.class,
 				Firebloom.class, Sorrowmoss.class, Swiftthistle.class, Blindweed.class,
@@ -270,27 +265,21 @@ public enum Bestiary {
 	//some mobs and traps have different internal classes in some cases, so need to convert here
 	private static final HashMap<Class<?>, Class<?>> classConversions = new HashMap<>();
 	static {
-		classConversions.put(CorpseDust.DustWraith.class,       Wraith.class);
+		classConversions.put(CorpseDust.DustWraith.class,      Wraith.class);
 
-		classConversions.put(Necromancer.NecroSkeleton.class,   Skeleton.class);
+		classConversions.put(Necromancer.NecroSkeleton.class,  Skeleton.class);
 
-		classConversions.put(TenguDartTrap.class,               PoisonDartTrap.class);
-		classConversions.put(GnollRockfallTrap.class,           RockfallTrap.class);
+		classConversions.put(TenguDartTrap.class,              PoisonDartTrap.class);
+		classConversions.put(GnollRockfallTrap.class,          RockfallTrap.class);
 
-		classConversions.put(VaultGhoul.class,                  Ghoul.class);
-		classConversions.put(VaultElemental.Fire.class,         Elemental.FireElemental.class);
-		classConversions.put(VaultElemental.Frost.class,        Elemental.FrostElemental.class);
-		classConversions.put(VaultElemental.Shock.class,        Elemental.ShockElemental.class);
-		classConversions.put(VaultGolem.class,                  Golem.class);
+		classConversions.put(DwarfKing.DKGhoul.class,          Ghoul.class);
+		classConversions.put(DwarfKing.DKWarlock.class,        Warlock.class);
+		classConversions.put(DwarfKing.DKMonk.class,           Monk.class);
+		classConversions.put(DwarfKing.DKGolem.class,          Golem.class);
 
-		classConversions.put(DwarfKing.DKGhoul.class,           Ghoul.class);
-		classConversions.put(DwarfKing.DKWarlock.class,         Warlock.class);
-		classConversions.put(DwarfKing.DKMonk.class,            Monk.class);
-		classConversions.put(DwarfKing.DKGolem.class,           Golem.class);
-
-		classConversions.put(YogDzewa.YogRipper.class,          RipperDemon.class);
-		classConversions.put(YogDzewa.YogEye.class,             Eye.class);
-		classConversions.put(YogDzewa.YogScorpio.class,         Scorpio.class);
+		classConversions.put(YogDzewa.YogRipper.class,         RipperDemon.class);
+		classConversions.put(YogDzewa.YogEye.class,            Eye.class);
+		classConversions.put(YogDzewa.YogScorpio.class,        Scorpio.class);
 	}
 
 	public static boolean isSeen(Class<?> cls){
@@ -315,23 +304,23 @@ public enum Bestiary {
 		Badges.validateCatalogBadges();
 	}
 
-	public static int encounterCount(Class<?> cls) {
+	public static BigInteger encounterCount(Class<?> cls) {
 		for (Bestiary cat : values()) {
 			if (cat.encounterCount.containsKey(cls)) {
 				return cat.encounterCount.get(cls);
 			}
 		}
-		return 0;
+		return BigInteger.ZERO;
 	}
 
 	//used primarily when bosses are killed and need to clean up their minions
 	public static boolean skipCountingEncounters = false;
 
 	public static void countEncounter(Class<?> cls){
-		countEncounters(cls, 1);
+		countEncounters(cls, BigInteger.ONE);
 	}
 
-	public static void countEncounters(Class<?> cls, int encounters){
+	public static void countEncounters(Class<?> cls, BigInteger encounters){
 		if (skipCountingEncounters){
 			return;
 		}
@@ -339,10 +328,10 @@ public enum Bestiary {
 			cls = classConversions.get(cls);
 		}
 		for (Bestiary cat : values()) {
-			if (cat.encounterCount.containsKey(cls) && cat.encounterCount.get(cls) != Integer.MAX_VALUE){
-				cat.encounterCount.put(cls, cat.encounterCount.get(cls)+encounters);
-				if (cat.encounterCount.get(cls) < -1_000_000_000){ //to catch cases of overflow
-					cat.encounterCount.put(cls, Integer.MAX_VALUE);
+			if (cat.encounterCount.containsKey(cls) && (cat.encounterCount.get(cls).compareTo(BigInteger.valueOf(Integer.MAX_VALUE)) != 0)){
+				cat.encounterCount.put(cls, cat.encounterCount.get(cls).add(encounters));
+				if ((cat.encounterCount.get(cls).compareTo(BigInteger.valueOf(-1_000_000_000)) < 0)){ //to catch cases of overflow
+					cat.encounterCount.put(cls, BigInteger.valueOf(2_000_000_000_000L));
 				}
 				Journal.saveNeeded = true;
 			}
@@ -357,11 +346,11 @@ public enum Bestiary {
 
 		ArrayList<Class<?>> classes = new ArrayList<>();
 		ArrayList<Boolean> seen = new ArrayList<>();
-		ArrayList<Integer> encounters = new ArrayList<>();
+		ArrayList<BigInteger> encounters = new ArrayList<>();
 
 		for (Bestiary cat : values()) {
 			for (Class<?> entity : cat.entities()) {
-				if (cat.seen.get(entity) || cat.encounterCount.get(entity) > 0){
+				if (cat.seen.get(entity) || (cat.encounterCount.get(entity).compareTo(BigInteger.ZERO) > 0)){
 					classes.add(entity);
 					seen.add(cat.seen.get(entity));
 					encounters.add(cat.encounterCount.get(entity));
@@ -371,7 +360,7 @@ public enum Bestiary {
 
 		Class<?>[] storeCls = new Class[classes.size()];
 		boolean[] storeSeen = new boolean[seen.size()];
-		int[] storeEncounters = new int[encounters.size()];
+		BigInteger[] storeEncounters = Big.newArray(encounters.size());
 
 		for (int i = 0; i < storeCls.length; i++){
 			storeCls[i] = classes.get(i);
@@ -381,7 +370,7 @@ public enum Bestiary {
 
 		bundle.put( BESTIARY_CLASSES, storeCls );
 		bundle.put( BESTIARY_SEEN, storeSeen );
-		bundle.put( BESTIARY_ENCOUNTERS, storeEncounters );
+		Big.putArray(bundle, BESTIARY_ENCOUNTERS, storeEncounters);
 
 	}
 
@@ -392,7 +381,7 @@ public enum Bestiary {
 				&& bundle.contains(BESTIARY_ENCOUNTERS)){
 			Class<?>[] classes = bundle.getClassArray(BESTIARY_CLASSES);
 			boolean[] seen = bundle.getBooleanArray(BESTIARY_SEEN);
-			int[] encounters = bundle.getIntArray(BESTIARY_ENCOUNTERS);
+			BigInteger[] encounters = Big.getBigArray(bundle, BESTIARY_ENCOUNTERS);
 
 			for (int i = 0; i < classes.length; i++){
 				for (Bestiary cat : values()){
@@ -404,15 +393,6 @@ public enum Bestiary {
 			}
 		}
 
-	}
-
-	public static void unload(){
-		for (Bestiary cat : values()) {
-			for (Class cls : cat.seen.keySet()){
-				cat.seen.put(cls, false);
-				cat.encounterCount.put(cls, 0);
-			}
-		}
 	}
 
 }

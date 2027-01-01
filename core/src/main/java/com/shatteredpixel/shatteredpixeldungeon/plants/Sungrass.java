@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -21,6 +24,10 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.plants;
 
+
+
+import com.shatteredpixel.shatteredpixeldungeon.utils.Big;
+import java.math.BigInteger;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
@@ -47,8 +54,8 @@ public class Sungrass extends Plant {
 	public void activate( Char ch ) {
 		
 		if (ch != null){
-			if (ch instanceof Hero && ((Hero) ch).subClass == HeroSubClass.WARDEN) {
-				Buff.affect(ch, Healing.class).setHeal(ch.HT, 0, 1);
+			if (ch instanceof Hero && ((Hero) ch).isSubclass(HeroSubClass.WARDEN)) {
+				Buff.affect(ch, Healing.class).setHeal(ch.HT, 0, BigInteger.ONE);
 			} else {
 				Buff.affect(ch, Health.class).boost(ch.HT);
 			}
@@ -74,8 +81,8 @@ public class Sungrass extends Plant {
 		private static final float STEP = 1f;
 		
 		private int pos;
-		private float partialHeal;
-		private int level;
+		private double partialHeal;
+		private BigInteger level = BigInteger.ZERO;
 
 		{
 			type = buffType.POSITIVE;
@@ -89,19 +96,19 @@ public class Sungrass extends Plant {
 			}
 			
 			//for the hero, full heal takes ~50/93/111/120 turns at levels 1/10/20/30
-			partialHeal += (40 + target.HT)/150f;
+			partialHeal += Big.div(Big.dec((BigInteger.valueOf(40).add(target.HT))), Big.dec(150f)).doubleValue();
 			
 			if (partialHeal > 1){
-				int healThisTurn = (int)partialHeal;
-				partialHeal -= healThisTurn;
-				level -= healThisTurn;
+				BigInteger healThisTurn = Big.of(partialHeal);
+				partialHeal -= healThisTurn.doubleValue();
+				level = level.subtract(healThisTurn);
 
-				if (target.HP < target.HT) {
+				if ((target.HP.compareTo(target.HT) < 0)) {
 
-					target.HP += healThisTurn;
-					target.sprite.showStatusWithIcon(CharSprite.POSITIVE, Integer.toString(healThisTurn), FloatingText.HEALING);
+					target.HP = target.HP.add(healThisTurn);
+					target.sprite.showStatusWithIcon(CharSprite.POSITIVE, healThisTurn.toString(), FloatingText.HEALING);
 
-					if (target.HP >= target.HT) {
+					if ((target.HP.compareTo(target.HT) >= 0)) {
 						target.HP = target.HT;
 						if (target instanceof Hero) {
 							((Hero) target).resting = false;
@@ -110,7 +117,7 @@ public class Sungrass extends Plant {
 				}
 			}
 			
-			if (level <= 0) {
+			if ((level.compareTo(BigInteger.ZERO) <= 0)) {
 				detach();
 				if (target instanceof Hero){
 					((Hero)target).resting = false;
@@ -120,9 +127,9 @@ public class Sungrass extends Plant {
 			return true;
 		}
 
-		public void boost( int amount ){
+		public void boost( BigInteger amount ){
 			if (target != null) {
-				level += amount;
+				level = level.add(amount);
 				pos = target.pos;
 			}
 		}
@@ -134,12 +141,12 @@ public class Sungrass extends Plant {
 
 		@Override
 		public float iconFadePercent() {
-			return Math.max(0, (target.HT - level) / (float)target.HT);
+			return Big.dec(0).max(Big.div(Big.dec((target.HT.subtract(level))), Big.dec(target.HT))).floatValue();
 		}
 
 		@Override
 		public String iconTextDisplay() {
-			return Integer.toString(level);
+			return level.toString();
 		}
 
 		@Override
@@ -156,15 +163,15 @@ public class Sungrass extends Plant {
 			super.storeInBundle( bundle );
 			bundle.put( POS, pos );
 			bundle.put( PARTIAL, partialHeal);
-			bundle.put( LEVEL, level);
+			Big.put(bundle, LEVEL, level);
 		}
 		
 		@Override
 		public void restoreFromBundle( Bundle bundle ) {
 			super.restoreFromBundle( bundle );
 			pos = bundle.getInt( POS );
-			partialHeal = bundle.getFloat( PARTIAL );
-			level = bundle.getInt( LEVEL );
+			partialHeal = bundle.getDouble( PARTIAL );
+			level = Big.getBig(bundle, LEVEL);
 
 		}
 	}

@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -32,34 +35,26 @@ public class Journal {
 	public static final String JOURNAL_FILE = "journal.dat";
 	
 	private static boolean loaded = false;
-	
+
 	public static void loadGlobal(){
 		if (loaded){
 			return;
 		}
-		
+
 		Bundle bundle;
 		try {
 			bundle = FileUtils.bundleFromFile( JOURNAL_FILE );
-			
 		} catch (IOException e){
 			bundle = new Bundle();
 		}
-		
+
 		Catalog.restore( bundle );
 		Bestiary.restore( bundle );
 		Document.restore( bundle );
-		
-		loaded = true;
-	}
+		Notes.restoreGlobalFromBundle( bundle );
+		Notes.restoreGlobalCustomFromBundle( bundle );
 
-	//clears all loaded data
-	public static void unload(){
-		Catalog.unload();
-		Bestiary.unload();
-		Document.unload();
-		loaded = false;
-		saveNeeded = false;
+		loaded = true;
 	}
 	
 	//package-private
@@ -73,20 +68,21 @@ public class Journal {
 		if (!force && !saveNeeded){
 			return;
 		}
-		
+
 		Bundle bundle = new Bundle();
-		
+
 		Catalog.store(bundle);
 		Bestiary.store(bundle);
 		Document.store(bundle);
-		
+		Notes.storeGlobalInBundle(bundle);
+		Notes.storeGlobalCustomInBundle(bundle);
+
 		try {
 			FileUtils.bundleToFile( JOURNAL_FILE, bundle );
 			saveNeeded = false;
 		} catch (IOException e) {
 			ShatteredPixelDungeon.reportException(e);
 		}
-		
 	}
 
 }

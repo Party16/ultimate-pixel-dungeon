@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -35,7 +38,8 @@ import java.util.Collection;
 import java.util.LinkedHashMap;
 
 public enum Document {
-	
+
+	// TODO: make a super efficient tutorials about what's added and the bobylev's guide that was removed
 	ADVENTURERS_GUIDE(ItemSpriteSheet.GUIDE_PAGE, false),
 	ALCHEMY_GUIDE(ItemSpriteSheet.ALCH_PAGE, false),
 
@@ -44,8 +48,9 @@ public enum Document {
 	PRISON_WARDEN(ItemSpriteSheet.PRISON_PAGE, true),
 	CAVES_EXPLORER(ItemSpriteSheet.CAVES_PAGE, true),
 	CITY_WARLOCK(ItemSpriteSheet.CITY_PAGE, true),
-	HALLS_KING(ItemSpriteSheet.HALLS_PAGE, true);
-	
+	HALLS_KING(ItemSpriteSheet.HALLS_PAGE, true),
+	INFINITY(ItemSpriteSheet.INFO_PAGE, true),
+	FORBIDDEN_TECHNOLOGY(ItemSpriteSheet.INFO_PAGE, true);
 	Document( int sprite, boolean lore ){
 		pageIcon = null;
 		pageSprite = sprite;
@@ -131,10 +136,8 @@ public enum Document {
 
 	public boolean readPage( String page ) {
 		if (pagesStates.containsKey(page)){
-			if (pagesStates.get(page) != READ) {
-				pagesStates.put(page, READ);
-				Journal.saveNeeded = true;
-			}
+			pagesStates.put(page, READ);
+			Journal.saveNeeded = true;
 			Badges.validateCatalogBadges();
 			return true;
 		}
@@ -224,10 +227,6 @@ public enum Document {
 	public String title(){
 		return Messages.get( this, name() + ".title");
 	}
-
-	public String discoverHint(){
-		return Messages.get( this, name() + ".discover_hint");
-	}
 	
 	public String pageTitle( String page ){
 		return Messages.get( this, name() + "." + page + ".title");
@@ -288,6 +287,7 @@ public enum Document {
 		ALCHEMY_GUIDE.pagesStates.put("Weapons",                debug ? READ : NOT_FOUND);
 		ALCHEMY_GUIDE.pagesStates.put("Brews_Elixirs",          debug ? READ : NOT_FOUND);
 		ALCHEMY_GUIDE.pagesStates.put("Spells",                 debug ? READ : NOT_FOUND);
+        ALCHEMY_GUIDE.pagesStates.put("Custom",                 debug ? READ : NOT_FOUND);
 
 		INTROS.pagesStates.put("Dungeon",                       READ);
 		INTROS.pagesStates.put("Sewers",                        debug ? READ : NOT_FOUND);
@@ -330,6 +330,14 @@ public enum Document {
 		HALLS_KING.pagesStates.put("new_king",                  debug ? READ : NOT_FOUND);
 		HALLS_KING.pagesStates.put("thing",                     debug ? READ : NOT_FOUND);
 		HALLS_KING.pagesStates.put(KING_ATTRITION,              debug ? NOT_FOUND : NOT_FOUND);
+
+        INFINITY.pagesStates.put("all_that_matters",                     debug ? READ : NOT_FOUND);
+        INFINITY.pagesStates.put("it_was_all_a_dream",                     debug ? READ : NOT_FOUND);
+
+		FORBIDDEN_TECHNOLOGY.pagesStates.put("shulker_boxes",                 	debug ? READ : NOT_FOUND);
+		FORBIDDEN_TECHNOLOGY.pagesStates.put("the_vault",                    	debug ? READ : NOT_FOUND);
+		FORBIDDEN_TECHNOLOGY.pagesStates.put("law_of_vaultkeeping",             debug ? READ : NOT_FOUND);
+		FORBIDDEN_TECHNOLOGY.pagesStates.put("finite_boxes",                  	debug ? READ : NOT_FOUND);
 
 	}
 	
@@ -374,14 +382,6 @@ public enum Document {
 						doc.pagesStates.put(page, pagesBundle.getInt(page));
 					}
 				}
-			}
-		}
-	}
-
-	public static void unload(){
-		for (Document doc : values()) {
-			for (String page : doc.pagesStates.keySet()){
-				doc.pagesStates.put(page, NOT_FOUND);
 			}
 		}
 	}

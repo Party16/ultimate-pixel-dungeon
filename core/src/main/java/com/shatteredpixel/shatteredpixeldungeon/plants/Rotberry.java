@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -21,6 +24,8 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.plants;
 
+
+import java.math.BigInteger;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.blobs.Blob;
@@ -43,10 +48,10 @@ public class Rotberry extends Plant {
 
 	@Override
 	public void activate( Char ch ) {
-		if (ch instanceof Hero && ((Hero) ch).subClass == HeroSubClass.WARDEN){
+		if (ch instanceof Hero && ((Hero) ch).isSubclass(HeroSubClass.WARDEN)){
 			Buff.affect(ch, AdrenalineSurge.class).reset(1, AdrenalineSurge.DURATION);
 		} else {
-			GameScene.add( Blob.seed( pos, 100, ToxicGas.class ) );
+			GameScene.add( Blob.seed( pos, BigInteger.valueOf(100), ToxicGas.class ) );
 		}
 	}
 	
@@ -72,13 +77,13 @@ public class Rotberry extends Plant {
 		}
 		
 		@Override
-		public int value() {
-			return 30 * quantity;
+		public BigInteger value() {
+			return BigInteger.valueOf(30).multiply(quantity);
 		}
 
 		@Override
-		public int energyVal() {
-			return 3 * quantity;
+		public BigInteger energyVal() {
+			return BigInteger.valueOf(3).multiply(quantity);
 		}
 	}
 }

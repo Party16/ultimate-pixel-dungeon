@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -21,6 +24,7 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.messages;
 
+import com.shatteredpixel.shatteredpixeldungeon.utils.Big;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.utils.I18NBundle;
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
@@ -29,12 +33,8 @@ import com.shatteredpixel.shatteredpixeldungeon.ShatteredPixelDungeon;
 
 import java.text.DecimalFormat;
 import java.text.DecimalFormatSymbols;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.IllegalFormatException;
-import java.util.Locale;
+import java.util.*;
+import java.util.regex.Matcher;
 
 /*
 	Simple wrapper class for libGDX I18NBundles.
@@ -64,9 +64,6 @@ public class Messages {
 	 */
 
 	private static String[] prop_files = new String[]{
-			//The custom message file will never be modified by upstream, and is ideal for developers
-			//to add their own text or message overrides without having to worry about merging
-			Assets.Custom.CUSTOM_MESSAGES,
 			Assets.Messages.ACTORS,
 			Assets.Messages.ITEMS,
 			Assets.Messages.JOURNAL,
@@ -74,12 +71,12 @@ public class Messages {
 			Assets.Messages.MISC,
 			Assets.Messages.PLANTS,
 			Assets.Messages.SCENES,
+			Assets.Messages.SERVICES,
 			Assets.Messages.UI,
 			Assets.Messages.WINDOWS
 	};
 
 	static{
-		formatters = new HashMap<>();
 		setup(SPDSettings.language());
 	}
 
@@ -89,27 +86,17 @@ public class Messages {
 
 		//store language and locale info for various string logic
 		Messages.lang = lang;
-		Locale bundleLocal;
 		if (lang == Languages.ENGLISH){
 			locale = Locale.ENGLISH;
-			bundleLocal = Locale.ROOT; //english is source, uses root locale for fetching bundle
 		} else {
 			locale = new Locale(lang.code());
-			bundleLocal = locale;
-			//Currently we use English numerals (0-9) in Arabic, so we want English here
-			if (lang == Languages.ARABIC) locale = Locale.ENGLISH;
 		}
-		formatters.clear();
 
+		//strictly match the language code when fetching bundles however
 		bundles = new ArrayList<>();
+		Locale bundleLocal = new Locale(lang.code());
 		for (String file : prop_files) {
-			if (bundleLocal.getLanguage().equals("id") && Gdx.files.internal(file + "_in.properties").exists()){
-				//This is a really silly hack to fix some platforms using "id" for indonesian and some using "in" (Android 14- mostly).
-				//So if we detect "id" then we treat "###_in" as the base bundle so that it gets loaded instead of English.
-				bundles.add(I18NBundle.createBundle(Gdx.files.internal(file + "_in"), bundleLocal));
-			} else {
-				bundles.add(I18NBundle.createBundle(Gdx.files.internal(file), bundleLocal));
-			}
+			bundles.add(I18NBundle.createBundle(Gdx.files.internal(file), bundleLocal));
 		}
 	}
 
@@ -170,19 +157,57 @@ public class Messages {
 	 */
 
 	public static String format( String format, Object...args ) {
+		String[] fa = {format};
+		args = bigArgs(fa, args);
+		format = fa[0];
+
 		try {
-			return String.format(locale(), format, args);
+			return String.format(Locale.ENGLISH, format, args);
 		} catch (IllegalFormatException e) {
 			ShatteredPixelDungeon.reportException( new Exception("formatting error for the string: " + format, e) );
 			return format;
 		}
 	}
 
-	private static HashMap<String, DecimalFormat> formatters;
+	private static final java.util.regex.Pattern SPEC = java.util.regex.Pattern.compile("%(\\d+\\$)?([-#+ 0,(<]*)\\d*(?:\\.\\d+)?([a-zA-Z%])");
+
+	private static Object[] bigArgs( String[] fmt, Object[] args ){
+		boolean any = false;
+		for (Object a : args) if (a instanceof java.math.BigInteger && ((java.math.BigInteger)a).abs().bitLength() > 13) any = true;
+		if (!any) return args;
+		Object[] out = args.clone();
+		StringBuilder sb = null;
+		String format = fmt[0];
+		Matcher m = SPEC.matcher(format);
+		int seq = 0, last = 0;
+		boolean[] done = new boolean[args.length];
+		while (m.find()){
+			char c = m.group(3).charAt(0);
+			if (c == '%' || c == 'n') continue;
+			int idx = m.group(1) != null ? Integer.parseInt(m.group(1).substring(0, m.group(1).length()-1)) - 1 : seq++;
+			if (idx < 0 || idx >= args.length) continue;
+			if (args[idx] instanceof java.math.BigInteger && (c == 'd' || c == 's') && ((java.math.BigInteger)args[idx]).abs().bitLength() > 13){
+				java.math.BigInteger bi = (java.math.BigInteger)args[idx];
+				out[idx] = (m.group(2).contains("+") && bi.signum() >= 0 ? "+" : "") + Big.fmt(bi);
+				done[idx] = true;
+				if (c == 'd'){
+					if (sb == null) sb = new StringBuilder();
+					sb.append(format, last, m.start()).append("%").append(m.group(1) == null ? "" : m.group(1)).append("s");
+					last = m.end();
+				}
+			}
+		}
+		if (sb != null){ sb.append(format.substring(last)); fmt[0] = sb.toString(); }
+		return out;
+	}
+
+	private static String pendingFormat;
+
+	private static HashMap<String, DecimalFormat> formatters = new HashMap<>();
 
 	public static String decimalFormat( String format, double number ){
 		if (!formatters.containsKey(format)){
-			formatters.put(format, new DecimalFormat(format, DecimalFormatSymbols.getInstance(locale())));
+			formatters.put(format, new DecimalFormat(format, DecimalFormatSymbols.getInstance(Locale.ENGLISH)));
 		}
 		return formatters.get(format).format(number);
 	}

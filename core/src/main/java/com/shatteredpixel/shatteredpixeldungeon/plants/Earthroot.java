@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -21,6 +24,10 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.plants;
 
+
+
+import com.shatteredpixel.shatteredpixeldungeon.utils.Big;
+import java.math.BigInteger;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Barkskin;
@@ -46,8 +53,8 @@ public class Earthroot extends Plant {
 	public void activate( Char ch ) {
 
 		if (ch != null){
-			if (ch instanceof Hero && ((Hero) ch).subClass == HeroSubClass.WARDEN) {
-				Barkskin.conditionallyAppend(Dungeon.hero, Dungeon.hero.lvl + 5, 5);
+			if (ch instanceof Hero && ((Hero) ch).isSubclass(HeroSubClass.WARDEN)){
+				Barkskin.conditionallyAppend(Dungeon.hero, BigInteger.valueOf(Dungeon.hero.lvl + 5), 5);
 			} else {
 				Buff.affect(ch, Armor.class).level(ch.HT);
 			}
@@ -74,7 +81,7 @@ public class Earthroot extends Plant {
 		private static final float STEP = 1f;
 		
 		private int pos;
-		private int level;
+		private BigInteger level = BigInteger.ZERO;
 
 		{
 			type = buffType.POSITIVE;
@@ -90,28 +97,28 @@ public class Earthroot extends Plant {
 			return true;
 		}
 		
-		private static int blocking(){
-			return (Dungeon.scalingDepth() + 5)/2;
+		private static BigInteger blocking(){
+			return (Dungeon.scalingDepth().add(BigInteger.valueOf(5))).divide(BigInteger.valueOf(2));
 		}
 		
-		public int absorb( int damage ) {
+		public BigInteger absorb( BigInteger damage ) {
 			if (pos != target.pos){
 				detach();
 				return damage;
 			}
-			int block = Math.min( damage, blocking());
-			if (level <= block) {
+			BigInteger block = damage.min(blocking());
+			if ((level.compareTo(block) <= 0)) {
 				detach();
-				return damage - block;
+				return damage.subtract(block);
 			} else {
-				level -= block;
-				return damage - block;
+				level = level.subtract(block);
+				return damage.subtract(block);
 			}
 		}
 		
-		public void level( int value ) {
+		public void level( BigInteger value ) {
 			if (target != null) {
-				if (level < value) {
+				if ((level.compareTo(value) < 0)) {
 					level = value;
 				}
 				pos = target.pos;
@@ -125,12 +132,12 @@ public class Earthroot extends Plant {
 
 		@Override
 		public float iconFadePercent() {
-			return Math.max(0, (target.HT - level) / (float) target.HT);
+			return Big.dec(0).max(Big.div(Big.dec((target.HT.subtract(level))), Big.dec(target.HT))).floatValue();
 		}
 
 		@Override
 		public String iconTextDisplay() {
-			return Integer.toString(level);
+			return level.toString();
 		}
 
 		@Override
@@ -145,14 +152,14 @@ public class Earthroot extends Plant {
 		public void storeInBundle( Bundle bundle ) {
 			super.storeInBundle( bundle );
 			bundle.put( POS, pos );
-			bundle.put( LEVEL, level );
+			Big.put(bundle, LEVEL, level);
 		}
 		
 		@Override
 		public void restoreFromBundle( Bundle bundle ) {
 			super.restoreFromBundle( bundle );
 			pos = bundle.getInt( POS );
-			level = bundle.getInt( LEVEL );
+			level = Big.getBig(bundle, LEVEL);
 		}
 	}
 }
