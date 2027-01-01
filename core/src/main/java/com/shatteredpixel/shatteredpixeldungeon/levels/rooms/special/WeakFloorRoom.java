@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -21,6 +24,8 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.levels.rooms.special;
 
+
+import java.math.BigInteger;
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.blobs.Blob;
@@ -73,7 +78,7 @@ public class WeakFloorRoom extends SpecialRoom {
 		vis.pos(well.x, well.y);
 		level.customTiles.add(vis);
 
-		Blob.seed( well.x + level.width() * well.y, 1, WellID.class, level );
+		Blob.seed( well.x + level.width() * well.y, BigInteger.ONE, WellID.class, level );
 	}
 
 	public static class HiddenWell extends CustomTilemap {
@@ -119,7 +124,7 @@ public class WeakFloorRoom extends SpecialRoom {
 					if (Dungeon.level.insideMap(cell)) {
 						off[cell] = cur[cell];
 
-						volume += off[cell];
+						volume = volume.add(off[cell]);
 					}
 				}
 			}

@@ -3,7 +3,7 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -21,6 +21,8 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.levels.rooms.special;
 
+
+import java.math.BigInteger;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.blobs.Blob;
 import com.shatteredpixel.shatteredpixeldungeon.actors.blobs.ToxicGas;
@@ -33,7 +35,6 @@ import com.shatteredpixel.shatteredpixeldungeon.levels.Level;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
 import com.shatteredpixel.shatteredpixeldungeon.levels.painters.Painter;
 import com.shatteredpixel.shatteredpixeldungeon.levels.traps.Trap;
-import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.watabou.utils.Point;
 
@@ -57,7 +58,7 @@ public class ToxicGasRoom extends SpecialRoom {
 			int cell = level.pointToCell(p);
 			if (level.map[cell] == Terrain.EMPTY) {
 				//as if gas has been spreading in the room for a while
-				Blob.seed(cell, 30, ToxicGas.class, level);
+				Blob.seed(cell, BigInteger.valueOf(30), ToxicGas.class, level);
 			}
 		}
 
@@ -69,7 +70,7 @@ public class ToxicGasRoom extends SpecialRoom {
 				cell = level.pointToCell(random(2));
 			} while (level.map[cell] != Terrain.EMPTY);
 			level.setTrap(new ToxicVent().reveal(), cell);
-			Blob.seed(cell, 12, ToxicGasSeed.class, level);
+			Blob.seed(cell, BigInteger.valueOf(12), ToxicGasSeed.class, level);
 			Painter.set(level, cell, Terrain.INACTIVE_TRAP);
 		}
 
@@ -95,7 +96,7 @@ public class ToxicGasRoom extends SpecialRoom {
 
 		goldPositions.remove((Integer) furthestPos);
 		Item mainGold = new Gold().random();
-		mainGold.quantity(mainGold.quantity()*2);
+		mainGold.quantity(mainGold.quantity().multiply(BigInteger.valueOf(2)));
 		level.drop(mainGold, furthestPos).type = Heap.Type.SKELETON;
 
 		for (int i = 0; i < 2; i++){
@@ -106,22 +107,14 @@ public class ToxicGasRoom extends SpecialRoom {
 
 		level.addItemToSpawn(new PotionOfPurity());
 
-		entrance().set( Door.Type.REGULAR );
+		entrance().set( Door.Type.UNLOCKED );
 
 	}
 
 	@Override
 	public boolean canPlaceCharacter(Point p, Level l) {
-		if (!super.canPlaceCharacter(p, l)) {
-			return false;
-		}
 		Blob gas = l.blobs.get(ToxicGas.class);
-		return gas == null || gas.volume == 0 || gas.cur[l.pointToCell(p)] == 0;
-	}
-
-	@Override
-	public boolean canPlaceTrap(Point p) {
-		return false; //room is already filled with trap-hazards, no need to add more
+		return gas == null || (gas.volume.compareTo(BigInteger.ZERO) == 0) || (gas.cur[l.pointToCell(p)].compareTo(BigInteger.ZERO) == 0);
 	}
 
 	public static class ToxicGasSeed extends Blob {
@@ -135,16 +128,16 @@ public class ToxicGasRoom extends SpecialRoom {
 					cell = j + i* Dungeon.level.width();
 					if (Dungeon.level.insideMap(cell)) {
 						if (Dungeon.level.map[cell] != Terrain.INACTIVE_TRAP){
-							off[cell] = 0;
+							off[cell] = BigInteger.ZERO;
 							continue;
 						}
 
 						off[cell] = cur[cell];
-						volume += off[cell];
+						volume = volume.add(off[cell]);
 
-						if (gas == null || gas.volume == 0){
+						if (gas == null || (gas.volume.compareTo(BigInteger.ZERO) == 0)){
 							GameScene.add(Blob.seed(cell, off[cell], ToxicGas.class));
-						} else if (gas.cur[cell] <= 9*off[cell]){
+						} else if ((gas.cur[cell].compareTo(BigInteger.valueOf(9).multiply(off[cell])) <= 0)){
 							GameScene.add(Blob.seed(cell, off[cell], ToxicGas.class));
 						}
 					}
@@ -162,11 +155,6 @@ public class ToxicGasRoom extends SpecialRoom {
 
 			canBeHidden = false;
 			active = false;
-		}
-
-		@Override
-		public String desc() {
-			return Messages.get(this, "desc");
 		}
 
 		@Override

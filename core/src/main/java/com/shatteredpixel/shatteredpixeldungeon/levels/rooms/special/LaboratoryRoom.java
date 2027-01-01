@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -21,6 +24,8 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.levels.rooms.special;
 
+
+import java.math.BigInteger;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.blobs.Alchemy;
 import com.shatteredpixel.shatteredpixeldungeon.actors.blobs.Blob;
@@ -29,7 +34,7 @@ import com.shatteredpixel.shatteredpixeldungeon.items.Generator;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.items.journal.AlchemyPage;
 import com.shatteredpixel.shatteredpixeldungeon.items.keys.IronKey;
-import com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfStrength;
+import com.shatteredpixel.shatteredpixeldungeon.items.potions.Potion;
 import com.shatteredpixel.shatteredpixeldungeon.items.trinkets.TrinketCatalyst;
 import com.shatteredpixel.shatteredpixeldungeon.journal.Document;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Level;
@@ -62,8 +67,8 @@ public class LaboratoryRoom extends SpecialRoom {
 		}
 		Painter.set( level, pot, Terrain.ALCHEMY );
 		
-		int chapter = 1 + Dungeon.depth/5;
-		Blob.seed( pot.x + level.width() * pot.y, 1, Alchemy.class, level );
+		BigInteger chapter = BigInteger.ONE.add(Dungeon.escalatingDepth().divide(BigInteger.valueOf(5)));
+		Blob.seed( pot.x + level.width() * pot.y, BigInteger.ONE, Alchemy.class, level );
 
 		int pos;
 		do {
@@ -71,7 +76,7 @@ public class LaboratoryRoom extends SpecialRoom {
 		} while (
 				level.map[pos] != Terrain.EMPTY_SP ||
 						level.heaps.get( pos ) != null);
-		level.drop( new EnergyCrystal().quantity(5), pos );
+		level.drop( new EnergyCrystal().quantity(BigInteger.valueOf(5)), pos );
 
 		int n = Random.NormalIntRange( 1, 2 );
 		for (int i=0; i < n; i++) {
@@ -100,12 +105,12 @@ public class LaboratoryRoom extends SpecialRoom {
 			chapterTarget = 1;
 		}
 		
-		if(!missingPages.isEmpty() && chapter >= chapterTarget){
+		if(!missingPages.isEmpty() && (chapter.compareTo(BigInteger.valueOf(chapterTarget)) >= 0)){
 			
 			//for each chapter ahead of the target chapter, drop 1 additional page
-			int pagesToDrop = Math.min(missingPages.size(), (chapter - chapterTarget) + 1);
+			BigInteger pagesToDrop = BigInteger.valueOf(missingPages.size()).min((chapter.subtract(BigInteger.valueOf(chapterTarget))).add(BigInteger.ONE));
 			
-			for (int i = 0; i < pagesToDrop; i++) {
+			for (int i = 0; (BigInteger.valueOf(i).compareTo(pagesToDrop) < 0); i++) {
 				AlchemyPage p = new AlchemyPage();
 				p.page(missingPages.remove(0));
 				do {
@@ -126,7 +131,7 @@ public class LaboratoryRoom extends SpecialRoom {
 
 		Item prize = level.findPrizeItem( TrinketCatalyst.class );
 		if (prize == null){
-			prize = level.findPrizeItem( PotionOfStrength.class );
+			prize = level.findPrizeItem( Potion.class );
 			if (prize == null) {
 				prize = Generator.random(Random.oneOf(Generator.Category.POTION, Generator.Category.STONE));
 			}

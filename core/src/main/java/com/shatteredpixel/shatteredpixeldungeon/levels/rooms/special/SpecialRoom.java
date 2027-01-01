@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -82,7 +85,9 @@ public abstract class SpecialRoom extends Room {
 	//9 special rooms which give equipment more often than consumables (or as often as)
 	private static final ArrayList<Class<? extends SpecialRoom>> EQUIP_SPECIALS = new ArrayList<>( Arrays.asList(
 			WeakFloorRoom.class, CryptRoom.class, PoolRoom.class, ArmoryRoom.class, SentryRoom.class,
-			StatueRoom.class, CrystalVaultRoom.class, CrystalChoiceRoom.class, SacrificeRoom.class
+			StatueRoom.class, CrystalVaultRoom.class, CrystalChoiceRoom.class, SacrificeRoom.class,
+			SanctuaryRoom.class, ForgeRoom.class, DrownedCacheRoom.class, OssuaryRoom.class,
+			CrystalArsenalRoom.class, CrystalReliquaryRoom.class, CrystalDoubleLockRoom.class
 	));
 
 	//10 special rooms which give consumables more often than equipment
@@ -90,12 +95,15 @@ public abstract class SpecialRoom extends Room {
 	private static final ArrayList<Class<? extends SpecialRoom>> CONSUMABLE_SPECIALS = new ArrayList<>( Arrays.asList(
 			RunestoneRoom.class, GardenRoom.class, LibraryRoom.class, StorageRoom.class,
 			TreasuryRoom.class, MagicWellRoom.class, ToxicGasRoom.class, MagicalFireRoom.class,
-			TrapsRoom.class, CrystalPathRoom.class
+			TrapsRoom.class, CrystalPathRoom.class, ArtifactAtriumRoom.class, CrystalMazeRoom.class, AlchemyChamberRoom.class,
+			SeedNurseryRoom.class, CartographerStudyRoom.class, CrystalGalleryRoom.class, CrystalArboretumRoom.class
 	) );
 
 	//only one special that uses crystal keys per floor
 	public static final ArrayList<Class<? extends SpecialRoom>> CRYSTAL_KEY_SPECIALS = new ArrayList<>( Arrays.asList(
-			PitRoom.class, CrystalVaultRoom.class, CrystalChoiceRoom.class, CrystalPathRoom.class
+			PitRoom.class, CrystalVaultRoom.class, CrystalChoiceRoom.class, CrystalPathRoom.class,
+			CrystalGalleryRoom.class, CrystalReliquaryRoom.class, CrystalDoubleLockRoom.class,
+			CrystalArsenalRoom.class, CrystalArboretumRoom.class
 	) );
 
 	//only one special that generates a potion per floor
@@ -127,10 +135,13 @@ public abstract class SpecialRoom extends Room {
 
 		pitNeededDepth = -1;
 	}
+
+	public static void refillFloorSpecials(){
+		floorSpecials = (ArrayList<Class<?extends Room>>) runSpecials.clone();
+	}
 	
 	public static void initForFloor(){
-		floorSpecials = (ArrayList<Class<?extends Room>>) runSpecials.clone();
-		
+		refillFloorSpecials();
 		//laboratory rooms spawn on floor 3 or 4 each chapter
 		if (Dungeon.labRoomNeeded()){
 			Dungeon.LimitedDrops.LAB_ROOM.count++;
@@ -175,6 +186,7 @@ public abstract class SpecialRoom extends Room {
 
 			//60% chance for front of queue, 30% chance for next, 10% for one after that
 			int index = Random.chances(new float[]{6, 3, 1});
+			if (floorSpecials.isEmpty()) refillFloorSpecials();
 			while (index >= floorSpecials.size()) index--;
 
 			Room r = Reflection.newInstance(floorSpecials.get( index ));

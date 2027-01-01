@@ -3,7 +3,7 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -21,6 +21,8 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.levels.rooms.special;
 
+
+import java.math.BigInteger;
 import com.shatteredpixel.shatteredpixeldungeon.Challenges;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.blobs.Blob;
@@ -76,7 +78,7 @@ public class SacrificeRoom extends SpecialRoom {
 		Painter.fill( level, c.x - 1, c.y - 1, 3, 3, Terrain.EMBERS );
 		Painter.set( level, c, Terrain.PEDESTAL );
 
-		Blob.seed( level.pointToCell(c), 6 + Dungeon.depth * 4, SacrificialFire.class, level ).setPrize(prize(level));
+		Blob.seed( level.pointToCell(c), BigInteger.valueOf(6 + Dungeon.depth * 4), SacrificialFire.class, level ).setPrize(prize(level));
 
 		door.set( Door.Type.EMPTY );
 	}
@@ -90,15 +92,19 @@ public class SacrificeRoom extends SpecialRoom {
 			return new Gold().random();
 		}
 
-		//always generate the curse to prevent parchment scrap from altering levelgen
-		Weapon.Enchantment curse = Weapon.Enchantment.randomCurse();
-
 		//if it isn't already cursed, give it a free upgrade
 		if (!prize.cursed){
-			prize.upgrade();
+            prize.upgrade();
+
+            //more upgrades for early game
+            for (int i = 0; i < Dungeon.Int(5) + 1; i++) {
+                if (Random.Float() <= 0.25f) {
+                    prize.upgrade();
+                }
+            }
 			//curse the weapon, unless it has a glyph
 			if (!prize.hasGoodEnchant()){
-				prize.enchant(curse);
+				prize.enchant(Weapon.Enchantment.randomCurse());
 			}
 		}
 		prize.cursed = prize.cursedKnown = true;

@@ -3,7 +3,10 @@
  * Copyright (C) 2012-2015 Oleg Dolya
  *
  * Shattered Pixel Dungeon
- * Copyright (C) 2014-2026 Evan Debenham
+ * Copyright (C) 2014-2024 Evan Debenham
+ *
+ * Experienced Pixel Dungeon
+ * Copyright (C) 2019-2024 Trashbox Bobylev
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -21,9 +24,9 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.levels.rooms.special;
 
-import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
+
+import java.math.BigInteger;
 import com.shatteredpixel.shatteredpixeldungeon.actors.blobs.Foliage;
-import com.shatteredpixel.shatteredpixeldungeon.items.keys.IronKey;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Level;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
 import com.shatteredpixel.shatteredpixeldungeon.levels.painters.Painter;
@@ -39,8 +42,7 @@ public class GardenRoom extends SpecialRoom {
 		Painter.fill( level, this, 1, Terrain.HIGH_GRASS );
 		Painter.fill( level, this, 2, Terrain.GRASS );
 		
-		entrance().set( Door.Type.LOCKED );
-		level.addItemToSpawn( new IronKey( Dungeon.depth ) );
+		entrance().set( Door.Type.REGULAR );
 
 		int bushes = Random.Int(3);
 		if (bushes == 0) {
@@ -58,7 +60,7 @@ public class GardenRoom extends SpecialRoom {
 		}
 		for (int i=top + 1; i < bottom; i++) {
 			for (int j=left + 1; j < right; j++) {
-				light.seed( level, j + level.width() * i, 1 );
+				light.seed( level, j + level.width() * i, BigInteger.ONE );
 			}
 		}
 		level.blobs.put( Foliage.class, light );
