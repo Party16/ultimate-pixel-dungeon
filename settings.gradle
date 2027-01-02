@@ -1,4 +1,0 @@
-include ':core', ':SPD-classes', ':android', ':desktop', ':services',
-        ':services:updates:debugUpdates', ':services:updates:githubUpdates',
-        ':services:news:ingameNews'
-include ':exception-handler'
